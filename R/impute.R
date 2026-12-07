@@ -133,13 +133,15 @@ force_predictors <- function(plan, covariates, call = rlang::caller_env()) {
     cli::cli_abort("{.arg covariates} not in the plan: {.val {bad}}.", call = call)
   }
   r <- plan$roles
-  never <- c(r$time, r$id, r$exclude, plan$flags$dates_ignored)
+  never <- c(r$time, r$id, r$exclude, plan$flags$dates_ignored,
+             if (!is.null(r$causes)) c(r$event, r$competing))
   bad <- intersect(covariates, never)
   if (length(bad)) {
     cli::cli_abort("{.arg covariates} must not include time, id, excluded or \\
                     date columns: {.val {bad}}.", call = call)
   }
-  force <- intersect(c(r$treatment, r$event, .na_col, r$outcome, covariates), vars)
+  force <- setdiff(intersect(c(r$treatment, r$event, vars[is_helper_col(vars)],
+                               r$outcome, covariates), vars), never)
   imputed <- plan$method != ""
   pred[imputed, force] <- 1L
   diag(pred) <- 0L
@@ -151,9 +153,9 @@ force_predictors <- function(plan, covariates, call = rlang::caller_env()) {
 # Rebuild the data exactly as mi_recommend() saw it.
 plan_data <- function(data, plan) {
   r <- plan$roles
-  prep <- prepare_data(data, skip = c(r$time, r$event, r$id, r$exclude))
+  prep <- prepare_data(data, skip = c(r$time, r$event, r$competing, r$id, r$exclude))
   d <- prep$data
-  if (!is.null(r$event)) d[[.na_col]] <- nelson_aalen(d[[r$time]], d[[r$event]])
+  if (!is.null(r$event)) d <- add_survival_helpers(d, r$time, r$event, r$competing)
   if (!identical(names(d), names(plan$method))) {
     cli::cli_abort(c(
       "The data do not match the plan.",
@@ -203,7 +205,7 @@ mi_complete <- function(imp, action = "long", include = FALSE,
   }
   out <- mice::complete(imp, action = action, include = include)
   if (!drop_helpers) return(out)
-  drop <- function(df) df[, setdiff(names(df), .na_col), drop = FALSE]
+  drop <- function(df) df[, !is_helper_col(names(df)), drop = FALSE]
   if (is.data.frame(out)) drop(out) else lapply(out, drop)
 }
 

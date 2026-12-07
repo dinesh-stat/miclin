@@ -77,7 +77,7 @@ test_that("input validation gives clear errors", {
   d2$trt[1] <- NA
   expect_error(mi_recommend(d2, treatment = "trt"), "must be complete")
   d3 <- d
-  d3$event[1] <- 2
+  d3$event[1] <- -1
   expect_error(mi_recommend(d3, time = "time", event = "event"), "0/1")
   expect_error(mi_recommend(d, method_overrides = "pmm"), "named")
 })

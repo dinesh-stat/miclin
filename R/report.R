@@ -67,7 +67,12 @@ report_imputation <- function(imp) {
     von_hippel = " The number of imputations was chosen with the two-stage rule of von Hippel (2020).",
     white = " The number of imputations was at least the percentage of incomplete cases (White, Royston and Wood 2011).",
     "")
-  surv <- if (!is.null(plan$roles$event)) {
+  surv <- if (!is.null(plan$roles$causes)) {
+    paste0(" The imputation models included the treatment and, for each cause of failure (",
+           paste(plan$roles$causes, collapse = ", "),
+           "), an event indicator and the cause-specific Nelson-Aalen cumulative hazard ",
+           "(Bartlett and Taylor 2016); follow-up time was not used directly.")
+  } else if (!is.null(plan$roles$event)) {
     " The imputation models included the treatment, the event indicator and the Nelson-Aalen estimate of the cumulative hazard (White and Royston 2009); follow-up time was not used directly."
   } else ""
   paste0(

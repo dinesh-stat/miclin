@@ -9,6 +9,7 @@ mi_recommend(
   treatment = NULL,
   time = NULL,
   event = NULL,
+  competing = NULL,
   outcome = NULL,
   auxiliary = NULL,
   covariates = NULL,
@@ -32,8 +33,13 @@ mi_recommend(
 
 \item{treatment}{Name of the treatment column. Must be complete.}
 
-\item{time, event}{Names of the follow-up time and event indicator (0/1)
-for a survival outcome. Must be complete.}
+\item{time, event}{Names of the follow-up time and event indicator for a
+survival outcome. Must be complete. \code{event} is 0/1, or, for competing
+risks, 0 = censored and 1, 2, ... for the causes (or a factor whose
+first level is censoring).}
+
+\item{competing}{Optional name of a complete 0/1 indicator of a competing
+event, for a 0/1 \code{event}. See the section \emph{Predictor matrix}.}
 
 \item{outcome}{Name of a non-survival outcome column (numeric or binary).}
 
@@ -132,9 +138,12 @@ the analysis or propensity score model in \code{covariates} so they are never
 dropped. \code{time} itself, \code{id}, \code{exclude} and date columns are never used
 as predictors, but stay in the imputed data.
 
-With more than two event levels (competing risks; see \code{competing}), a
-cause-specific Nelson-Aalen cumulative hazard and an indicator are added
-for each cause, following Bartlett and Taylor (2016).
+With competing risks (an \code{event} with more than two values, or a
+\code{competing} indicator), the single all-cause hazard is replaced by a
+cause-specific Nelson-Aalen cumulative hazard (\verb{.nelson_aalen_<cause>})
+and an indicator (\verb{.event_<cause>}) for each cause, all used as
+predictors, following Bartlett and Taylor (2016); the multi-cause
+\code{event} column itself is then not a predictor.
 }
 
 \examples{
@@ -151,4 +160,7 @@ plan$method["bmi"] <- "norm"
 \references{
 White IR, Royston P (2009). Imputing missing covariate values for the Cox
 model. \emph{Statistics in Medicine}, 28(15), 1982-1998.
+
+Bartlett JW, Taylor JMG (2016). Missing covariates in competing risks
+analysis. \emph{Biostatistics}, 17(4), 751-763.
 }

@@ -113,7 +113,8 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
   }
   include <- include %||% default_include(data, by)
   check_columns(include, obs, "include")
-  include <- setdiff(include, c(by, .na_col))
+  include <- setdiff(include, by)
+  include <- include[!is_helper_col(include)]
   if (length(include) == 0L) {
     cli::cli_abort("No variables left to summarise.")
   }
@@ -208,7 +209,7 @@ check_mids <- function(x, arg = "data", call = rlang::caller_env()) {
 }
 
 default_include <- function(imp, by) {
-  drop <- c(by, .na_col)
+  drop <- c(by, names(imp$data)[is_helper_col(names(imp$data))])
   plan <- attr(imp, "mi_plan")
   if (!is.null(plan)) {
     r <- plan$roles

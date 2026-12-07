@@ -50,7 +50,8 @@ tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
   }
   include <- include %||% setdiff(all.vars(info$formula[[3]]), ".")
   check_columns(include, obs, "include", call = call)
-  include <- setdiff(include, c(by, .na_col, "weights", "subclass", "distance"))
+  include <- setdiff(include, c(by, "weights", "subclass", "distance"))
+  include <- include[!is_helper_col(include)]
   if (length(include) == 0L) {
     cli::cli_abort("No variables left to summarise.", call = call)
   }
