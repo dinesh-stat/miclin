@@ -100,3 +100,49 @@ test_that("bootstrap on imputed weighting pools bootstrap variances", {
   expect_error(mi_bootstrap(wi, surv_f(), R = 1), "R")
   expect_error(mi_bootstrap(cohort_cc(), surv_f()), "mi_match")
 })
+
+test_that("M-estimation standard errors are not the fixed-weight ones and match a bootstrap", {
+  skip_on_cran()
+  skip_if(utils::packageVersion("WeightIt") < "2.2.0")
+  cc <- cohort_cc()
+  w <- mi_weight(cc, ps_formula())
+  d <- causal_data(w, 1, all = TRUE)
+  d$.w_fixed <- w$weights
+  # Fixed-weight robust standard errors.
+  fixed_cox <- sqrt(stats::vcov(survival::coxph(surv_f(), data = d, weights = .w_fixed,
+                                                robust = TRUE))[1, 1])
+  fixed_lg <- sqrt(stats::vcov(WeightIt::glm_weightit(event ~ treated, data = d,
+                                                      weights = d$.w_fixed,
+                                                      family = stats::binomial(),
+                                                      vcov = "HC0"))[2, 2])
+  cox <- tidy(mi_bootstrap(w, surv_f()), exponentiate = FALSE)$std.error
+  lg <- tidy(mi_bootstrap(w, event ~ treated, family = "logistic"),
+             exponentiate = FALSE)$std.error[2]
+  expect_gt(abs(cox / fixed_cox - 1), 0.05)
+  expect_gt(abs(lg / fixed_lg - 1), 0.05)
+  # A bootstrap written by hand that re-estimates the propensity score.
+  boot <- withr::with_seed(1, replicate(400, {
+    db <- cc[sample.int(nrow(cc), replace = TRUE), ]
+    ps <- stats::fitted(stats::glm(ps_formula(), data = db, family = stats::binomial()))
+    db$wt <- ifelse(db$treated == 1, 1 / ps, 1 / (1 - ps))
+    c(cox = unname(stats::coef(survival::coxph(surv_f(), data = db, weights = wt))),
+      lg = unname(stats::coef(suppressWarnings(
+        stats::glm(event ~ treated, data = db, weights = wt, family = stats::binomial())))[2]))
+  }))
+  expect_equal(cox, stats::sd(boot["cox", ]), tolerance = 0.15)
+  expect_equal(lg, stats::sd(boot["lg", ]), tolerance = 0.15)
+})
+
+test_that("Cox M-estimation needs WeightIt 2.2.0; auto falls back to the bootstrap", {
+  cc <- cohort_cc()
+  w <- mi_weight(cc, ps_formula())
+  local_mocked_bindings(weightit_version = function() package_version("2.1.0"))
+  expect_error(mi_bootstrap(w, surv_f(), method = "mestimation"), "2.2.0")
+  expect_message(b <- mi_bootstrap(w, surv_f(), R = 10, seed = 1), "Using the bootstrap")
+  expect_identical(b$variance_method, "bootstrap")
+  expect_match(b$variance, "bootstrap standard errors")
+  expect_no_match(mi_report(b), "M-estimation")
+  # Logistic models are unaffected.
+  lg <- mi_bootstrap(w, event ~ treated, family = "logistic")
+  expect_identical(lg$variance_method, "mestimation")
+})

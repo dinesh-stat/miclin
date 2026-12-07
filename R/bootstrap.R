@@ -10,7 +10,11 @@
 #'   [WeightIt::coxph_weightit()]. Fast and exact in large samples; available
 #'   for weighting with methods that store their estimating equations (such
 #'   as `"glm"`, `"cbps"`, `"ebal"`), and only when the weights were not
-#'   truncated or restricted afterwards.
+#'   truncated or restricted afterwards. Cox models need 'WeightIt' 2.2.0 or
+#'   later: earlier versions either treat the weights as fixed or (before
+#'   the fix in 2.2.0) compute the Cox M-estimation variance incorrectly.
+#'   Each fit is checked to have used the M-estimation variance
+#'   (`vcov_type = "asympt"`); otherwise `mi_bootstrap()` stops.
 #' * `"bootstrap"`: a nonparametric bootstrap of the whole propensity score
 #'   and outcome pipeline. In each imputed dataset, patients are resampled
 #'   `R` times; in every resample the matching or weighting is redone with
@@ -20,7 +24,7 @@
 #'   imputations with Rubin's rules.
 #'
 #' `"auto"` (the default) uses M-estimation when available and the bootstrap
-#' otherwise (always for matching).
+#' otherwise (always for matching), with a message saying why.
 #'
 #' @section Impute, then bootstrap:
 #' The bootstrap resamples within each completed dataset and combines with
@@ -80,8 +84,13 @@ mi_bootstrap <- function(x, formula, family = c("cox", "logistic", "linear", "po
   info <- causal_info(x)
   m <- n_imputations(x)
   models <- if (is_mi_causal(x)) x$models else list(x)
-  why_not <- mestimation_blocker(info, models)
-  if (method == "auto") method <- if (is.null(why_not)) "mestimation" else "bootstrap"
+  why_not <- mestimation_blocker(info, models, family)
+  if (method == "auto") {
+    method <- if (is.null(why_not)) "mestimation" else "bootstrap"
+    if (!is.null(why_not)) {
+      cli::cli_inform(c("i" = "Using the bootstrap ({R} resamples per imputation): M-estimation is not available because {why_not}."))
+    }
+  }
   if (method == "mestimation" && !is.null(why_not)) {
     cli::cli_abort(c("M-estimation is not available here: {why_not}.",
                      "i" = "Use {.code method = \"bootstrap\"}."))
@@ -133,8 +142,13 @@ mi_bootstrap <- function(x, formula, family = c("cox", "logistic", "linear", "po
 }
 
 # Why M-estimation cannot be used, or NULL.
-mestimation_blocker <- function(info, models) {
+mestimation_blocker <- function(info, models, family = "cox") {
   if (info$type != "weighting") return("it needs weighting, not matching")
+  if (family == "cox" && weightit_version() < "2.2.0") {
+    return(paste0("Cox models need 'WeightIt' 2.2.0 or later (installed: ",
+                  weightit_version(), "); earlier versions treat the weights ",
+                  "as fixed or compute the variance incorrectly"))
+  }
   if (!all(vapply(models, function(w) !is.null(attr(w, "Mparts")), logical(1)))) {
     return(paste0("the weighting method \"", info$method, "\" does not support it"))
   }
@@ -153,9 +167,15 @@ mest_one <- function(x, i, w, formula, family) {
                   poisson = stats::poisson())
     WeightIt::glm_weightit(formula, data = d, weightit = w, family = fam)
   }
+  if (!identical(fit$vcov_type, "asympt")) {
+    cli::cli_abort(c("'WeightIt' used a {.val {fit$vcov_type}} variance, which treats the weights as fixed.",
+                     "i" = "Use {.code method = \"bootstrap\"}."))
+  }
   b <- stats::coef(fit)
   list(fit = fit, coef = b, var = diag(stats::vcov(fit))[names(b)], n = nrow(d))
 }
+
+weightit_version <- function() utils::packageVersion("WeightIt")
 
 # Data before matching or weighting for imputation i.
 pre_ps_data <- function(x, i, info) {
