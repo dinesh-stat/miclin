@@ -17,7 +17,7 @@ use miclin’s own code paths.
 | E-values in [`mi_evalue()`](https://dinesh-stat.github.io/miclin/reference/mi_evalue.md) | the published example of VanderWeele and Ding (2017); [`EValue::evalues.HR()`](https://rdrr.io/pkg/EValue/man/evalues.HR.html), `evalues.RR()` and `evalues.OR()` |
 | SMDs and variance ratios in [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md) | weighted means and variances by hand |
 | Propensity score c-statistic and DeLong SE in [`mi_overlap()`](https://dinesh-stat.github.io/miclin/reference/mi_overlap.md) | all pairwise comparisons by hand; [`pROC::roc()`](https://rdrr.io/pkg/pROC/man/roc.html) and `pROC::var()` |
-| M-estimation variances in [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md) | [`WeightIt::coxph_weightit()`](https://ngreifer.github.io/WeightIt/reference/coxph_weightit.html) and `glm_weightit()`, pooled by hand |
+| M-estimation variances in [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md) | a bootstrap written by hand that re-estimates the propensity score in each resample (Cox and logistic models); the fixed-weight robust standard error, which they must differ from; Rubin’s rules by hand over per-imputation `WeightIt` fits |
 | Truncated weights in [`mi_trim_weights()`](https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.md) and `mi_weight(trim =)` | per-arm quantiles by hand; both functions give the same weights |
 | Survival differences and ratios in [`mi_surv_contrast()`](https://dinesh-stat.github.io/miclin/reference/mi_surv_contrast.md) | `summary(survival::survfit())` by hand, pooled with [`mice::pool.scalar()`](https://amices.org/mice/reference/pool.scalar.html) |
 | [`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md) with `delta = 0` | identical to the standard pooled analysis |
@@ -65,7 +65,10 @@ which check moved.
   [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
   say so.
   [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
-  gives a variance that accounts for it.
+  gives a variance that accounts for it. M-estimation needs ‘WeightIt’
+  2.2.0 or later; with an older version
+  [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
+  uses the bootstrap instead.
 - RMST and survival differences treat the groups as independent.
 - The `maxit` rule of
   [`mi_recommend()`](https://dinesh-stat.github.io/miclin/reference/mi_recommend.md)

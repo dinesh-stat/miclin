@@ -78,7 +78,12 @@ use it and say how the variance was obtained.
   Fast and exact in large samples; available for weighting with methods
   that store their estimating equations (such as `"glm"`, `"cbps"`,
   `"ebal"`), and only when the weights were not truncated or restricted
-  afterwards.
+  afterwards. It needs 'WeightIt' 2.2.0 or later: earlier versions treat
+  the weights of Cox models as fixed or compute their M-estimation
+  variance incorrectly, and have known errors in the M-estimation
+  variance of some weighting methods. Each fit is checked to have used
+  the M-estimation variance (`vcov_type = "asympt"`); otherwise
+  `mi_bootstrap()` stops.
 
 - `"bootstrap"`: a nonparametric bootstrap of the whole propensity score
   and outcome pipeline. In each imputed dataset, patients are resampled
@@ -89,7 +94,7 @@ use it and say how the variance was obtained.
   over imputations with Rubin's rules.
 
 `"auto"` (the default) uses M-estimation when available and the
-bootstrap otherwise (always for matching).
+bootstrap otherwise (always for matching), with a message saying why.
 
 ## Impute, then bootstrap
 
@@ -134,6 +139,8 @@ tidy(fit)
 # \donttest{
 m <- mi_match(cc, treated ~ age + sex + diabetes + stage)
 mi_bootstrap(m, survival::Surv(time, event) ~ treated, R = 50, seed = 1)
+#> ℹ Using the bootstrap (50 resamples per imputation): M-estimation is not
+#>   available because it needs weighting, not matching.
 #> 
 #> ── Pooled Cox model ────────────────────────────────────────────────────────────
 #> • Complete data; matching (ATT).

@@ -132,12 +132,10 @@ The variance follows the design:
 - **Weighting** (or `weights` given): weights and a robust (sandwich)
   variance. This treats the weights as fixed and ignores the estimation
   of the propensity score: for the ATE it is usually conservative, but
-  for the ATT, ATO and other estimands it can be too small. For an exact
-  (M-estimation) variance on complete data, refit with
-  [`WeightIt::glm_weightit()`](https://ngreifer.github.io/WeightIt/reference/glm_weightit.html)
-  or
-  [`WeightIt::coxph_weightit()`](https://ngreifer.github.io/WeightIt/reference/coxph_weightit.html);
-  this is planned for a later version of miclin.
+  for the ATT, ATO and other estimands it can be too small or too large.
+  [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
+  refits the model with a variance that accounts for the estimation
+  (M-estimation or a bootstrap).
 
 - **No matching or weighting**: the model-based variance, unless
   `robust = TRUE`. Fine-Gray models always use the robust variance.

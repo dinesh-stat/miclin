@@ -13,7 +13,7 @@ one of two ways:"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">miclin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,12 @@ propensity score and outcome models) with <code><a href="https://ngreifer.github
 <code><a href="https://ngreifer.github.io/WeightIt/reference/coxph_weightit.html" class="external-link">WeightIt::coxph_weightit()</a></code>. Fast and exact in large samples; available
 for weighting with methods that store their estimating equations (such
 as <code>"glm"</code>, <code>"cbps"</code>, <code>"ebal"</code>), and only when the weights were not
-truncated or restricted afterwards.</p></li>
+truncated or restricted afterwards. It needs 'WeightIt' 2.2.0 or later:
+earlier versions treat the weights of Cox models as fixed or compute
+their M-estimation variance incorrectly, and have known errors in the
+M-estimation variance of some weighting methods. Each fit is checked to
+have used the M-estimation variance (<code>vcov_type = "asympt"</code>); otherwise
+<code>mi_bootstrap()</code> stops.</p></li>
 <li><p><code>"bootstrap"</code>: a nonparametric bootstrap of the whole propensity score
 and outcome pipeline. In each imputed dataset, patients are resampled
 <code>R</code> times; in every resample the matching or weighting is redone with
@@ -119,7 +124,7 @@ caliper) and the outcome model refitted. The bootstrap variance replaces
 the within-imputation variance, and the estimates are pooled over
 imputations with Rubin's rules.</p></li>
 </ul><p><code>"auto"</code> (the default) uses M-estimation when available and the bootstrap
-otherwise (always for matching).</p>
+otherwise (always for matching), with a message saying why.</p>
     </div>
     <div class="section level2">
     <h2 id="impute-then-bootstrap">Impute, then bootstrap<a class="anchor" aria-label="anchor" href="#impute-then-bootstrap"></a></h2>
@@ -164,6 +169,8 @@ observational studies. R package.</p>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_match.html">mi_match</a></span><span class="op">(</span><span class="va">cc</span>, <span class="va">treated</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">mi_bootstrap</span><span class="op">(</span><span class="va">m</span>, <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span>, R <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using the bootstrap (50 resamples per imputation): M-estimation is not</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   available because it needs weighting, not matching.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Pooled Cox model</span> <span style="color: #00BBBB;">────────────────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Complete data; matching (ATT).</span>

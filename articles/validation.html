@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">miclin</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -133,9 +133,10 @@ Barnard-Rubin t quantile</td>
 <tr class="odd">
 <td>M-estimation variances in <code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code>
 </td>
-<td>
-<code><a href="https://ngreifer.github.io/WeightIt/reference/coxph_weightit.html" class="external-link">WeightIt::coxph_weightit()</a></code> and
-<code>glm_weightit()</code>, pooled by hand</td>
+<td>a bootstrap written by hand that re-estimates the propensity score
+in each resample (Cox and logistic models); the fixed-weight robust
+standard error, which they must differ from; Rubin’s rules by hand over
+per-imputation <code>WeightIt</code> fits</td>
 </tr>
 <tr class="even">
 <td>Truncated weights in <code><a href="../reference/mi_trim_weights.html">mi_trim_weights()</a></code> and
@@ -247,7 +248,9 @@ updating one of these packages, rerun the test suite
 and <code><a href="../reference/mi_surv_contrast.html">mi_surv_contrast()</a></code> treat the weights as fixed and
 ignore the estimation of the propensity score. Tables and
 <code><a href="../reference/mi_report.html">mi_report()</a></code> say so. <code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code> gives a
-variance that accounts for it.</li>
+variance that accounts for it. M-estimation needs ‘WeightIt’ 2.2.0 or
+later; with an older version <code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code> uses the
+bootstrap instead.</li>
 <li>RMST and survival differences treat the groups as independent.</li>
 <li>The <code>maxit</code> rule of <code><a href="../reference/mi_recommend.html">mi_recommend()</a></code> (20
 iterations when a variable is over 30% missing, otherwise 10) is a

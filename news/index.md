@@ -1,8 +1,46 @@
 # Changelog
 
-## miclin 0.1.0
+## miclin 0.2.0
 
 - Initial CRAN submission.
+
+### Breaking changes
+
+These change the behaviour of the development versions on GitHub, which
+were all numbered 0.1.0; some of the affected functions were added
+during that development.
+
+- [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md),
+  [`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+  and
+  [`ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md)
+  need `treated_level =` for a factor or character treatment and stop
+  without it; previously the treated arm was guessed. 0/1 and logical
+  treatments are unchanged.
+
+- `plot_km()` is renamed
+  [`mi_plot_curve()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md).
+
+- [`mi_trim_weights()`](https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.md)
+  replaces `at =` with `upper =`, `lower =` and `by_arm =`: by default
+  only weights above the 99th percentile of their own treatment arm are
+  truncated (previously both tails, over all patients), and
+  `mi_weight(trim =)` uses the same rule.
+
+- [`mi_recommend()`](https://dinesh-stat.github.io/miclin/reference/mi_recommend.md)
+  now uses every non-excluded variable as a predictor of every other
+  when there are at most 25 candidate predictors (previously always
+  [`mice::quickpred()`](https://amices.org/mice/reference/quickpred.html)),
+  so imputations and results can change; `predictors = "quickpred"`
+  restores the old behaviour.
+
+- [`mi_rmst()`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md)
+  stops when `tau` exceeds the follow-up of any arm, and
+  [`mi_evalue()`](https://dinesh-stat.github.io/miclin/reference/mi_evalue.md)
+  stops when the requested term is not in the model, instead of
+  returning a result.
+
+### New features and fixes
 
 - Causal estimation (phase 3):
   [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
@@ -111,8 +149,10 @@
   equations (`mice(post =)`) so the other variables are imputed given
   the shifted values and `delta = 0` is exactly the main analysis. An
   `analysis` function can repeat a whole matching or weighting pipeline.
-  The session’s random number stream is left unchanged.
-  [`print()`](https://rdrr.io/r/base/print.html),
+  The session’s random number stream is left unchanged. The shift is
+  written into the `post` command, so it works with every supported
+  version of ‘mice’, and imputations made with `mice(future = TRUE)` are
+  redone the same way. [`print()`](https://rdrr.io/r/base/print.html),
   [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods.
 
@@ -147,7 +187,11 @@
   propensity score and outcome steps within each imputation, pooled by
   Rubin’s rules. Tables and
   [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
-  state the variance method.
+  state the variance method. M-estimation is used only with ‘WeightIt’
+  2.2.0 or later (older versions treat Cox weights as fixed or get some
+  variances wrong); otherwise `"auto"` falls back to the bootstrap with
+  a message; every M-estimation fit is checked to have used the
+  M-estimation variance.
 
 - [`mi_overlap()`](https://dinesh-stat.github.io/miclin/reference/mi_overlap.md)
   reports the propensity score c-statistic pooled over imputations
