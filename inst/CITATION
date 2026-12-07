@@ -1,0 +1,22 @@
+ver <- if (!is.null(meta$Version)) meta$Version else "0.1.0"
+
+bibentry(
+  bibtype = "Manual",
+  title = "{miclin}: Multiple Imputation for Causal Inference and Clinical Reporting",
+  author = person(family = "{Dineshkumar M}"),
+  year = "2026",
+  note = paste("R package version", ver),
+  url = "https://github.com/dinesh-stat/miclin",
+  textVersion = paste(
+    "Dineshkumar M (2026).",
+    "miclin: Multiple Imputation for Causal Inference and Clinical Reporting.",
+    paste0("R package version ", ver, ", https://github.com/dinesh-stat/miclin.")
+  )
+)
+
+citFooter(
+  "miclin is a wrapper around other packages. Please also cite the ones",
+  "your analysis used: mice (citation(\"mice\")), MatchIt, WeightIt and",
+  "MatchThem for matching and weighting, cobalt for balance, survival for",
+  "survival models and gtsummary for tables."
+)

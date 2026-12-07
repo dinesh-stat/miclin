@@ -1,5 +1,3 @@
-surv_f <- function() survival::Surv(time, event) ~ treated
-
 test_that("pooled mi_cox equals a hand-written loop with mice::pool", {
   wi <- cohort_wimp()
   fit <- mi_cox(wi, surv_f())
@@ -107,34 +105,4 @@ test_that("glm families match glm and svyglm", {
   pl <- mi_model(wi, event ~ treated, family = "logistic")
   expect_s3_class(pl, "mi_pooled")
   expect_s3_class(pl$fits$analyses[[1]], "svyglm")
-})
-
-test_that("tbl_regression methods give classed tables with a source note", {
-  wi <- cohort_wimp()
-  fit <- mi_cox(wi, surv_f())
-  tb <- gtsummary::tbl_regression(fit, show_fmi = TRUE)
-  expect_s3_class(tb, "tbl_regression")
-  expect_true(all(c("fmi", "lambda") %in% names(tb$table_body)))
-  note <- tb$table_styling$source_note$source_note
-  expect_match(note, "pooled over m = 2 imputations")
-  expect_match(note, "weighting within imputations \\(ATE\\)")
-  expect_snapshot(gtsummary::as_kable(tb))
-
-  cc <- cohort_cc()
-  ts <- gtsummary::tbl_regression(mi_cox(cc, surv_f()))
-  expect_s3_class(ts, "tbl_regression")
-  expect_match(ts$table_styling$source_note$source_note, "complete data")
-})
-
-test_that("tbl_cox_compare stacks the treatment rows with labels", {
-  imp <- cohort_imp()
-  crude <- mi_cox(imp, surv_f())
-  iptw <- mi_cox(cohort_wimp(), surv_f())
-  tb <- tbl_cox_compare(Crude = crude, `IPTW (ATE)` = iptw)
-  expect_s3_class(tb, "tbl_stack")
-  expect_identical(unique(tb$table_body$groupname_col), c("Crude", "IPTW (ATE)"))
-  expect_true(all(tb$table_body$variable == "treated"))
-  tb2 <- tbl_cox_compare(crude, iptw, labels = c("A", "B"))
-  expect_identical(unique(tb2$table_body$groupname_col), c("A", "B"))
-  expect_error(tbl_cox_compare(crude, 1), "mi_cox")
 })

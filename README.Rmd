@@ -8,6 +8,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 # miclin
 
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/dinesh-stat/miclin/graph/badge.svg)](https://app.codecov.io/gh/dinesh-stat/miclin)
+<!-- badges: end -->
+
 miclin makes multiple imputation with 'mice' easy to get right in clinical
 studies, and carries the imputed data through a causal survival analysis.
 It recommends how many imputations to run and which method to use for each
@@ -96,3 +101,14 @@ tbl_km(mi_km(w, Surv(time, event) ~ treated), times = c(1, 3, 5)) |>
 
 See `vignette("get-started")`, `vignette("causal-survival")` and
 `vignette("complete-data")`.
+
+## Citation
+
+Run `citation("miclin")` for the reference to use in manuscripts, and
+please also cite the packages listed above.
+
+## Code of Conduct
+
+Please note that the miclin project is released with a
+[Contributor Code of Conduct](https://github.com/dinesh-stat/miclin/blob/main/.github/CODE_OF_CONDUCT.md).
+By contributing to this project, you agree to abide by its terms.

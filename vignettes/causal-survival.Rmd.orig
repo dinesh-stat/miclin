@@ -87,14 +87,14 @@ bal <- mi_balance(w)
 tbl_balance(bal) |> gtsummary::as_kable()
 ```
 
-```{r, fig.width = 6, fig.height = 4, eval = has_ggplot}
+```{r love-plot, fig.width = 6, fig.height = 4, eval = has_ggplot}
 mi_love_plot(w)
 ```
 
 Propensity score overlap before and after weighting, stacking the
 imputations (`imputations = "facet"` shows each one):
 
-```{r, fig.width = 7, fig.height = 3.5, eval = has_ggplot}
+```{r ps-overlap, fig.width = 7, fig.height = 3.5, eval = has_ggplot}
 mi_ps_plot(w)
 mi_ps_plot(mm, type = "mirror")
 ```
@@ -150,7 +150,7 @@ km <- mi_km(w, Surv(time, event) ~ treated)
 tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 ```
 
-```{r, fig.width = 6, fig.height = 4, eval = has_ggplot}
+```{r km-curves, fig.width = 6, fig.height = 4, eval = has_ggplot}
 plot_km(km)
 ```
 

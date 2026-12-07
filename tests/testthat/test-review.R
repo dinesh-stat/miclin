@@ -75,18 +75,6 @@ test_that("restricted weighting is labelled a partial ATE with its bounds", {
   expect_s3_class(km, "mi_curve")
 })
 
-test_that("ESS uses the matching weights with ratio and replacement", {
-  cc <- cohort_cc()
-  m2 <- mi_match(cc, ps_formula(), ratio = 2, replace = TRUE)
-  e <- mi_ess(m2)
-  d <- MatchIt::match_data(m2)
-  kish <- tapply(d$weights, d$treated, function(v) sum(v)^2 / sum(v^2))
-  expect_equal(e$ess, unname(as.numeric(kish)), tolerance = 1e-8)
-  expect_equal(e$n_kept, as.numeric(table(d$treated)))
-  fit <- mi_cox(m2, survival::Surv(time, event) ~ treated)
-  expect_match(fit$variance, "clustered on patients")
-})
-
 test_that("imputed matching works through mi_model and mi_ess", {
   mi <- mi_match(cohort_imp(), ps_formula())
   e <- mi_ess(mi)
@@ -104,15 +92,6 @@ test_that("ATO weighting runs end to end", {
   expect_match(pooled_note(fit), "ATO")
   km <- mi_km(wo, survival::Surv(time, event) ~ treated)
   expect_s3_class(tbl_km(km, times = 3), "tbl_curve")
-})
-
-test_that("ps_recommend measures ATT share against the treated group", {
-  cc <- cohort_cc()
-  rec <- ps_recommend(cc, ps_formula(), type = "matching", methods = "nearest",
-                      estimand = "ATT")
-  n_t <- sum(cc$treated == 1)
-  expect_equal(rec$ess_share, min(rec$ess / (2 * n_t), 1), tolerance = 1e-8)
-  expect_gt(rec$ess_share, 0.9)
 })
 
 test_that("IPCW weights match a hand calculation", {

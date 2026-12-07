@@ -42,3 +42,5 @@ add_status <- function(d, seed = 1) {
                      levels = c("censor", "relapse", "death"))
   d
 }
+
+surv_f <- function() survival::Surv(time, event) ~ treated
