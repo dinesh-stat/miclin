@@ -72,12 +72,13 @@ results to the target rows; with \code{target = "all"} they get
 \eqn{1 / p_i}, which generalises to sample and target together. Rows
 not in the sample get 0.
 \item \code{ipcw_weights()}: inverse probability of \strong{censoring} weights at fixed
-horizons. For a horizon \eqn{t}, a patient whose outcome status at
-\eqn{t} is known (event before \eqn{t}, or followed beyond \eqn{t}) gets
-\eqn{1 / G(\min(T_i, t)^-)}, where \eqn{G} is the probability of
-remaining uncensored, estimated by Kaplan-Meier (\code{method = "km"}) or by
-a Cox model of censoring on the covariates (\code{"cox"}); patients censored
-before \eqn{t} get 0. These weights give unbiased estimates for binary
+horizons. For a horizon \eqn{t}, a patient with an event at
+\eqn{T_i \le t} gets \eqn{1 / G(T_i^-)}, a patient still followed at
+\eqn{t} (\eqn{T_i > t}) gets \eqn{1 / G(t)}, and a patient censored at
+or before \eqn{t} gets 0. \eqn{G} is the probability of remaining
+uncensored, estimated by Kaplan-Meier (\code{method = "km"}, no covariates)
+or by a Cox model of censoring on the covariates in \code{formula}
+(\code{method = "cox"}). These weights give unbiased estimates for binary
 "event by \eqn{t}" outcomes, for example with
 \code{mi_model(..., family = "logistic", weights = ...)}. Time-varying
 weights for whole survival curves are not implemented.

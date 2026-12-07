@@ -29,9 +29,14 @@ test_that("ipcw weights are 1 / G at the horizon or event time", {
   cc <- cohort_cc()
   w <- ipcw_weights(cc, "time", "event", times = 3)
   g <- survival::survfit(survival::Surv(time, 1 - event) ~ 1, data = cc)
-  G <- stats::stepfun(g$time, c(1, g$surv), right = TRUE)
-  known <- (cc$time <= 3 & cc$event == 1) | cc$time > 3
-  expect_equal(w[known], 1 / G(pmin(cc$time, 3))[known], tolerance = 1e-8)
+  # Events by the horizon: 1 / G(T-); still at risk at the horizon: 1 / G(t).
+  G_left <- stats::stepfun(g$time, c(1, g$surv), right = TRUE)
+  G_right <- stats::stepfun(g$time, c(1, g$surv), right = FALSE)
+  ev <- cc$time <= 3 & cc$event == 1
+  at_risk <- cc$time > 3
+  known <- ev | at_risk
+  expect_equal(w[ev], 1 / G_left(cc$time[ev]), tolerance = 1e-8)
+  expect_equal(w[at_risk], rep(1 / G_right(3), sum(at_risk)), tolerance = 1e-8)
   expect_true(all(w[!known] == 0))
   wm <- ipcw_weights(cc, "time", "event", ~ age + stage, times = c(1, 3),
                      method = "cox")

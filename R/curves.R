@@ -11,7 +11,11 @@
 #'   each time by Rubin's rules on the complementary log-log scale,
 #'   \eqn{\log(-\log S(t))} (for incidence, \eqn{\log(-\log(1 - F(t)))}),
 #'   with the delta-method variance \eqn{se(S)^2 / (S \log S)^2}; the pooled
-#'   estimate and confidence limits are transformed back. Median (and other
+#'   estimate and confidence limits are transformed back. Where some
+#'   imputation has a survival of exactly 0 or 1 or a zero standard error
+#'   (typically before the first event), Rubin's rules are applied on the
+#'   probability scale instead and the interval is clamped to lie between
+#'   0 and 1. Median (and other
 #'   quantile) times are read off the pooled curve and its confidence
 #'   limits.
 #'
@@ -74,6 +78,7 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
       check_columns(weights, d, "weights", call = call)
       d$weights <- d[[weights]]
     }
+    if (weighted) d <- d[d$weights > 0, , drop = FALSE]
     if (type == "cif") check_status(d, formula, cause, call = call)
     fit_survfit(d, formula, weighted, cluster)
   })
@@ -84,6 +89,7 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
     list(curves = curves, fits = fits, type = type, m = m,
          design = if (causal) info$type else if (weighted) "weights" else "none",
          estimand = if (causal) info$estimand else NA_character_,
+         estimand_label = if (causal) estimand_label(x) else NA_character_,
          weighted = weighted, formula = formula, cause = cause,
          conf.level = conf.level, x = x, weights = weights),
     class = "mi_curve"
@@ -157,9 +163,15 @@ pool_curves <- function(fits, times, type, cause, conf.level) {
 
 # Pool survival probabilities on the complementary log-log scale.
 pool_cloglog <- function(s, se, conf.level, z) {
-  ok <- is.finite(s) & is.finite(se) & s > 0 & s < 1 & se > 0
-  if (all(s >= 1, na.rm = TRUE)) return(c(1, NA_real_, NA_real_))
-  if (!all(ok)) return(c(mean(s, na.rm = TRUE), NA_real_, NA_real_))
+  keep <- is.finite(s)
+  s <- s[keep]
+  se <- se[keep]
+  if (length(s) == 0L) return(c(NA_real_, NA_real_, NA_real_))
+  if (all(s >= 1)) return(c(1, 1, 1))
+  if (all(s <= 0)) return(c(0, 0, 0))
+  se[!is.finite(se)] <- 0
+  ok <- s > 0 & s < 1 & se > 0
+  if (!all(ok)) return(pool_plain(s, se, conf.level, z))
   q <- log(-log(s))
   u <- (se / (s * log(s)))^2
   if (length(s) == 1L) {
@@ -174,6 +186,25 @@ pool_cloglog <- function(s, se, conf.level, z) {
   }
   back <- function(v) exp(-exp(v))
   c(back(qbar), back(qbar + half), back(qbar - half))
+}
+
+# Fallback when some imputations have a survival of exactly 0 or 1 or a zero
+# standard error (for example early times with no events yet): Rubin's
+# rules on the probability scale, with the interval clamped to [0, 1].
+pool_plain <- function(s, se, conf.level, z) {
+  m <- length(s)
+  qbar <- mean(s)
+  ubar <- mean(se^2)
+  b <- if (m > 1L) stats::var(s) else 0
+  t_ <- ubar + (1 + 1 / m) * b
+  crit <- if (m > 1L && b > 0) {
+    r <- (1 + 1 / m) * b / max(ubar, .Machine$double.eps)
+    stats::qt(1 - (1 - conf.level) / 2, (m - 1) * (1 + 1 / r)^2)
+  } else {
+    z
+  }
+  half <- crit * sqrt(t_)
+  c(qbar, max(0, qbar - half), min(1, qbar + half))
 }
 
 #' Tables and plots of survival and cumulative incidence curves
@@ -286,8 +317,9 @@ tbl_curve <- function(x, times, probs, add_p, label) {
   headers$label <- "**Characteristic**"
   if (length(probs)) {
     qnames <- paste0("quantile_", seq_along(probs))
-    headers[qnames] <- ifelse(probs == 0.5, "**Median (95% CI)**",
-                              paste0("**", probs * 100, "th percentile (95% CI)**"))
+    ci <- paste0(round(100 * x$conf.level), "% CI")
+    headers[qnames] <- ifelse(probs == 0.5, paste0("**Median (", ci, ")**"),
+                              paste0("**", probs * 100, "th percentile (", ci, ")**"))
     if (x$type == "cif") headers[qnames] <- gsub("Median", "Median time", headers[qnames])
   }
   tbl <- do.call(gtsummary::modify_header, c(list(tbl), headers))
@@ -372,8 +404,8 @@ curve_note <- function(x, with_p) {
   what <- if (x$type == "km") "Kaplan-Meier survival" else
     paste0("Aalen-Johansen cumulative incidence of ", x$cause)
   design <- switch(x$design,
-                   matching = paste0(", weighted by matching (", x$estimand, ")"),
-                   weighting = paste0(", weighted (", x$estimand, ")"),
+                   matching = paste0(", weighted by matching (", x$estimand_label %||% x$estimand, ")"),
+                   weighting = paste0(", weighted (", x$estimand_label %||% x$estimand, ")"),
                    weights = ", weighted",
                    "")
   pooled <- if (x$m > 1L) {

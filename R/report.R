@@ -108,6 +108,21 @@ report_causal <- function(x, threshold) {
            if (!is.null(info$trim)) paste0(", trimmed at the ", info$trim * 100, "th percentile") else "",
            if (!is.null(info$restrict)) ", restricted to patients with adequate overlap" else "")
   }
+  rs <- restrict_summary(x)
+  if (!is.null(rs)) {
+    est <- paste0("partial ", est, " in the population with propensity scores between ",
+                  formatC(rs$lo, format = "f", digits = 2), " and ",
+                  formatC(rs$hi, format = "f", digits = 2), " (",
+                  round(rs$n_excluded, 1), " patients excluded",
+                  if (is_mi_causal(x)) ", on average over imputations" else "", ")")
+  }
+  k <- target_dropped(x)
+  if (!is.null(k) && k > 0) {
+    who <- if (toupper(info$estimand) == "ATT") "treated patients" else "controls"
+    est <- paste0(est, ", restricted to the matched ", who, " (", round(k, 1), " ", who,
+                  " had no match within the caliper",
+                  if (is_mi_causal(x)) ", on average over imputations" else "", ")")
+  }
   within <- if (is_mi_causal(x)) {
     if (identical(info$approach, "across")) " The propensity scores were averaged across imputations before matching or weighting." else
       " Propensity scores were estimated and matching or weighting performed within each imputed dataset (R package MatchThem)."

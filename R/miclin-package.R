@@ -53,4 +53,4 @@ NULL
 # Columns used inside gtsummary and survival calls evaluated on their data.
 utils::globalVariables(c("row_type", "weights", "fgwt", "fgstart", "fgstop",
                          "fgstatus", ".id", ".cluster", ".time", ".cens",
-                         ".y", "n", "ess", "count"))
+                         ".y", "n", "n_kept", "ess", "count"))

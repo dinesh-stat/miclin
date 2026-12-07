@@ -40,7 +40,7 @@ test_that("ESS is positive and at most n in each arm", {
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   e <- mi_ess(w)
-  expect_named(e, c("imputation", "arm", "n", "ess"))
+  expect_named(e, c("imputation", "arm", "n", "n_kept", "ess"))
   expect_true(all(e$ess > 0 & e$ess <= e$n + 1e-8))
   ei <- mi_ess(cohort_wimp())
   expect_true("mean" %in% ei$imputation)

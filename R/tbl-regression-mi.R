@@ -86,8 +86,8 @@ pooled_note <- function(x, exponentiate = TRUE) {
     ""
   }
   design <- switch(x$design,
-                   matching = paste0("matching", within, " (", x$estimand, ")"),
-                   weighting = paste0("weighting", within, " (", x$estimand, ")"),
+                   matching = paste0("matching", within, " (", x$estimand_label %||% x$estimand, ")"),
+                   weighting = paste0("weighting", within, " (", x$estimand_label %||% x$estimand, ")"),
                    weights = "user-supplied weights",
                    "no matching or weighting")
   head <- if (pooled) {

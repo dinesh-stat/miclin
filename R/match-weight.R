@@ -41,8 +41,13 @@
 #' @param estimand Target estimand: `"ATT"` by default for matching, `"ATE"`
 #'   for weighting; see the section on estimands.
 #' @param ratio Number of controls matched to each treated patient.
-#' @param caliper,std.caliper Caliper width, by default in standard
-#'   deviations of the distance measure. Use `caliper = NULL` for no caliper.
+#' @param caliper,std.caliper Caliper width, in standard deviations of the
+#'   distance measure when `std.caliper = TRUE`. The default `NULL` uses no
+#'   caliper, so every treated patient is matched and the estimand stays the
+#'   ATT. A caliper such as `0.2` usually improves balance but can leave
+#'   treated patients unmatched; the estimand is then the ATT in the matched
+#'   treated, and the number left unmatched is reported in model notes and
+#'   [mi_report()].
 #' @param replace Match with replacement?
 #' @param stabilize Stabilize the weights? Defaults to `TRUE` for the ATE,
 #'   the only estimand for which it is available.
@@ -85,7 +90,7 @@ mi_match <- function(data, formula, ...) {
 #' @export
 mi_match.mids <- function(data, formula, approach = c("within", "across"),
                           method = "nearest", distance = "glm",
-                          estimand = "ATT", ratio = 1, caliper = 0.2,
+                          estimand = "ATT", ratio = 1, caliper = NULL,
                           std.caliper = TRUE, replace = FALSE, ...) {
   approach <- rlang::arg_match(approach)
   treatment <- check_treatment(data$data, formula)
@@ -107,7 +112,7 @@ mi_match.mids <- function(data, formula, approach = c("within", "across"),
 #' @export
 mi_match.data.frame <- function(data, formula, method = "nearest",
                                 distance = "glm", estimand = "ATT",
-                                ratio = 1, caliper = 0.2, std.caliper = TRUE,
+                                ratio = 1, caliper = NULL, std.caliper = TRUE,
                                 replace = FALSE, ...) {
   treatment <- check_treatment(data, formula)
   args <- list(formula = formula, data = data, method = method,
@@ -155,7 +160,11 @@ mi_weight.mids <- function(data, formula, approach = c("within", "across"),
     if (!is.null(restrict)) {
       w <- restrict_weights(w, restrict, formula, mice::complete(data, action = i))
     }
-    if (!is.null(trim)) w <- suppressMessages(WeightIt::trim(w, at = trim))
+    if (!is.null(trim)) {
+      rs <- attr(w, "mi_restrict")
+      w <- suppressMessages(WeightIt::trim(w, at = trim))
+      attr(w, "mi_restrict") <- rs
+    }
     w
   })
   as_mi_causal(out, list(
@@ -178,7 +187,11 @@ mi_weight.data.frame <- function(data, formula, method = "glm",
   if (stabilize) args$stabilize <- TRUE
   out <- do.call(WeightIt::weightit, args)
   if (!is.null(restrict)) out <- restrict_weights(out, restrict, formula, data)
-  if (!is.null(trim)) out <- suppressMessages(WeightIt::trim(out, at = trim))
+  if (!is.null(trim)) {
+    rs <- attr(out, "mi_restrict")
+    out <- suppressMessages(WeightIt::trim(out, at = trim))
+    attr(out, "mi_restrict") <- rs
+  }
   as_mi_causal(out, list(
     type = "weighting", approach = NA_character_, estimand = estimand,
     formula = formula, treatment = treatment, method = method,
@@ -294,7 +307,13 @@ check_treatment <- function(data, formula, call = rlang::caller_env()) {
     cli::cli_abort("The left side of {.arg formula} must be a single treatment column.",
                    call = call)
   }
-  check_columns(c(treatment, setdiff(all.vars(formula[[3]]), ".")), data,
+  if ("." %in% all.vars(formula[[3]])) {
+    cli::cli_abort(c(
+      "Name the propensity score covariates in {.arg formula}; {.code .} is not allowed.",
+      "i" = "{.code .} would also include the outcome, follow-up time, identifiers and helper columns such as {.field .nelson_aalen}."
+    ), call = call)
+  }
+  check_columns(c(treatment, all.vars(formula[[3]])), data,
                 "formula", call = call)
   tr <- data[[treatment]]
   if (anyNA(tr)) {
@@ -393,14 +412,17 @@ check_causal <- function(x, arg = "x", call = rlang::caller_env()) {
 
 #' Effective sample size per arm
 #'
-#' For weighting, the effective sample size of each arm is
-#' \eqn{(\sum w)^2 / \sum w^2} (Kish). For matching it is the number of
-#' matched patients in each arm (patients with a non-zero weight).
+#' The effective sample size of each arm is Kish's
+#' \eqn{(\sum w)^2 / \sum w^2}, computed from the weighting weights or the
+#' matching weights. For 1:1 matching without replacement it equals the
+#' number of matched patients; with ratio, replacement or full matching it
+#' accounts for the unequal matching weights.
 #'
 #' @param x A result of [mi_match()] or [mi_weight()].
 #' @return A data frame with columns `imputation` (`"1"`, `"2"`, ... and,
 #'   for imputed data, `"mean"`), `arm`, `n` (patients in the arm before
-#'   matching or weighting) and `ess`.
+#'   matching or weighting), `n_kept` (patients with a non-zero weight) and
+#'   `ess`.
 #' @export
 #' @examples
 #' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
@@ -415,17 +437,67 @@ mi_ess <- function(x) {
     arms <- sort(unique(tr))
     do.call(rbind, lapply(arms, function(a) {
       w <- d$weights[tr == a]
-      ess <- if (info$type == "matching") sum(w > 0) else sum(w)^2 / sum(w^2)
+      ess <- if (any(w > 0)) sum(w)^2 / sum(w^2) else 0
       data.frame(imputation = as.character(i), arm = as.character(a),
-                 n = length(w), ess = ess, stringsAsFactors = FALSE)
+                 n = length(w), n_kept = sum(w > 0), ess = ess,
+                 stringsAsFactors = FALSE)
     }))
   })
   out <- do.call(rbind, rows)
   if (m > 1L) {
-    avg <- stats::aggregate(cbind(n, ess) ~ arm, data = out, FUN = mean)
+    avg <- stats::aggregate(cbind(n, n_kept, ess) ~ arm, data = out, FUN = mean)
     avg$imputation <- "mean"
     out <- rbind(out, avg[, names(out)])
   }
   rownames(out) <- NULL
   out
+}
+
+# Target-group patients (treated for the ATT, controls for the ATC) left
+# without a match, averaged over imputations. NULL when not applicable.
+target_dropped <- function(x) {
+  info <- causal_info(x)
+  est <- toupper(info$estimand)
+  if (info$type != "matching" || !est %in% c("ATT", "ATC")) return(NULL)
+  k <- vapply(seq_len(n_imputations(x)), function(i) {
+    d <- causal_data(x, i, all = TRUE)
+    tr <- d[[info$treatment]]
+    lv <- sort(unique(tr))
+    target <- if (est == "ATT") lv[length(lv)] else lv[1]
+    sum(tr == target & d$weights == 0)
+  }, numeric(1))
+  mean(k)
+}
+
+# Propensity score bounds and patients excluded by `restrict`, averaged over
+# imputations. NULL without restriction.
+restrict_summary <- function(x) {
+  models <- if (is_mi_causal(x)) x$models else list(x)
+  r <- lapply(models, function(mod) attr(mod, "mi_restrict"))
+  r <- r[!vapply(r, is.null, logical(1))]
+  if (length(r) == 0L) return(NULL)
+  b <- vapply(r, function(z) z$bounds, numeric(2))
+  list(lo = mean(b[1, ]), hi = mean(b[2, ]),
+       n_excluded = mean(vapply(r, function(z) z$n_dropped, numeric(1))))
+}
+
+# Short estimand label for notes, e.g. "ATE", "partial ATE: PS 0.10-0.90,
+# 12 patients excluded" or "ATT in the matched treated: 5 unmatched".
+estimand_label <- function(x) {
+  info <- causal_info(x)
+  est <- toupper(info$estimand)
+  rs <- restrict_summary(x)
+  if (!is.null(rs)) {
+    return(paste0("partial ", est, " in the restricted population: PS ",
+                  formatC(rs$lo, format = "f", digits = 2), " to ",
+                  formatC(rs$hi, format = "f", digits = 2), ", ",
+                  round(rs$n_excluded, 1), " patients excluded"))
+  }
+  k <- target_dropped(x)
+  if (!is.null(k) && k > 0) {
+    who <- if (est == "ATT") "treated" else "controls"
+    return(paste0(est, " in the matched ", who, ": ", round(k, 1), " ", who,
+                  " without a match within the caliper"))
+  }
+  est
 }

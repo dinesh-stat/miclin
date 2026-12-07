@@ -4,8 +4,13 @@
 #' methods, measures the covariate balance each achieves (with cobalt) and
 #' the effective sample size it keeps, and ranks them. The recommended
 #' method has the best balance among the methods that keep at least
-#' `min_ess` of the sample (the effective sample size for weighting, the
-#' matched sample size for matching).
+#' `min_ess` of the reference sample size. The effective sample size (ESS)
+#' is Kish's \eqn{(\sum w)^2 / \sum w^2} of the weighting or matching
+#' weights, summed over the two arms, so weighting and matching are compared
+#' on the same scale. The reference is the whole sample for the ATE, ATO and
+#' ATM, and twice the target group (treated for the ATT, controls for the
+#' ATC) for the ATT and ATC, so that a 1:1 match of every target patient
+#' counts as 100%.
 #'
 #' On imputed data each method is run in every imputation (via
 #' [mi_weight()] or [mi_match()], `approach = "within"`) and the balance
@@ -57,6 +62,12 @@ ps_recommend <- function(data, formula, estimand = NULL,
   check_treatment(obs, formula)
   estimand <- estimand %||% if (type == "weighting") "ATE" else "ATT"
   n <- nrow(obs)
+  tr <- obs[[all.vars(formula[[2]])]]
+  lv <- sort(unique(tr))
+  n_ref <- switch(toupper(estimand),
+                  ATT = 2 * sum(tr == lv[2]),
+                  ATC = 2 * sum(tr == lv[1]),
+                  n)
 
   wanted <- methods
   cand <- list()
@@ -86,8 +97,7 @@ ps_recommend <- function(data, formula, estimand = NULL,
       suppressWarnings(if (cd$type == "weighting") {
         mi_weight(data, formula, method = cd$method, estimand = estimand, ...)
       } else {
-        mi_match(data, formula, method = cd$method, estimand = estimand,
-                 caliper = if (cd$method == "nearest") 0.2 else NULL, ...)
+        mi_match(data, formula, method = cd$method, estimand = estimand, ...)
       }),
       error = function(e) conditionMessage(e)
     )
@@ -95,7 +105,7 @@ ps_recommend <- function(data, formula, estimand = NULL,
     candidate_stats(cd, obj, n, threshold)
   })
   out <- do.call(rbind, rows)
-  out$ess_share <- out$ess / n
+  out$ess_share <- pmin(out$ess / n_ref, 1)
   out$ok <- is.na(out$error) & out$ess_share >= min_ess
   crit <- out[[criterion]]
   ord <- order(!out$ok, is.na(crit), crit, -out$ess_share)
@@ -219,7 +229,7 @@ tbl_ps_recommend <- function(x) {
   tbl <- gtsummary::modify_source_note(tbl, paste0(
     "Estimand ", attr(x, "estimand"), "; balance after adjustment from cobalt",
     if (m > 1) paste0(", averaged over m = ", m, " imputations") else "",
-    ". ESS = effective sample size (matched sample size for matching). ",
+    ". ESS = effective sample size (Kish) of the weighting or matching weights; share kept relative to ", if (toupper(attr(x, "estimand")) %in% c("ATT", "ATC")) "twice the target group" else "the whole sample", ". ",
     attr(x, "reason")
   ))
   class(tbl) <- c("tbl_ps_recommend", "gtsummary")

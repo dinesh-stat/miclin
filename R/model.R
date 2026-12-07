@@ -25,8 +25,12 @@
 #' * **Matching with replacement**: matching weights and a robust variance
 #'   clustered on the patient.
 #' * **Weighting** (or `weights` given): weights and a robust (sandwich)
-#'   variance. This ignores the estimation of the weights and is usually
-#'   conservative.
+#'   variance. This treats the weights as fixed and ignores the estimation
+#'   of the propensity score: for the ATE it is usually conservative, but for
+#'   the ATT, ATO and other estimands it can be too small. For an exact
+#'   (M-estimation) variance on complete data, refit with
+#'   [WeightIt::glm_weightit()] or [WeightIt::coxph_weightit()]; this is
+#'   planned for a later version of miclin.
 #' * **No matching or weighting**: the model-based variance, unless
 #'   `robust = TRUE`. Fine-Gray models always use the robust variance.
 #'
@@ -116,6 +120,9 @@ mi_model <- function(x, formula,
       check_columns(weights, d, "weights")
       d$weights <- d[[weights]]
     }
+    # Patients with weight 0 (outside a restricted range) do not contribute;
+    # coxph() refuses zero weights.
+    if (weighted) d <- d[d$weights > 0, , drop = FALSE]
     fit_model(d, formula, family = family, weighted = weighted,
               cluster = cluster, robust = robust, ties = ties, cause = cause, ...)
   })
@@ -124,6 +131,7 @@ mi_model <- function(x, formula,
   out <- list(variance = variance, m = m,
               approach = if (causal) info$approach else NA_character_,
               estimand = if (causal) info$estimand else NA_character_,
+              estimand_label = if (causal) estimand_label(x) else NA_character_,
               design = design, family = family, treatment = treatment,
               formula = formula, cause = cause)
   if (mice::is.mids(x) || is_mi_causal(x)) {
@@ -220,14 +228,19 @@ fit_finegray <- function(d, formula, weighted, cluster, cause, ties, ...) {
                    call = rlang::caller_env(2))
   }
   if (!weighted) d$weights <- 1
-  d$.id <- if (is.null(cluster)) d$.row else d$.cluster
+  # finegray() needs one id per patient; robust variance clusters on the
+  # matched set when there is one, else on the patient.
+  d$.id <- d$.row
+  if (is.null(cluster)) d$.cluster <- d$.row
   fg_formula <- stats::as.formula(call("~", lhs, quote(.)))
   environment(fg_formula) <- environment()
-  fg <- survival::finegray(fg_formula, data = d, etype = cause,
-                           weights = weights, id = .id)
+  fg <- survival::finegray(fg_formula, data = d, etype = cause, id = .id)
+  # Case weights: the censoring weight of finegray() times the matching or
+  # weighting weight of the patient.
+  fg$fgwt <- fg$fgwt * fg$weights
   cox_formula <- stats::as.formula(call("~", quote(survival::Surv(fgstart, fgstop, fgstatus)), rhs))
   environment(cox_formula) <- environment()
-  survival::coxph(cox_formula, data = fg, weights = fgwt, cluster = .id,
+  survival::coxph(cox_formula, data = fg, weights = fgwt, cluster = .cluster,
                   robust = TRUE, ties = ties, ...)
 }
 
@@ -251,8 +264,8 @@ print_model_header <- function(x) {
   pooled <- inherits(x, "mi_pooled")
   cli::cli_h1(if (pooled) paste("Pooled", title) else title)
   design <- switch(x$design,
-                   matching = paste0("matching (", x$estimand, ")"),
-                   weighting = paste0("weighting (", x$estimand, ")"),
+                   matching = paste0("matching (", x$estimand_label %||% x$estimand, ")"),
+                   weighting = paste0("weighting (", x$estimand_label %||% x$estimand, ")"),
                    weights = "user-supplied weights",
                    "no matching or weighting")
   bullets <- c(
@@ -299,8 +312,11 @@ summary.mi_single <- function(object, conf.level = 0.95, ...) {
   b <- stats::coef(fit)
   if (object$family %in% c("cox", "finegray")) b <- b[!is.na(b)]
   se <- sqrt(diag(stats::vcov(fit)))[names(b)]
-  z <- stats::qnorm(1 - (1 - conf.level) / 2)
-  p <- 2 * stats::pnorm(-abs(b / se))
+  # t with residual df for linear and survey-weighted models (as in their
+  # summary() and tbl_regression()), normal otherwise.
+  df <- if (object$family == "linear" || inherits(fit, "svyglm")) fit$df.residual else Inf
+  z <- stats::qt(1 - (1 - conf.level) / 2, df)
+  p <- 2 * stats::pt(-abs(b / se), df)
   tr <- if (expo) exp else identity
   out <- data.frame(term = names(b), estimate = tr(b), conf.low = tr(b - z * se),
                     conf.high = tr(b + z * se), p.value = p,

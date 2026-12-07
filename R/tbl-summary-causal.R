@@ -104,11 +104,11 @@ tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
   }
   out <- gtsummary::modify_source_note(out, if (m > 1L) {
     paste0("Weighted statistics averaged over m = ", m, " imputations; weights from ",
-           how, ", estimand ", info$estimand,
+           how, ", estimand ", estimand_label(x),
            "; medians, percentiles and ranges averaged over imputations.")
   } else {
     paste0("Weighted statistics; weights from ", how, ", estimand ",
-           info$estimand, ".")
+           estimand_label(x), ".")
   })
 
   if (show == "both") {

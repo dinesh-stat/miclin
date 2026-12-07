@@ -19,12 +19,13 @@
 #'   \eqn{1 / p_i}, which generalises to sample and target together. Rows
 #'   not in the sample get 0.
 #' * `ipcw_weights()`: inverse probability of **censoring** weights at fixed
-#'   horizons. For a horizon \eqn{t}, a patient whose outcome status at
-#'   \eqn{t} is known (event before \eqn{t}, or followed beyond \eqn{t}) gets
-#'   \eqn{1 / G(\min(T_i, t)^-)}, where \eqn{G} is the probability of
-#'   remaining uncensored, estimated by Kaplan-Meier (`method = "km"`) or by
-#'   a Cox model of censoring on the covariates (`"cox"`); patients censored
-#'   before \eqn{t} get 0. These weights give unbiased estimates for binary
+#'   horizons. For a horizon \eqn{t}, a patient with an event at
+#'   \eqn{T_i \le t} gets \eqn{1 / G(T_i^-)}, a patient still followed at
+#'   \eqn{t} (\eqn{T_i > t}) gets \eqn{1 / G(t)}, and a patient censored at
+#'   or before \eqn{t} gets 0. \eqn{G} is the probability of remaining
+#'   uncensored, estimated by Kaplan-Meier (`method = "km"`, no covariates)
+#'   or by a Cox model of censoring on the covariates in `formula`
+#'   (`method = "cox"`). These weights give unbiased estimates for binary
 #'   "event by \eqn{t}" outcomes, for example with
 #'   `mi_model(..., family = "logistic", weights = ...)`. Time-varying
 #'   weights for whole survival curves are not implemented.
@@ -118,14 +119,20 @@ ipcw_weights <- function(data, time, event, formula = ~1, times,
   check_event(ev)
   ev <- as.integer(ev)
   cens <- 1L - ev
+  has_covs <- length(all.vars(formula)) > 0L
+  if (method == "km" && has_covs) {
+    cli::cli_warn(c(
+      "{.code method = \"km\"} ignores the covariates in {.arg formula}.",
+      "i" = "Use {.code method = \"cox\"} for a covariate model of censoring."
+    ))
+  }
 
-  if (method == "km" || length(all.vars(formula)) == 0L) {
+  # G_i(s) for each patient at their own time s, left limit (s-) or value at s.
+  if (method == "km" || !has_covs) {
     fit <- survival::survfit(survival::Surv(tt, cens) ~ 1)
-    g_at <- function(s) {
-      # Left limit G(s-): survival just before s.
-      stats::stepfun(fit$time, c(1, fit$surv), right = TRUE)(s)
+    G <- function(s, left) {
+      stats::stepfun(fit$time, c(1, fit$surv), right = left)(s)
     }
-    G <- function(s) g_at(s)
   } else {
     d <- data
     d$.time <- tt
@@ -133,18 +140,19 @@ ipcw_weights <- function(data, time, event, formula = ~1, times,
     f <- stats::update(formula, survival::Surv(.time, .cens) ~ .)
     environment(f) <- environment()
     fit <- survival::coxph(f, data = d)
-    sf <- survival::survfit(fit, newdata = d)
-    G <- function(s) {
-      vapply(seq_len(nrow(d)), function(i) {
-        stats::stepfun(sf$time, c(1, sf$surv[, i]), right = TRUE)(s[i])
-      }, numeric(1))
+    bh <- survival::basehaz(fit, centered = FALSE)
+    risk <- exp(stats::predict(fit, type = "lp", reference = "zero"))
+    G <- function(s, left) {
+      h0 <- stats::stepfun(bh$time, c(0, bh$hazard), right = left)(s)
+      exp(-h0 * risk)
     }
   }
   out <- vapply(times, function(t) {
-    known <- (tt <= t & ev == 1L) | tt > t
-    s <- pmin(tt, t)
-    g <- G(s)
-    w <- ifelse(known, 1 / g, 0)
+    event_before <- tt <= t & ev == 1L
+    at_risk <- tt > t
+    w <- numeric(length(tt))
+    w[event_before] <- 1 / G(tt, left = TRUE)[event_before]
+    w[at_risk] <- 1 / G(rep(t, length(tt)), left = FALSE)[at_risk]
     w[!is.finite(w)] <- 0
     w
   }, numeric(nrow(data)))

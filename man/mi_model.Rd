@@ -91,8 +91,12 @@ clustered on the matched set (\code{subclass}).
 \item \strong{Matching with replacement}: matching weights and a robust variance
 clustered on the patient.
 \item \strong{Weighting} (or \code{weights} given): weights and a robust (sandwich)
-variance. This ignores the estimation of the weights and is usually
-conservative.
+variance. This treats the weights as fixed and ignores the estimation
+of the propensity score: for the ATE it is usually conservative, but for
+the ATT, ATO and other estimands it can be too small. For an exact
+(M-estimation) variance on complete data, refit with
+\code{\link[WeightIt:glm_weightit]{WeightIt::glm_weightit()}} or \code{\link[WeightIt:coxph_weightit]{WeightIt::coxph_weightit()}}; this is
+planned for a later version of miclin.
 \item \strong{No matching or weighting}: the model-based variance, unless
 \code{robust = TRUE}. Fine-Gray models always use the robust variance.
 }

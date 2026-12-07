@@ -44,7 +44,11 @@ for matching without replacement).
 each time by Rubin's rules on the complementary log-log scale,
 \eqn{\log(-\log S(t))} (for incidence, \eqn{\log(-\log(1 - F(t)))}),
 with the delta-method variance \eqn{se(S)^2 / (S \log S)^2}; the pooled
-estimate and confidence limits are transformed back. Median (and other
+estimate and confidence limits are transformed back. Where some
+imputation has a survival of exactly 0 or 1 or a zero standard error
+(typically before the first event), Rubin's rules are applied on the
+probability scale instead and the interval is clamped to lie between
+0 and 1. Median (and other
 quantile) times are read off the pooled curve and its confidence
 limits.
 }

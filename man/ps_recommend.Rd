@@ -57,8 +57,13 @@ into a gtsummary table.
 methods, measures the covariate balance each achieves (with cobalt) and
 the effective sample size it keeps, and ranks them. The recommended
 method has the best balance among the methods that keep at least
-\code{min_ess} of the sample (the effective sample size for weighting, the
-matched sample size for matching).
+\code{min_ess} of the reference sample size. The effective sample size (ESS)
+is Kish's \eqn{(\sum w)^2 / \sum w^2} of the weighting or matching
+weights, summed over the two arms, so weighting and matching are compared
+on the same scale. The reference is the whole sample for the ATE, ATO and
+ATM, and twice the target group (treated for the ATT, controls for the
+ATC) for the ATT and ATC, so that a 1:1 match of every target patient
+counts as 100\%.
 }
 \details{
 On imputed data each method is run in every imputation (via

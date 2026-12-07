@@ -19,7 +19,7 @@ mi_match(data, formula, ...)
   distance = "glm",
   estimand = "ATT",
   ratio = 1,
-  caliper = 0.2,
+  caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
   ...
@@ -32,7 +32,7 @@ mi_match(data, formula, ...)
   distance = "glm",
   estimand = "ATT",
   ratio = 1,
-  caliper = 0.2,
+  caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
   ...
@@ -82,8 +82,13 @@ for weighting; see the section on estimands.}
 
 \item{ratio}{Number of controls matched to each treated patient.}
 
-\item{caliper, std.caliper}{Caliper width, by default in standard
-deviations of the distance measure. Use \code{caliper = NULL} for no caliper.}
+\item{caliper, std.caliper}{Caliper width, in standard deviations of the
+distance measure when \code{std.caliper = TRUE}. The default \code{NULL} uses no
+caliper, so every treated patient is matched and the estimand stays the
+ATT. A caliper such as \code{0.2} usually improves balance but can leave
+treated patients unmatched; the estimand is then the ATT in the matched
+treated, and the number left unmatched is reported in model notes and
+\code{\link[=mi_report]{mi_report()}}.}
 
 \item{replace}{Match with replacement?}
 
