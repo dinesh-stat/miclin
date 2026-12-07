@@ -37,10 +37,10 @@ imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  seed = 2026, check = FALSE)
 imp
 #> 
-#> ── Multiply imputed data ───────────────────────────────────────────────────────
+#> ── Multiply imputed data ───────────────────────────────────────────────────────────────────────────────────────────────
 #> • 5 imputations of 1000 rows, maxit = 10.
 #> • Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> • Seed 2026; ran in 1 secs.
+#> • Seed 2026; ran in 1.4 secs.
 #> ℹ m = 5 is below the White rule (49)
 ```
 
@@ -56,14 +56,14 @@ methods that keep enough of the sample.
 rec <- ps_recommend(imp, ps, methods = c("glm", "ebal"))
 rec
 #> 
-#> ── Propensity score method comparison ──────────────────────────────────────────
+#> ── Propensity score method comparison ──────────────────────────────────────────────────────────────────────────────────
 #> • Estimand ATE; ranked by max |SMD|, averaged over 5 imputations.
 #> ✔ Recommended: weighting: ebal.
-#> ℹ Best balance (max |SMD| = 0.000) among methods keeping at least 50% of the
-#>   sample (92% kept); all covariates have |SMD| < 0.1.
+#> ℹ Best balance (max |SMD| = 0.000) among methods keeping at least 50% of the sample (92% kept); all covariates have
+#>   |SMD| < 0.1.
 #> 
 #>  rank      type method max_smd mean_smd max_ks     ess ess_share   ok error
-#>     1 weighting   ebal   0.000    0.000  0.052 919.921     0.920 TRUE  <NA>
+#>     1 weighting   ebal   0.000    0.000  0.052 919.922     0.920 TRUE  <NA>
 #>     2 weighting    glm   0.016    0.005  0.055 919.119     0.919 TRUE  <NA>
 ```
 
@@ -134,7 +134,30 @@ tbl_balance(bal) |> gtsummary::as_kable()
 mi_love_plot(w)
 ```
 
-![](causal-survival_files/figure-html/unnamed-chunk-8-1.png)
+![plot of chunk unnamed-chunk-8](causal-survival-unnamed-chunk-8-1.png)
+
+plot of chunk unnamed-chunk-8
+
+Propensity score overlap before and after weighting, stacking the
+imputations (`imputations = "facet"` shows each one):
+
+``` r
+
+mi_ps_plot(w)
+```
+
+![plot of chunk unnamed-chunk-9](causal-survival-unnamed-chunk-9-1.png)
+
+plot of chunk unnamed-chunk-9
+
+``` r
+
+mi_ps_plot(mm, type = "mirror")
+```
+
+![plot of chunk unnamed-chunk-9](causal-survival-unnamed-chunk-9-2.png)
+
+plot of chunk unnamed-chunk-9
 
 The baseline table before and after weighting, with SMDs pooled over the
 imputations:
@@ -176,7 +199,7 @@ iptw <- mi_cox(w, Surv(time, event) ~ treated)
 matched <- mi_cox(mm, Surv(time, event) ~ treated)
 iptw
 #> 
-#> ── Pooled Cox model ────────────────────────────────────────────────────────────
+#> ── Pooled Cox model ────────────────────────────────────────────────────────────────────────────────────────────────────
 #> • 5 imputations; weighting (ATE).
 #> • Variance: robust (sandwich) standard errors; pooled by Rubin's rules.
 #> • Proportional hazards: global test p < 0.05 in 0% of imputations.
@@ -237,7 +260,10 @@ tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 plot_km(km)
 ```
 
-![](causal-survival_files/figure-html/unnamed-chunk-14-1.png)
+![plot of chunk
+unnamed-chunk-15](causal-survival-unnamed-chunk-15-1.png)
+
+plot of chunk unnamed-chunk-15
 
 ## 7. Methods text
 

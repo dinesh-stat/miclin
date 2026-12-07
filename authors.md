@@ -2,21 +2,21 @@
 
 ## Authors
 
-- **Jagadeesh M**. Author, maintainer.
+- **Dineshkumar M**. Author, maintainer.
 
 ## Citation
 
 Source:
 [`DESCRIPTION`](https://github.com/dinesh-stat/miclin/blob/main/DESCRIPTION)
 
-M J (2026). *miclin: Multiple Imputation Workflows for Causal Inference
-and Clinical Reporting*. R package version 0.0.0.9000,
+M D (2026). *miclin: Multiple Imputation for Causal Inference and
+Clinical Reporting*. R package version 0.1.0,
 <https://github.com/dinesh-stat/miclin>.
 
     @Manual{,
-      title = {miclin: Multiple Imputation Workflows for Causal Inference and Clinical Reporting},
-      author = {Jagadeesh M},
+      title = {miclin: Multiple Imputation for Causal Inference and Clinical Reporting},
+      author = {Dineshkumar M},
       year = {2026},
-      note = {R package version 0.0.0.9000},
+      note = {R package version 0.1.0},
       url = {https://github.com/dinesh-stat/miclin},
     }

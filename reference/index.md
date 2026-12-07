@@ -56,6 +56,8 @@
   [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   : Covariate balance across imputations
+- [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md)
+  : Plot propensity score overlap
 
 ## Outcome models
 

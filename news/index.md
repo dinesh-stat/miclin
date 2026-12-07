@@ -1,6 +1,8 @@
 # Changelog
 
-## miclin 0.0.0.9000
+## miclin 0.1.0
+
+- Initial CRAN submission.
 
 - Causal estimation (phase 3):
   [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
@@ -20,6 +22,10 @@
   and
   [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   wrap ‘cobalt’ across imputations.
+  [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md)
+  plots propensity score overlap before and after matching or weighting
+  (density, mirror or histogram; pooled or per imputation; restriction
+  bounds shaded).
   [`tbl_summary_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_summary_mi.md)
   accepts matched and weighted data (weighted statistics averaged over
   imputations, with a before/after layout), and

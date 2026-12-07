@@ -81,6 +81,20 @@ tbl_balance(mi_balance(w)) |> gtsummary::as_kable()
 
 ``` r
 
+mi_ps_plot(w)
+```
+
+![](complete-data_files/figure-html/unnamed-chunk-6-1.png)
+
+``` r
+
+mi_love_plot(w)
+```
+
+![](complete-data_files/figure-html/unnamed-chunk-6-2.png)
+
+``` r
+
 tbl_summary_mi(w, by = "treated", include = c("age", "stage", "diabetes", "crp"),
                show = "both") |>
   add_smd_mi() |>
@@ -141,7 +155,7 @@ tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 plot_km(km)
 ```
 
-![](complete-data_files/figure-html/unnamed-chunk-9-1.png)
+![](complete-data_files/figure-html/unnamed-chunk-10-1.png)
 
 ## Cox models
 

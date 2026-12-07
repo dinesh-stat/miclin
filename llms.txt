@@ -9,12 +9,34 @@ Cox, Fine-Gray and generalized linear models and Kaplan-Meier and
 cumulative incidence curves, and pools everything with Rubin’s rules
 into ‘gtsummary’ tables. Every verb also works on a complete data frame.
 
+## What miclin is
+
+miclin is a wrapper: the statistical work is done by established
+packages, and miclin adds a workflow with recommended defaults, pooling
+across imputations and reporting. If you use miclin, please also cite
+the packages that do the work:
+
+- [mice](https://CRAN.R-project.org/package=mice): multiple imputation
+  and Rubin’s rules.
+- [MatchIt](https://CRAN.R-project.org/package=MatchIt),
+  [WeightIt](https://CRAN.R-project.org/package=WeightIt) and
+  [MatchThem](https://CRAN.R-project.org/package=MatchThem): matching
+  and weighting, within imputed datasets for MatchThem.
+- [cobalt](https://CRAN.R-project.org/package=cobalt): balance
+  statistics and plots.
+- [survival](https://CRAN.R-project.org/package=survival): Cox models,
+  Kaplan-Meier and cumulative incidence curves, Fine-Gray setup.
+- [gtsummary](https://CRAN.R-project.org/package=gtsummary) and
+  [cards](https://CRAN.R-project.org/package=cards): tables.
+- [survey](https://CRAN.R-project.org/package=survey): weighted
+  summaries and weighted generalized linear models.
+
 | Step | Functions |
 |----|----|
 | Plan and impute | [`mi_diagnose()`](https://dinesh-stat.github.io/miclin/reference/mi_diagnose.md), [`mi_recommend()`](https://dinesh-stat.github.io/miclin/reference/mi_recommend.md), [`mi_impute()`](https://dinesh-stat.github.io/miclin/reference/mi_impute.md), [`mi_check()`](https://dinesh-stat.github.io/miclin/reference/mi_check.md), [`mi_complete()`](https://dinesh-stat.github.io/miclin/reference/mi_complete.md) |
 | Baseline tables | [`tbl_summary_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_summary_mi.md), [`add_p_mi()`](https://dinesh-stat.github.io/miclin/reference/add_p_mi.md), [`add_smd_mi()`](https://dinesh-stat.github.io/miclin/reference/add_smd_mi.md) |
 | Match and weight | [`ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md), [`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md), [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md), [`mi_ess()`](https://dinesh-stat.github.io/miclin/reference/mi_ess.md), [`crump_alpha()`](https://dinesh-stat.github.io/miclin/reference/crump_alpha.md) |
-| Balance | [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md) |
+| Balance | [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md) |
 | Outcome models | [`mi_cox()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), [`mi_finegray()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), [`mi_model()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), `tbl_regression()`, [`tbl_cox_compare()`](https://dinesh-stat.github.io/miclin/reference/tbl_cox_compare.md) |
 | Curves | [`mi_km()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md), [`mi_cif()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md), [`tbl_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md), [`tbl_cif()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md), [`plot_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md) |
 | Other weights | [`ipcw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md), [`ipsw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md), [`ipmw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md), [`combine_weights()`](https://dinesh-stat.github.io/miclin/reference/combine_weights.md) |
@@ -160,6 +182,8 @@ and
   [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   : Covariate balance across imputations
+- [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md)
+  : Plot propensity score overlap
 
 ## Outcome models
 
