@@ -1,23 +1,21 @@
 # mi_balance and tbl_balance give one row per covariate
 
     Code
-      gtsummary::as_kable(tb)
+      snap_layout(tb)
     Output
-      
-      
-      |**Covariate**   | **SMD before** | **SMD after** | **Variance ratio after** | **Balanced** |
-      |:---------------|:--------------:|:-------------:|:------------------------:|:------------:|
-      |age             |     -0.173     |    -0.013     |           0.99           |     Yes      |
-      |sex_Male        |     0.012      |    -0.009     |                          |     Yes      |
-      |bmi             |     0.014      |     0.010     |           1.16           |     Yes      |
-      |diabetes_Yes    |     -0.131     |    -0.008     |                          |     Yes      |
-      |stage_I         |     -0.283     |    -0.003     |                          |     Yes      |
-      |stage_II        |     -0.154     |     0.002     |                          |     Yes      |
-      |stage_III       |     0.293      |    -0.002     |                          |     Yes      |
-      |stage_IV        |     0.195      |     0.004     |                          |     Yes      |
-      |smoking_Never   |     0.014      |     0.000     |                          |     Yes      |
-      |smoking_Former  |     0.105      |     0.001     |                          |     Yes      |
-      |smoking_Current |     -0.143     |    -0.001     |                          |     Yes      |
-      |egfr            |     0.007      |    -0.004     |           0.95           |     Yes      |
-      |crp             |     0.064      |    -0.004     |           0.97           |     Yes      |
+       [1] "|**Covariate**   | **SMD before** | **SMD after** | **Variance ratio after** | **Balanced** |"
+       [2] "|:---------------|:--------------:|:-------------:|:------------------------:|:------------:|"
+       [3] "|age             |     #     |    #     |           #           |     Yes      |"             
+       [4] "|sex_Male        |     #      |    #     |                          |     Yes      |"         
+       [5] "|bmi             |     #      |     #     |           #           |     Yes      |"           
+       [6] "|diabetes_Yes    |     #     |    #     |                          |     Yes      |"          
+       [7] "|stage_I         |     #     |    #     |                          |     Yes      |"          
+       [8] "|stage_II        |     #     |     #     |                          |     Yes      |"         
+       [9] "|stage_III       |     #      |    #     |                          |     Yes      |"         
+      [10] "|stage_IV        |     #      |     #     |                          |     Yes      |"        
+      [11] "|smoking_Never   |     #      |     #     |                          |     Yes      |"        
+      [12] "|smoking_Former  |     #      |     #     |                          |     Yes      |"        
+      [13] "|smoking_Current |     #     |    #     |                          |     Yes      |"          
+      [14] "|egfr            |     #      |    #     |           #           |     Yes      |"            
+      [15] "|crp             |     #      |    #     |           #           |     Yes      |"            
 

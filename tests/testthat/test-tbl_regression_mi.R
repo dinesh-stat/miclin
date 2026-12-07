@@ -7,7 +7,19 @@ test_that("tbl_regression methods give classed tables with a source note", {
   note <- tb$table_styling$source_note$source_note
   expect_match(note, "pooled over m = 2 imputations")
   expect_match(note, "weighting within imputations \\(ATE\\)")
-  expect_snapshot(gtsummary::as_kable(tb))
+  # Rubin's rules by hand from the per-imputation weighted Cox models.
+  per <- lapply(1:2, function(i) {
+    d <- causal_data(wi, i)
+    survival::coxph(surv_f(), data = d, weights = weights, robust = TRUE)
+  })
+  q <- vapply(per, stats::coef, numeric(1))
+  u <- vapply(per, function(f) stats::vcov(f)[1, 1], numeric(1))
+  tot <- mean(u) + (1 + 1 / 2) * stats::var(q)
+  row <- tb$table_body[tb$table_body$variable == "treated", ]
+  expect_equal(row$estimate, exp(mean(q)), tolerance = 1e-8)
+  expect_equal(row$std.error, sqrt(tot), tolerance = 1e-8)
+  expect_equal(row$lambda, (1 + 1 / 2) * stats::var(q) / tot, tolerance = 1e-8)
+  expect_snapshot(snap_layout(tb))
 
   cc <- cohort_cc()
   ts <- gtsummary::tbl_regression(mi_cox(cc, surv_f()))

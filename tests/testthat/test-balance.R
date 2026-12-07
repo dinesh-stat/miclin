@@ -23,7 +23,27 @@ test_that("mi_balance and tbl_balance give one row per covariate", {
 
   bi <- tbl_balance(mi_balance(cohort_wimp()))
   expect_true("smd_max" %in% names(bi$table_body))
-  expect_snapshot(gtsummary::as_kable(tb))
+  # SMDs by hand: weighted mean difference over the unweighted SD pooled
+  # across arms (cobalt's default for the ATE).
+  smd <- function(x, wt) {
+    t1 <- cc$treated == 1
+    sd_p <- sqrt((stats::var(x[t1]) + stats::var(x[!t1])) / 2)
+    (stats::weighted.mean(x[t1], wt[t1]) - stats::weighted.mean(x[!t1], wt[!t1])) / sd_p
+  }
+  tbd <- tb$table_body
+  for (v in c("age", "bmi", "egfr", "crp")) {
+    expect_equal(tbd$smd_un[tbd$variable == v], smd(cc[[v]], rep(1, nrow(cc))),
+                 tolerance = 1e-8, info = v)
+    expect_equal(tbd$smd_adj[tbd$variable == v], smd(cc[[v]], w$weights),
+                 tolerance = 1e-8, info = v)
+  }
+  vr <- function(x, wt) {
+    t1 <- cc$treated == 1
+    wv <- function(z, u) sum(u * (z - stats::weighted.mean(z, u))^2) / (sum(u) - sum(u^2) / sum(u))
+    wv(x[t1], wt[t1]) / wv(x[!t1], wt[!t1])
+  }
+  expect_equal(tbd$vr_adj[tbd$variable == "age"], vr(cc$age, w$weights), tolerance = 1e-8)
+  expect_snapshot(snap_layout(tb))
 })
 
 test_that("ESS uses the matching weights with ratio and replacement", {

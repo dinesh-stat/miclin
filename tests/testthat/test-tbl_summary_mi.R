@@ -107,7 +107,7 @@ test_that("the result is a tbl_summary that gtsummary functions accept", {
 
   overall <- tbl_summary_mi(imp, include = c("x_cont", "x_binf"))
   expect_identical(out$table_body$stat_0, overall$table_body$stat_0)
-  expect_snapshot(gtsummary::as_kable(out))
+  expect_snapshot(snap_layout(out))
 
   merged <- gtsummary::tbl_merge(list(tbl, tbl))
   expect_s3_class(merged, "tbl_merge")

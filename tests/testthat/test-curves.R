@@ -59,7 +59,14 @@ test_that("tbl_km shows survival at the requested times and a p-value", {
   lr <- survival::survdiff(km_f(), data = cc)
   expect_equal(tb$table_body$p.value[1],
                stats::pchisq(lr$chisq, 1, lower.tail = FALSE), tolerance = 1e-8)
-  expect_snapshot(gtsummary::as_kable(tb))
+  # Survival and its log-log interval at each time, by hand from survfit.
+  sf <- summary(survival::survfit(km_f(), data = cc, conf.type = "log-log"),
+                times = c(1, 3, 5))
+  est <- curve_at_times(mi_km(cc, km_f()), c(1, 3, 5))
+  expect_equal(est$estimate, sf$surv, tolerance = 1e-8)
+  expect_equal(est$conf.low, sf$lower, tolerance = 1e-6)
+  expect_equal(est$conf.high, sf$upper, tolerance = 1e-6)
+  expect_snapshot(snap_layout(tb))
 
   ti <- tbl_km(mi_km(cohort_wimp(), km_f()), times = c(1, 3))
   expect_match(ti$table_styling$source_note$source_note, "m = 2")
