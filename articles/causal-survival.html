@@ -92,12 +92,13 @@ that <code><a href="../reference/mi_recommend.html">mi_recommend()</a></code> pr
 <code class="sourceCode R"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_impute.html">mi_impute</a></span><span class="op">(</span><span class="va">miclin_cohort</span>, treatment <span class="op">=</span> <span class="st">"treated"</span>, time <span class="op">=</span> <span class="st">"time"</span>,</span>
 <span>                 event <span class="op">=</span> <span class="st">"event"</span>, id <span class="op">=</span> <span class="st">"id"</span>, m_rule <span class="op">=</span> <span class="st">"fixed"</span>, m <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>                 seed <span class="op">=</span> <span class="fl">2026</span>, check <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; i Creating m = 5 imputations with maxit = 10 (fixed by the user).</span></span>
 <span><span class="va">imp</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Multiply imputed data -------------------------------------------------------</span></span>
 <span><span class="co">#&gt; * 5 imputations of 1000 rows, maxit = 10.</span></span>
 <span><span class="co">#&gt; * Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".</span></span>
-<span><span class="co">#&gt; * Seed 2026; ran in 2.7 secs.</span></span>
+<span><span class="co">#&gt; * Seed 2026; ran in 6.9 secs.</span></span>
 <span><span class="co">#&gt; i m = 5 is below the White rule (49)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -118,8 +119,8 @@ sample.</p>
 <span><span class="co">#&gt;   sample (92% kept); all covariates have |SMD| &lt; 0.1.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  rank      type method max_smd mean_smd max_ks     ess ess_share   ok error</span></span>
-<span><span class="co">#&gt;     1 weighting   ebal   0.000    0.000  0.052 919.922     0.920 TRUE  &lt;NA&gt;</span></span>
-<span><span class="co">#&gt;     2 weighting    glm   0.016    0.005  0.055 919.119     0.919 TRUE  &lt;NA&gt;</span></span></code></pre></div>
+<span><span class="co">#&gt;     1 weighting   ebal   0.000    0.000  0.050 918.198     0.918 TRUE  &lt;NA&gt;</span></span>
+<span><span class="co">#&gt;     2 weighting    glm   0.015    0.006  0.051 918.503     0.919 TRUE  &lt;NA&gt;</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="weight-and-match">3. Weight and match<a class="anchor" aria-label="anchor" href="#weight-and-match"></a>
@@ -131,18 +132,22 @@ effect (ATE), stabilized, estimated within each imputation (via
 <code class="sourceCode R"><span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_match.html">mi_weight</a></span><span class="op">(</span><span class="va">imp</span>, <span class="va">ps</span>, estimand <span class="op">=</span> <span class="st">"ATE"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/mi_ess.html">mi_ess</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    imputation arm   n n_kept      ess</span></span>
-<span><span class="co">#&gt; 1           1   0 544    544 507.7070</span></span>
-<span><span class="co">#&gt; 2           1   1 456    456 410.2700</span></span>
-<span><span class="co">#&gt; 3           2   0 544    544 508.8330</span></span>
-<span><span class="co">#&gt; 4           2   1 456    456 413.0662</span></span>
-<span><span class="co">#&gt; 5           3   0 544    544 507.5454</span></span>
-<span><span class="co">#&gt; 6           3   1 456    456 409.9496</span></span>
-<span><span class="co">#&gt; 7           4   0 544    544 506.9165</span></span>
-<span><span class="co">#&gt; 8           4   1 456    456 410.8724</span></span>
-<span><span class="co">#&gt; 9           5   0 544    544 508.4858</span></span>
-<span><span class="co">#&gt; 10          5   1 456    456 411.9482</span></span>
-<span><span class="co">#&gt; 11       mean   0 544    544 507.8975</span></span>
-<span><span class="co">#&gt; 12       mean   1 456    456 411.2213</span></span></code></pre></div>
+<span><span class="co">#&gt; 1           1   0 544    544 507.2770</span></span>
+<span><span class="co">#&gt; 2           1   1 456    456 409.4843</span></span>
+<span><span class="co">#&gt; 3           2   0 544    544 506.6445</span></span>
+<span><span class="co">#&gt; 4           2   1 456    456 412.3627</span></span>
+<span><span class="co">#&gt; 5           3   0 544    544 507.3625</span></span>
+<span><span class="co">#&gt; 6           3   1 456    456 411.9363</span></span>
+<span><span class="co">#&gt; 7           4   0 544    544 507.4095</span></span>
+<span><span class="co">#&gt; 8           4   1 456    456 410.8894</span></span>
+<span><span class="co">#&gt; 9           5   0 544    544 508.3834</span></span>
+<span><span class="co">#&gt; 10          5   1 456    456 410.7642</span></span>
+<span><span class="co">#&gt; 11       mean   0 544    544 507.4154</span></span>
+<span><span class="co">#&gt; 12       mean   1 456    456 411.0874</span></span></code></pre></div>
+<p>The treatment here is coded 0/1, so 1 is the treated arm. For a
+factor or character treatment, say which arm is treated with
+<code>treated_level = "Yes"</code>; <code><a href="../reference/mi_match.html">mi_weight()</a></code> and
+<code><a href="../reference/mi_match.html">mi_match()</a></code> refuse to guess.</p>
 <p>Other estimands are a single argument away:
 <code>estimand = "ATO"</code> gives overlap weights, <code>"ATM"</code>
 matching weights, and <code>restrict = "crump"</code> drops patients
@@ -179,47 +184,47 @@ a caliper of 0.2 standard deviations of the propensity score logit:</p>
 <tr class="odd">
 <td align="left">age</td>
 <td align="center">-0.311</td>
-<td align="center">-0.011</td>
-<td align="center">0.014</td>
+<td align="center">-0.015</td>
+<td align="center">0.018</td>
 <td align="center">1.04</td>
 <td align="center">Yes</td>
 </tr>
 <tr class="even">
 <td align="left">sex_Male</td>
 <td align="center">0.084</td>
-<td align="center">-0.001</td>
-<td align="center">0.003</td>
+<td align="center">0.000</td>
+<td align="center">0.002</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr class="odd">
 <td align="left">bmi</td>
-<td align="center">0.073</td>
-<td align="center">0.016</td>
-<td align="center">0.018</td>
-<td align="center">1.01</td>
+<td align="center">0.101</td>
+<td align="center">0.014</td>
+<td align="center">0.014</td>
+<td align="center">1.05</td>
 <td align="center">Yes</td>
 </tr>
 <tr class="even">
 <td align="left">diabetes_Yes</td>
 <td align="center">-0.134</td>
 <td align="center">-0.011</td>
-<td align="center">0.014</td>
+<td align="center">0.013</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr class="odd">
 <td align="left">stage_I</td>
 <td align="center">-0.302</td>
-<td align="center">-0.003</td>
-<td align="center">0.005</td>
+<td align="center">-0.005</td>
+<td align="center">0.009</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr class="even">
 <td align="left">stage_II</td>
 <td align="center">-0.125</td>
-<td align="center">-0.001</td>
+<td align="center">0.001</td>
 <td align="center">0.002</td>
 <td align="center"></td>
 <td align="center">Yes</td>
@@ -228,56 +233,56 @@ a caliper of 0.2 standard deviations of the propensity score logit:</p>
 <td align="left">stage_III</td>
 <td align="center">0.251</td>
 <td align="center">0.000</td>
-<td align="center">0.001</td>
+<td align="center">0.002</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr class="even">
 <td align="left">stage_IV</td>
 <td align="center">0.242</td>
-<td align="center">0.004</td>
-<td align="center">0.005</td>
+<td align="center">0.006</td>
+<td align="center">0.007</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr class="odd">
 <td align="left">smoking_Never</td>
-<td align="center">-0.032</td>
-<td align="center">0.000</td>
-<td align="center">0.003</td>
-<td align="center"></td>
-<td align="center">Yes</td>
-</tr>
-<tr class="even">
-<td align="left">smoking_Former</td>
-<td align="center">0.129</td>
+<td align="center">-0.018</td>
 <td align="center">0.002</td>
 <td align="center">0.004</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
+<tr class="even">
+<td align="left">smoking_Former</td>
+<td align="center">0.125</td>
+<td align="center">0.004</td>
+<td align="center">0.006</td>
+<td align="center"></td>
+<td align="center">Yes</td>
+</tr>
 <tr class="odd">
 <td align="left">smoking_Current</td>
-<td align="center">-0.114</td>
-<td align="center">-0.003</td>
-<td align="center">0.005</td>
+<td align="center">-0.127</td>
+<td align="center">-0.007</td>
+<td align="center">0.011</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr class="even">
 <td align="left">egfr</td>
-<td align="center">0.093</td>
-<td align="center">-0.008</td>
-<td align="center">0.014</td>
-<td align="center">0.98</td>
+<td align="center">0.072</td>
+<td align="center">-0.007</td>
+<td align="center">0.013</td>
+<td align="center">1.00</td>
 <td align="center">Yes</td>
 </tr>
 <tr class="odd">
 <td align="left">crp</td>
-<td align="center">0.140</td>
-<td align="center">0.003</td>
-<td align="center">0.005</td>
-<td align="center">1.02</td>
+<td align="center">0.116</td>
+<td align="center">0.001</td>
+<td align="center">0.004</td>
+<td align="center">1.07</td>
 <td align="center">Yes</td>
 </tr>
 </tbody>
@@ -299,9 +304,25 @@ imputations (<code>imputations = "facet"</code> shows each one):</p>
 <div class="float">
 <img src="causal-survival-ps-overlap-2.png" alt="plot of chunk ps-overlap"><div class="figcaption">plot of chunk ps-overlap</div>
 </div>
+<p><code><a href="../reference/mi_overlap.html">mi_overlap()</a></code> puts numbers on the overlap: the propensity
+score c-statistic pooled over imputations, the share of patients outside
+common support, and the spread of the weights and effective sample size
+by arm:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/mi_overlap.html">mi_overlap</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; -- Overlap and weight diagnostics ----------------------------------------------</span></span>
+<span><span class="co">#&gt; * Propensity score c-statistic: 0.655 (0.621 to 0.688), pooled over 5</span></span>
+<span><span class="co">#&gt;   imputations on the logit scale.</span></span>
+<span><span class="co">#&gt; * Outside common support: 1.5% of patients (mean over imputations).</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Weights by arm (non-zero weights, mean over imputations):</span></span>
+<span><span class="co">#&gt;  arm   n n_kept ess  max   p50  p90  p99</span></span>
+<span><span class="co">#&gt;    0 544    544 507 2.15 0.917 1.38 1.86</span></span>
+<span><span class="co">#&gt;    1 456    456 411 2.69 0.907 1.43 2.08</span></span></code></pre></div>
 <p>The baseline table before and after weighting, with SMDs pooled over
 the imputations:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tbl_summary_mi.html">tbl_summary_mi</a></span><span class="op">(</span><span class="va">w</span>, by <span class="op">=</span> <span class="st">"treated"</span>, include <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"stage"</span>, <span class="st">"diabetes"</span>, <span class="st">"crp"</span><span class="op">)</span>,</span>
 <span>               show <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_smd_mi.html">add_smd_mi</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -324,7 +345,7 @@ the imputations:</p>
 <strong>1</strong> N = 456</th>
 <th align="center"><strong>SMD</strong></th>
 <th align="center">
-<strong>0</strong> N = 542</th>
+<strong>0</strong> N = 541</th>
 <th align="center">
 <strong>1</strong> N = 457</th>
 <th align="center"><strong>SMD</strong></th>
@@ -337,7 +358,7 @@ the imputations:</p>
 <td align="center">-0.311</td>
 <td align="center">65 (58, 72)</td>
 <td align="center">65 (58, 72)</td>
-<td align="center">-0.011</td>
+<td align="center">-0.015</td>
 </tr>
 <tr class="even">
 <td align="left">stage</td>
@@ -354,8 +375,8 @@ the imputations:</p>
 <td align="center">103 (23%)</td>
 <td align="center">-0.302</td>
 <td align="center">164 (30%)</td>
-<td align="center">138 (30%)</td>
-<td align="center">-0.003</td>
+<td align="center">137 (30%)</td>
+<td align="center">-0.005</td>
 </tr>
 <tr class="even">
 <td align="left">II</td>
@@ -364,7 +385,7 @@ the imputations:</p>
 <td align="center">-0.125</td>
 <td align="center">171 (32%)</td>
 <td align="center">144 (32%)</td>
-<td align="center">-0.001</td>
+<td align="center">0.001</td>
 </tr>
 <tr class="odd">
 <td align="left">III</td>
@@ -380,9 +401,9 @@ the imputations:</p>
 <td align="center">63 (12%)</td>
 <td align="center">93 (20%)</td>
 <td align="center">0.242</td>
-<td align="center">82 (15%)</td>
+<td align="center">81 (15%)</td>
 <td align="center">70 (15%)</td>
-<td align="center">0.004</td>
+<td align="center">0.006</td>
 </tr>
 <tr class="odd">
 <td align="left">diabetes</td>
@@ -395,12 +416,12 @@ the imputations:</p>
 </tr>
 <tr class="even">
 <td align="left">crp</td>
-<td align="center">4.1 (2.3, 6.8)</td>
-<td align="center">4.2 (2.3, 7.9)</td>
-<td align="center">0.140</td>
-<td align="center">4.3 (2.4, 7.1)</td>
-<td align="center">4.0 (2.2, 7.2)</td>
-<td align="center">0.003</td>
+<td align="center">4.2 (2.3, 6.8)</td>
+<td align="center">4.2 (2.4, 7.6)</td>
+<td align="center">0.116</td>
+<td align="center">4.3 (2.4, 7.2)</td>
+<td align="center">4.1 (2.2, 7.0)</td>
+<td align="center">0.001</td>
 </tr>
 </tbody>
 </table>
@@ -412,7 +433,7 @@ the imputations:</p>
 with the weights and a robust variance (clustered on matched sets after
 matching), and pools the results with Rubin’s rules.
 <code><a href="../reference/tbl_cox_compare.html">tbl_cox_compare()</a></code> puts several models side by side.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">crude</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_model.html">mi_cox</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span></span>
 <span><span class="va">adjusted</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_model.html">mi_cox</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span></span>
 <span>                     <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span> <span class="op">+</span> <span class="va">smoking</span> <span class="op">+</span> <span class="va">egfr</span> <span class="op">+</span> <span class="va">crp</span><span class="op">)</span></span>
@@ -423,11 +444,14 @@ matching), and pools the results with Rubin’s rules.
 <span><span class="co">#&gt; -- Pooled Cox model ------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; * 5 imputations; weighting (ATE).</span></span>
 <span><span class="co">#&gt; * Variance: robust (sandwich) standard errors; pooled by Rubin's rules.</span></span>
+<span><span class="co">#&gt; i Standard errors treat the estimated weights as fixed and ignore the</span></span>
+<span><span class="co">#&gt;   estimation of the propensity score; use mi_bootstrap() for a variance that</span></span>
+<span><span class="co">#&gt;   accounts for it.</span></span>
 <span><span class="co">#&gt; * Proportional hazards: global test p &lt; 0.05 in 0% of imputations.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     term    HR conf.low conf.high p.value     fmi</span></span>
-<span><span class="co">#&gt;  treated 0.781    0.658     0.928 0.00503 0.00598</span></span></code></pre></div>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;  treated 0.781    0.658     0.927 0.00487 0.00624</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tbl_cox_compare.html">tbl_cox_compare</a></span><span class="op">(</span>Crude <span class="op">=</span> <span class="va">crude</span>, Adjusted <span class="op">=</span> <span class="va">adjusted</span>,</span>
 <span>                `IPTW (ATE)` <span class="op">=</span> <span class="va">iptw</span>, `Matched (ATT)` <span class="op">=</span> <span class="va">matched</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">gtsummary</span><span class="fu">::</span><span class="fu"><a href="https://www.danieldsjoberg.com/gtsummary/reference/as_kable.html" class="external-link">as_kable</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
@@ -464,14 +488,14 @@ matching), and pools the results with Rubin’s rules.
 <tr class="even">
 <td align="left">Matched (ATT)</td>
 <td align="left">treated</td>
-<td align="center">0.77</td>
-<td align="center">0.64, 0.93</td>
-<td align="center">0.007</td>
+<td align="center">0.79</td>
+<td align="center">0.65, 0.96</td>
+<td align="center">0.016</td>
 </tr>
 </tbody>
 </table>
 <p>Any pooled model is also a gtsummary regression table:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">gtsummary</span><span class="fu">::</span><span class="fu"><a href="https://www.danieldsjoberg.com/gtsummary/reference/tbl_regression.html" class="external-link">tbl_regression</a></span><span class="op">(</span><span class="va">iptw</span>, show_fmi <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">gtsummary</span><span class="fu">::</span><span class="fu"><a href="https://www.danieldsjoberg.com/gtsummary/reference/as_kable.html" class="external-link">as_kable</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
@@ -499,17 +523,29 @@ matching), and pools the results with Rubin’s rules.
 <td align="center">0.00</td>
 </tr></tbody>
 </table>
+<p>These standard errors treat the weights as known, as the table notes
+say. <code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code> refits the model with a variance that
+also reflects the estimation of the propensity score: M-estimation (via
+‘WeightIt’) for weighting, or a bootstrap of the matching or weighting
+and the outcome model in each imputation:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">iptw_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_bootstrap.html">mi_bootstrap</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">iptw_m</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 x 9</span></span>
+<span><span class="co">#&gt;   term    estimate std.error statistic    df p.value conf.low conf.high     fmi</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;      &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 treated    0.781    0.0779     -3.17  991. 0.00156    0.670     0.910 0.00546</span></span></code></pre></div>
 <p><code><a href="../reference/mi_model.html">mi_model()</a></code> fits logistic, linear and Poisson models the
 same way, and <code><a href="../reference/mi_model.html">mi_finegray()</a></code> a Fine-Gray model for competing
 risks.</p>
 <p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> return plain data
 frames, for custom figures or Word tables:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">iptw</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 1 x 9</span></span>
 <span><span class="co">#&gt;   term    estimate std.error statistic    df p.value conf.low conf.high     fmi</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;      &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 treated    0.781    0.0876     -2.82  568. 0.00503    0.658     0.928 0.00598</span></span>
+<span><span class="co">#&gt; 1 treated    0.781    0.0875     -2.83  568. 0.00487    0.658     0.927 0.00624</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">iptw</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 1 x 9</span></span>
 <span><span class="co">#&gt;   family     m     n nevent design    estimand method approach variance         </span></span>
@@ -517,7 +553,7 @@ frames, for custom figures or Word tables:</p>
 <span><span class="co">#&gt; 1 cox        5  1000    573 weighting ATE      glm    within   robust (sandwich~</span></span></code></pre></div>
 <p><code><a href="../reference/mi_ph_test.html">mi_ph_test()</a></code> checks proportional hazards with Schoenfeld
 residuals in each imputation and pools the tests with the D2 rule:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mi_ph_test.html">mi_ph_test</a></span><span class="op">(</span><span class="va">adjusted</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Proportional hazards test (scaled Schoenfeld residuals) ---------------------</span></span>
@@ -525,23 +561,23 @@ residuals in each imputation and pools the tests with the D2 rule:</p>
 <span><span class="co">#&gt; * Time transform: km.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;      term statistic df1      df2 p.value share_p_below_05</span></span>
-<span><span class="co">#&gt;   treated    1.1500   1 384000.0  0.2850              0.0</span></span>
-<span><span class="co">#&gt;       age    3.3600   1 295000.0  0.0669              0.0</span></span>
-<span><span class="co">#&gt;       sex    0.0927   1  30400.0  0.7610              0.0</span></span>
-<span><span class="co">#&gt;       bmi    0.0000   1    357.0  1.0000              0.0</span></span>
-<span><span class="co">#&gt;  diabetes    1.3500   1 604000.0  0.2450              0.0</span></span>
-<span><span class="co">#&gt;     stage    1.6900   3  26000.0  0.1660              0.0</span></span>
-<span><span class="co">#&gt;   smoking    0.1550   2     55.2  0.8560              0.0</span></span>
-<span><span class="co">#&gt;      egfr    4.7100   1    161.0  0.0314              0.8</span></span>
-<span><span class="co">#&gt;       crp    1.9900   1     95.8  0.1620              0.4</span></span>
-<span><span class="co">#&gt;    GLOBAL    1.0100  12     35.9  0.4630              0.2</span></span></code></pre></div>
+<span><span class="co">#&gt;   treated    1.0800   1  70500.0  0.2990              0.0</span></span>
+<span><span class="co">#&gt;       age    3.1100   1 213000.0  0.0778              0.0</span></span>
+<span><span class="co">#&gt;       sex    0.0932   1  88100.0  0.7600              0.0</span></span>
+<span><span class="co">#&gt;       bmi    0.0359   1   6210.0  0.8500              0.0</span></span>
+<span><span class="co">#&gt;  diabetes    1.1900   1  73200.0  0.2750              0.0</span></span>
+<span><span class="co">#&gt;     stage    1.5300   3   4310.0  0.2050              0.0</span></span>
+<span><span class="co">#&gt;   smoking    0.3570   2     72.7  0.7010              0.0</span></span>
+<span><span class="co">#&gt;      egfr    4.3100   1     62.4  0.0420              0.8</span></span>
+<span><span class="co">#&gt;       crp    1.1200   1     45.0  0.2960              0.2</span></span>
+<span><span class="co">#&gt;    GLOBAL    1.1200  12     76.6  0.3600              0.0</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="survival-curves">6. Survival curves<a class="anchor" aria-label="anchor" href="#survival-curves"></a>
 </h2>
 <p>Weighted Kaplan-Meier curves are estimated in each imputation and
 pooled on the complementary log-log scale:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">km</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_km.html">mi_km</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/tbl_km.html">tbl_km</a></span><span class="op">(</span><span class="va">km</span>, times <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">gtsummary</span><span class="fu">::</span><span class="fu"><a href="https://www.danieldsjoberg.com/gtsummary/reference/as_kable.html" class="external-link">as_kable</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
@@ -581,7 +617,7 @@ pooled on the complementary log-log scale:</p>
 <tr class="odd">
 <td align="left">1</td>
 <td align="center">91% (88%, 94%)</td>
-<td align="center">69% (64%, 73%)</td>
+<td align="center">69% (65%, 74%)</td>
 <td align="center">52% (47%, 57%)</td>
 <td align="center">5.3 (4.6, 6.1)</td>
 <td align="center"></td>
@@ -591,30 +627,51 @@ pooled on the complementary log-log scale:</p>
 <p><code><a href="../reference/mi_km_plot.html">mi_km_plot()</a></code> draws the pooled curves with their
 confidence bands and the numbers at risk (sums of weights, averaged over
 imputations):</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mi_km_plot.html">mi_km_plot</a></span><span class="op">(</span><span class="va">km</span>, times <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="causal-survival-km-curves-1.png" alt="plot of chunk km-curves"><div class="figcaption">plot of chunk km-curves</div>
 </div>
 <p>The restricted mean survival time up to 5 years needs no proportional
-hazards assumption:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+hazards assumption. <code>tau</code> must lie within the follow-up of
+every arm in every imputation; leave it out to use the largest such
+value.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mi_rmst.html">mi_rmst</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span>, tau <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Restricted mean survival time up to 5 ---------------------------------------</span></span>
-<span><span class="co">#&gt; * 5 imputations pooled by Rubin's rules; weighting (ATE).</span></span>
+<span><span class="co">#&gt; * 5 imputations pooled by Rubin's rules (Barnard-Rubin degrees of freedom);</span></span>
+<span><span class="co">#&gt;   weighting (ATE).</span></span>
 <span><span class="co">#&gt; * Differences are against the first group.</span></span>
+<span><span class="co">#&gt; i Standard errors treat the estimated weights as fixed and ignore the</span></span>
+<span><span class="co">#&gt;   estimation of the propensity score; use mi_bootstrap() for a variance that</span></span>
+<span><span class="co">#&gt;   accounts for it.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    term estimate std.error conf.low conf.high p.value</span></span>
-<span><span class="co">#&gt;  RMST 0    3.420    0.0763    3.270     3.570      NA</span></span>
-<span><span class="co">#&gt;  RMST 1    3.750    0.0762    3.600     3.900      NA</span></span>
-<span><span class="co">#&gt;  1 vs 0    0.333    0.1080    0.122     0.545 0.00202</span></span></code></pre></div>
+<span><span class="co">#&gt;  RMST 0     3.42    0.0764    3.270     3.570      NA</span></span>
+<span><span class="co">#&gt;  RMST 1     3.76    0.0762    3.610     3.910      NA</span></span>
+<span><span class="co">#&gt;  1 vs 0     0.34    0.1080    0.128     0.552  0.0017</span></span></code></pre></div>
+<p>Survival differences (or ratios) at fixed times:</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/mi_surv_contrast.html">mi_surv_contrast</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span>, times <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; -- Difference in survival ------------------------------------------------------</span></span>
+<span><span class="co">#&gt; * 5 imputations pooled by Rubin's rules.</span></span>
+<span><span class="co">#&gt; * Each group is compared with the first.</span></span>
+<span><span class="co">#&gt; i Standard errors treat the estimated weights as fixed and ignore the</span></span>
+<span><span class="co">#&gt;   estimation of the propensity score; use mi_bootstrap() for a variance that</span></span>
+<span><span class="co">#&gt;   accounts for it.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  time   term estimate std.error conf.low conf.high p.value</span></span>
+<span><span class="co">#&gt;     1 1 vs 0   0.0657    0.0213  0.02380     0.107 0.00212</span></span>
+<span><span class="co">#&gt;     3 1 vs 0   0.0856    0.0317  0.02330     0.148 0.00709</span></span>
+<span><span class="co">#&gt;     5 1 vs 0   0.0786    0.0359  0.00809     0.149 0.02890</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="sensitivity-analyses">7. Sensitivity analyses<a class="anchor" aria-label="anchor" href="#sensitivity-analyses"></a>
 </h2>
 <p>Complete-case and multiple-imputation estimates side by side:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tbl_compare_cc_mi.html">tbl_compare_cc_mi</a></span><span class="op">(</span><span class="va">imp</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span></span>
 <span>                    <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span> <span class="op">+</span> <span class="va">smoking</span> <span class="op">+</span> <span class="va">egfr</span> <span class="op">+</span> <span class="va">crp</span>,</span>
 <span>                  include <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"treated"</span>, <span class="st">"bmi"</span>, <span class="st">"egfr"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -654,8 +711,8 @@ hazards assumption:</p>
 <td align="center">0.99, 1.04</td>
 <td align="center">0.3</td>
 <td align="center">1.01</td>
-<td align="center">0.99, 1.02</td>
-<td align="center">0.4</td>
+<td align="center">0.99, 1.03</td>
+<td align="center">0.3</td>
 </tr>
 <tr class="odd">
 <td align="left">egfr</td>
@@ -664,15 +721,18 @@ hazards assumption:</p>
 <td align="center">0.002</td>
 <td align="center">0.99</td>
 <td align="center">0.99, 1.00</td>
-<td align="center">0.001</td>
+<td align="center">0.003</td>
 </tr>
 </tbody>
 </table>
 <p>If patients with a missing eGFR had systematically lower values than
 the imputation model predicts (missing not at random),
-<code><a href="../reference/mi_sensitivity.html">mi_sensitivity()</a></code> shifts the imputed values and refits the
-model:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code><a href="../reference/mi_sensitivity.html">mi_sensitivity()</a></code> imputes again with the imputed values
+shifted inside the chained equations and refits the model;
+<code>delta = 0</code> is exactly the main analysis. An
+<code>analysis</code> function repeats a whole weighting pipeline
+instead.</p>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_sensitivity.html">mi_sensitivity</a></span><span class="op">(</span><span class="va">imp</span>, <span class="st">"egfr"</span>, delta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">20</span>, <span class="op">-</span><span class="fl">10</span>, <span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>,</span>
 <span>                       formula <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span></span>
 <span>                         <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span> <span class="op">+</span> <span class="va">smoking</span> <span class="op">+</span> <span class="va">egfr</span> <span class="op">+</span> <span class="va">crp</span><span class="op">)</span></span>
@@ -683,51 +743,52 @@ model:</p>
 <span><span class="co">#&gt; * 5 imputations; estimates pooled by Rubin's rules.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  delta    term estimate conf.low conf.high  p.value</span></span>
-<span><span class="co">#&gt;    -20 treated    0.735    0.617     0.876 0.000603</span></span>
-<span><span class="co">#&gt;    -10 treated    0.736    0.618     0.877 0.000620</span></span>
-<span><span class="co">#&gt;      0 treated    0.737    0.619     0.878 0.000641</span></span>
-<span><span class="co">#&gt;     10 treated    0.738    0.620     0.879 0.000667</span></span></code></pre></div>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<span><span class="co">#&gt;    -20 treated    0.730    0.613     0.869 0.000444</span></span>
+<span><span class="co">#&gt;    -10 treated    0.739    0.621     0.879 0.000684</span></span>
+<span><span class="co">#&gt;      0 treated    0.738    0.620     0.878 0.000655</span></span>
+<span><span class="co">#&gt;     10 treated    0.735    0.618     0.875 0.000542</span></span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">sens</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="causal-survival-sensitivity-plot-1.png" alt="plot of chunk sensitivity-plot"><div class="figcaption">plot of chunk sensitivity-plot</div>
 </div>
 <p>The E-value says how strong unmeasured confounding would have to be
 to explain away the weighted hazard ratio:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mi_evalue.html">mi_evalue</a></span><span class="op">(</span><span class="va">iptw</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- E-value ---------------------------------------------------------------------</span></span>
-<span><span class="co">#&gt; * HR 0.781 (0.658 to 0.928) (HR converted to the risk ratio scale for a common</span></span>
+<span><span class="co">#&gt; * HR 0.781 (0.658 to 0.927) (HR converted to the risk ratio scale for a common</span></span>
 <span><span class="co">#&gt;   outcome).</span></span>
 <span><span class="co">#&gt; * E-value for the estimate: 1.66; for the confidence limit: 1.29.</span></span>
 <span><span class="co">#&gt; i An unmeasured confounder associated with both treatment and outcome by a risk</span></span>
 <span><span class="co">#&gt;   ratio of 1.66 each could explain away the estimate; weaker confounding could</span></span>
 <span><span class="co">#&gt;   not.</span></span></code></pre></div>
-<p>Truncating the weights at the 1st and 99th percentiles, and the
-effective sample sizes before and after:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">wt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_trim_weights.html">mi_trim_weights</a></span><span class="op">(</span><span class="va">w</span>, at <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.01</span>, <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span></span>
+<p>Truncating the largest weights at the 99th percentile of each arm,
+and the effective sample sizes before and after
+(<code>mi_weight(trim = 0.99)</code> gives the same weights):</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">wt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_trim_weights.html">mi_trim_weights</a></span><span class="op">(</span><span class="va">w</span>, upper <span class="op">=</span> <span class="fl">0.99</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">wt</span>, <span class="st">"mi_trim"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   imputation arm     lower    upper n_trimmed max_before max_after ess_before</span></span>
-<span><span class="co">#&gt; 1          1   0 0.6050494 1.998849         2   2.074828  1.998849   507.7070</span></span>
-<span><span class="co">#&gt; 2          1   1 0.6050494 1.998849        18   2.585935  1.998849   410.2700</span></span>
-<span><span class="co">#&gt; 3          2   0 0.6091982 1.914850         2   2.082996  1.914850   508.8330</span></span>
-<span><span class="co">#&gt; 4          2   1 0.6091982 1.914850        18   2.399002  1.914850   413.0662</span></span>
-<span><span class="co">#&gt; 5          3   0 0.6040206 1.930818         3   2.140996  1.930818   507.5454</span></span>
-<span><span class="co">#&gt; 6          3   1 0.6040206 1.930818        17   2.957894  1.930818   409.9496</span></span>
+<span><span class="co">#&gt;   imputation arm lower    upper n_trimmed max_before max_after ess_before</span></span>
+<span><span class="co">#&gt; 1          1   0    NA 1.894688         6   2.106138  1.894688   507.2770</span></span>
+<span><span class="co">#&gt; 2          1   1    NA 2.154549         5   2.661623  2.154549   409.4843</span></span>
+<span><span class="co">#&gt; 3          2   0    NA 1.852609         6   2.216421  1.852609   506.6445</span></span>
+<span><span class="co">#&gt; 4          2   1    NA 2.037242         5   2.510398  2.037242   412.3627</span></span>
+<span><span class="co">#&gt; 5          3   0    NA 1.861324         6   2.208745  1.861324   507.3625</span></span>
+<span><span class="co">#&gt; 6          3   1    NA 2.040636         5   2.585590  2.040636   411.9363</span></span>
 <span><span class="co">#&gt;   ess_after</span></span>
-<span><span class="co">#&gt; 1  507.9248</span></span>
-<span><span class="co">#&gt; 2  413.7915</span></span>
-<span><span class="co">#&gt; 3  509.2996</span></span>
-<span><span class="co">#&gt; 4  416.2282</span></span>
-<span><span class="co">#&gt; 5  508.1726</span></span>
-<span><span class="co">#&gt; 6  415.2185</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  508.1440</span></span>
+<span><span class="co">#&gt; 2  411.3228</span></span>
+<span><span class="co">#&gt; 3  508.3428</span></span>
+<span><span class="co">#&gt; 4  414.3587</span></span>
+<span><span class="co">#&gt; 5  508.6081</span></span>
+<span><span class="co">#&gt; 6  414.0448</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="methods-text">8. Methods text<a class="anchor" aria-label="anchor" href="#methods-text"></a>
 </h2>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mi_report.html">mi_report</a></span><span class="op">(</span><span class="va">imp</span>, <span class="va">w</span>, <span class="va">iptw</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Missing covariate values were handled by multiple imputation by chained</span></span>
 <span><span class="co">#&gt; equations (R package mice), creating m = 5 imputed datasets with 10 iterations</span></span>
@@ -738,15 +799,19 @@ effective sample sizes before and after:</p>
 <span><span class="co">#&gt; Royston 2009); follow-up time was not used directly. To estimate the average</span></span>
 <span><span class="co">#&gt; treatment effect (ATE), the propensity score was modelled from age, sex, bmi,</span></span>
 <span><span class="co">#&gt; diabetes, stage, smoking, egfr, crp and patients were balanced by propensity</span></span>
-<span><span class="co">#&gt; score weighting (method "glm") with stabilized weights. Propensity scores were</span></span>
-<span><span class="co">#&gt; estimated and matching or weighting performed within each imputed dataset (R</span></span>
-<span><span class="co">#&gt; package MatchThem). After adjustment the largest absolute standardized mean</span></span>
-<span><span class="co">#&gt; difference was 0.018 (all below 0.1). The outcome was analysed with a Cox</span></span>
-<span><span class="co">#&gt; proportional hazards model with the estimated weights, using robust (sandwich)</span></span>
-<span><span class="co">#&gt; standard errors. Estimates from the 5 imputed datasets were combined by Rubin's</span></span>
-<span><span class="co">#&gt; rules with Barnard-Rubin degrees of freedom. The estimated HR for treated was</span></span>
-<span><span class="co">#&gt; 0.78 (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld</span></span>
-<span><span class="co">#&gt; residuals; the global test had p &lt; 0.05 in 0% of imputations.</span></span></code></pre></div>
+<span><span class="co">#&gt; score weighting (method "glm") with stabilized weights. The treated arm was</span></span>
+<span><span class="co">#&gt; treated = 1 and the control arm treated = 0. Propensity scores were estimated</span></span>
+<span><span class="co">#&gt; and matching or weighting performed within each imputed dataset (R package</span></span>
+<span><span class="co">#&gt; MatchThem). After adjustment the largest absolute standardized mean difference</span></span>
+<span><span class="co">#&gt; was 0.018 (all below 0.1). The outcome was analysed with a Cox proportional</span></span>
+<span><span class="co">#&gt; hazards model with the estimated weights, using robust (sandwich) standard</span></span>
+<span><span class="co">#&gt; errors. Standard errors treat the estimated weights as fixed and ignore the</span></span>
+<span><span class="co">#&gt; estimation of the propensity score; use mi_bootstrap() for a variance that</span></span>
+<span><span class="co">#&gt; accounts for it. Estimates from the 5 imputed datasets were combined by Rubin's</span></span>
+<span><span class="co">#&gt; rules with Barnard-Rubin degrees of freedom (Barnard and Rubin 1999). The</span></span>
+<span><span class="co">#&gt; estimated HR for treated was 0.78 (95% CI 0.66 to 0.93). Proportional hazards</span></span>
+<span><span class="co">#&gt; were assessed with Schoenfeld residuals; the global test had p &lt; 0.05 in 0% of</span></span>
+<span><span class="co">#&gt; imputations.</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

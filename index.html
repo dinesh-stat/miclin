@@ -99,21 +99,21 @@
 </td>
 </tr>
 <tr>
-<td>Balance</td>
+<td>Balance and overlap</td>
 <td>
-<code><a href="reference/mi_balance.html">mi_balance()</a></code>, <code><a href="reference/mi_balance.html">tbl_balance()</a></code>, <code><a href="reference/mi_love_plot.html">mi_love_plot()</a></code>, <code><a href="reference/mi_ps_plot.html">mi_ps_plot()</a></code>
+<code><a href="reference/mi_balance.html">mi_balance()</a></code>, <code><a href="reference/mi_balance.html">tbl_balance()</a></code>, <code><a href="reference/mi_love_plot.html">mi_love_plot()</a></code>, <code><a href="reference/mi_ps_plot.html">mi_ps_plot()</a></code>, <code><a href="reference/mi_overlap.html">mi_overlap()</a></code>
 </td>
 </tr>
 <tr>
 <td>Outcome models</td>
 <td>
-<code><a href="reference/mi_model.html">mi_cox()</a></code>, <code><a href="reference/mi_model.html">mi_finegray()</a></code>, <code><a href="reference/mi_model.html">mi_model()</a></code>, <code>tbl_regression()</code>, <code><a href="reference/tbl_cox_compare.html">tbl_cox_compare()</a></code>, <code><a href="reference/mi_ph_test.html">mi_ph_test()</a></code>
+<code><a href="reference/mi_model.html">mi_cox()</a></code>, <code><a href="reference/mi_model.html">mi_finegray()</a></code>, <code><a href="reference/mi_model.html">mi_model()</a></code>, <code><a href="reference/mi_bootstrap.html">mi_bootstrap()</a></code>, <code>tbl_regression()</code>, <code><a href="reference/tbl_cox_compare.html">tbl_cox_compare()</a></code>, <code><a href="reference/mi_ph_test.html">mi_ph_test()</a></code>
 </td>
 </tr>
 <tr>
 <td>Curves</td>
 <td>
-<code><a href="reference/mi_km.html">mi_km()</a></code>, <code><a href="reference/mi_km.html">mi_cif()</a></code>, <code><a href="reference/tbl_km.html">tbl_km()</a></code>, <code><a href="reference/tbl_km.html">tbl_cif()</a></code>, <code><a href="reference/mi_km_plot.html">mi_km_plot()</a></code>, <code><a href="reference/mi_rmst.html">mi_rmst()</a></code>
+<code><a href="reference/mi_km.html">mi_km()</a></code>, <code><a href="reference/mi_km.html">mi_cif()</a></code>, <code><a href="reference/tbl_km.html">tbl_km()</a></code>, <code><a href="reference/tbl_km.html">tbl_cif()</a></code>, <code><a href="reference/mi_km_plot.html">mi_km_plot()</a></code>, <code><a href="reference/tbl_km.html">mi_plot_curve()</a></code>, <code><a href="reference/mi_rmst.html">mi_rmst()</a></code>, <code><a href="reference/mi_surv_contrast.html">mi_surv_contrast()</a></code>
 </td>
 </tr>
 <tr>
@@ -154,6 +154,7 @@
 <span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/mi_impute.html">mi_impute</a></span><span class="op">(</span><span class="va">miclin_cohort</span>, treatment <span class="op">=</span> <span class="st">"treated"</span>, time <span class="op">=</span> <span class="st">"time"</span>,</span>
 <span>                 event <span class="op">=</span> <span class="st">"event"</span>, id <span class="op">=</span> <span class="st">"id"</span>, m_rule <span class="op">=</span> <span class="st">"fixed"</span>, m <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>                 seed <span class="op">=</span> <span class="fl">2026</span>, check <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; i Creating m = 5 imputations with maxit = 10 (fixed by the user).</span></span>
 <span></span>
 <span><span class="va">ps</span> <span class="op">&lt;-</span> <span class="va">treated</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span> <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span> <span class="op">+</span> <span class="va">smoking</span> <span class="op">+</span> <span class="va">egfr</span> <span class="op">+</span> <span class="va">crp</span></span>
 <span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/mi_match.html">mi_weight</a></span><span class="op">(</span><span class="va">imp</span>, <span class="va">ps</span>, estimand <span class="op">=</span> <span class="st">"ATE"</span><span class="op">)</span></span></code></pre></div>
@@ -181,47 +182,47 @@
 <tr>
 <td align="left">age</td>
 <td align="center">-0.311</td>
-<td align="center">-0.011</td>
-<td align="center">0.014</td>
+<td align="center">-0.015</td>
+<td align="center">0.018</td>
 <td align="center">1.04</td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">sex_Male</td>
 <td align="center">0.084</td>
-<td align="center">-0.001</td>
-<td align="center">0.003</td>
+<td align="center">0.000</td>
+<td align="center">0.002</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">bmi</td>
-<td align="center">0.073</td>
-<td align="center">0.016</td>
-<td align="center">0.018</td>
-<td align="center">1.01</td>
+<td align="center">0.101</td>
+<td align="center">0.014</td>
+<td align="center">0.014</td>
+<td align="center">1.05</td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">diabetes_Yes</td>
 <td align="center">-0.134</td>
 <td align="center">-0.011</td>
-<td align="center">0.014</td>
+<td align="center">0.013</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">stage_I</td>
 <td align="center">-0.302</td>
-<td align="center">-0.003</td>
-<td align="center">0.005</td>
+<td align="center">-0.005</td>
+<td align="center">0.009</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">stage_II</td>
 <td align="center">-0.125</td>
-<td align="center">-0.001</td>
+<td align="center">0.001</td>
 <td align="center">0.002</td>
 <td align="center"></td>
 <td align="center">Yes</td>
@@ -230,56 +231,56 @@
 <td align="left">stage_III</td>
 <td align="center">0.251</td>
 <td align="center">0.000</td>
-<td align="center">0.001</td>
+<td align="center">0.002</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">stage_IV</td>
 <td align="center">0.242</td>
-<td align="center">0.004</td>
-<td align="center">0.005</td>
+<td align="center">0.006</td>
+<td align="center">0.007</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">smoking_Never</td>
-<td align="center">-0.032</td>
-<td align="center">0.000</td>
-<td align="center">0.003</td>
-<td align="center"></td>
-<td align="center">Yes</td>
-</tr>
-<tr>
-<td align="left">smoking_Former</td>
-<td align="center">0.129</td>
+<td align="center">-0.018</td>
 <td align="center">0.002</td>
 <td align="center">0.004</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr>
+<td align="left">smoking_Former</td>
+<td align="center">0.125</td>
+<td align="center">0.004</td>
+<td align="center">0.006</td>
+<td align="center"></td>
+<td align="center">Yes</td>
+</tr>
+<tr>
 <td align="left">smoking_Current</td>
-<td align="center">-0.114</td>
-<td align="center">-0.003</td>
-<td align="center">0.005</td>
+<td align="center">-0.127</td>
+<td align="center">-0.007</td>
+<td align="center">0.011</td>
 <td align="center"></td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">egfr</td>
-<td align="center">0.093</td>
-<td align="center">-0.008</td>
-<td align="center">0.014</td>
-<td align="center">0.98</td>
+<td align="center">0.072</td>
+<td align="center">-0.007</td>
+<td align="center">0.013</td>
+<td align="center">1.00</td>
 <td align="center">Yes</td>
 </tr>
 <tr>
 <td align="left">crp</td>
-<td align="center">0.140</td>
-<td align="center">0.003</td>
-<td align="center">0.005</td>
-<td align="center">1.02</td>
+<td align="center">0.116</td>
+<td align="center">0.001</td>
+<td align="center">0.004</td>
+<td align="center">1.07</td>
 <td align="center">Yes</td>
 </tr>
 </tbody>
@@ -357,7 +358,7 @@
 <tr>
 <td align="left">1</td>
 <td align="center">91% (88%, 94%)</td>
-<td align="center">69% (64%, 73%)</td>
+<td align="center">69% (65%, 74%)</td>
 <td align="center">52% (47%, 57%)</td>
 <td align="center">5.3 (4.6, 6.1)</td>
 <td align="center"></td>

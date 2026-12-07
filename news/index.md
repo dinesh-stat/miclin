@@ -107,7 +107,11 @@
 - [`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
   runs a delta-adjustment (pattern-mixture) sensitivity analysis for
   data missing not at random: additive shifts for continuous variables
-  and log-odds shifts for binary ones, with
+  and log-odds shifts for binary ones, applied inside the chained
+  equations (`mice(post =)`) so the other variables are imputed given
+  the shifted values and `delta = 0` is exactly the main analysis. An
+  `analysis` function can repeat a whole matching or weighting pipeline.
+  The session’s random number stream is left unchanged.
   [`print()`](https://rdrr.io/r/base/print.html),
   [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods.
@@ -118,16 +122,95 @@
   conversions.
 
 - [`mi_trim_weights()`](https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.md)
-  truncates weights per imputation at percentiles (default 1st and 99th)
-  or fixed values, recording the effective sample size, the largest
-  weight and the number changed before and after;
+  truncates weights per imputation and treatment arm: by default only
+  weights above the 99th percentile of their arm are lowered; a lower
+  bound or fixed values are optional. `mi_weight(trim =)` uses the same
+  rule and gives the same weights. The effective sample size, largest
+  weight and number changed are recorded, and
   [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
   mentions the truncation.
 
 - [`mi_rmst()`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md)
   estimates the restricted mean survival time by group and the
   differences between groups from (weighted) Kaplan-Meier curves, pooled
-  by Rubin’s rules.
+  by Rubin’s rules. `tau` may not exceed the follow-up of any arm in any
+  imputation; by default it is set to that limit.
+
+- [`mi_surv_contrast()`](https://dinesh-stat.github.io/miclin/reference/mi_surv_contrast.md)
+  gives differences or ratios of survival or cumulative incidence
+  between groups at fixed times, pooled over imputations.
+
+- [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
+  refits an outcome model after matching or weighting with a variance
+  that accounts for estimating the propensity score: M-estimation
+  through ‘WeightIt’ when available, otherwise a bootstrap of the
+  propensity score and outcome steps within each imputation, pooled by
+  Rubin’s rules. Tables and
+  [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
+  state the variance method.
+
+- [`mi_overlap()`](https://dinesh-stat.github.io/miclin/reference/mi_overlap.md)
+  reports the propensity score c-statistic pooled over imputations
+  (DeLong standard error, Rubin’s rules on the logit scale), the share
+  of patients outside common support, weight percentiles and maxima, and
+  the effective sample size by arm.
+
+- Imputation model:
+
+  - [`mi_recommend()`](https://dinesh-stat.github.io/miclin/reference/mi_recommend.md)
+    uses every non-excluded variable as a predictor of every other by
+    default, so the imputation model is congenial with the analysis;
+    [`mice::quickpred()`](https://amices.org/mice/reference/quickpred.html)
+    is used only with more than 25 candidate predictors or with
+    `predictors = "quickpred"`. `covariates =` (also in
+    [`mi_impute()`](https://dinesh-stat.github.io/miclin/reference/mi_impute.md))
+    forces the analysis covariates in.
+  - With competing risks (an event coded 0, 1, 2, …, a factor, or a
+    `competing =` indicator) each cause gets an indicator and a
+    cause-specific Nelson-Aalen term (Bartlett and Taylor 2016).
+  - [`mi_impute()`](https://dinesh-stat.github.io/miclin/reference/mi_impute.md)
+    accepts `maxit` and states the `m` chosen, why, and a run-time
+    estimate after a pilot run.
+    [`mi_check()`](https://dinesh-stat.github.io/miclin/reference/mi_check.md)
+    reports convergence as not assessable, never as a pass, when R-hat
+    cannot be computed.
+
+- Treatment coding:
+  [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md),
+  [`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+  and
+  [`ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md)
+  take `treated_level =`; 0/1 and logical treatments need none, factors
+  and characters must say which arm is treated. The treatment is recoded
+  to 0/1, and the arms are messaged, stored and reported.
+
+- Safety checks: missing, negative or infinite weights are refused
+  wherever weights enter; models stop with a clear message when there
+  are no events (or none of the requested cause), and curves warn;
+  `m = 1` gives a single-imputation result that says it has no
+  between-imputation variance.
+  [`mi_evalue()`](https://dinesh-stat.github.io/miclin/reference/mi_evalue.md)
+  (and
+  [`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md),
+  [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md))
+  find the treatment coefficient by name or prefix and never fall back
+  to another term.
+
+- Reporting: tables, printed models and
+  [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
+  say that standard errors after matching or weighting treat the weights
+  as fixed. Curves, RMST and survival contrasts pool with Barnard-Rubin
+  degrees of freedom using the group size.
+  [`tbl_summary_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_summary_mi.md)
+  footnotes that missing counts come from the original data.
+
+- `plot_km()` is renamed
+  [`mi_plot_curve()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md).
+
+- A new article,
+  [`vignette("validation")`](https://dinesh-stat.github.io/miclin/articles/validation.md),
+  lists the independent checks in the test suite and the package
+  versions they were run with.
 
 - Behaviour worth knowing:
 

@@ -8,3 +8,5 @@
   data](https://dinesh-stat.github.io/miclin/articles/causal-survival.md):
 - [Matching and weighting without
   imputation](https://dinesh-stat.github.io/miclin/articles/complete-data.md):
+- [How miclin is
+  validated](https://dinesh-stat.github.io/miclin/articles/validation.md):

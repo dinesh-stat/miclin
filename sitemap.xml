@@ -8,6 +8,7 @@
 <url><loc>https://dinesh-stat.github.io/miclin/articles/complete-data.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/articles/get-started.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/articles/index.html</loc></url>
+<url><loc>https://dinesh-stat.github.io/miclin/articles/validation.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/authors.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/index.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/news/index.html</loc></url>
@@ -19,6 +20,7 @@
 <url><loc>https://dinesh-stat.github.io/miclin/reference/ip_weights.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/m_rule_white.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_balance.html</loc></url>
+<url><loc>https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_check.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_complete.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_diagnose.html</loc></url>
@@ -30,12 +32,14 @@
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_love_plot.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_match.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_model.html</loc></url>
+<url><loc>https://dinesh-stat.github.io/miclin/reference/mi_overlap.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_ph_test.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_recommend.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_report.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_rmst.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.html</loc></url>
+<url><loc>https://dinesh-stat.github.io/miclin/reference/mi_surv_contrast.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/miclin-package.html</loc></url>
 <url><loc>https://dinesh-stat.github.io/miclin/reference/miclin_cohort.html</loc></url>

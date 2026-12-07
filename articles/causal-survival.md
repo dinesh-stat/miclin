@@ -37,12 +37,13 @@ proposes.
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 5,
                  seed = 2026, check = FALSE)
+#> i Creating m = 5 imputations with maxit = 10 (fixed by the user).
 imp
 #> 
 #> -- Multiply imputed data -------------------------------------------------------
 #> * 5 imputations of 1000 rows, maxit = 10.
 #> * Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> * Seed 2026; ran in 2.7 secs.
+#> * Seed 2026; ran in 6.9 secs.
 #> i m = 5 is below the White rule (49)
 ```
 
@@ -65,8 +66,8 @@ rec
 #>   sample (92% kept); all covariates have |SMD| < 0.1.
 #> 
 #>  rank      type method max_smd mean_smd max_ks     ess ess_share   ok error
-#>     1 weighting   ebal   0.000    0.000  0.052 919.922     0.920 TRUE  <NA>
-#>     2 weighting    glm   0.016    0.005  0.055 919.119     0.919 TRUE  <NA>
+#>     1 weighting   ebal   0.000    0.000  0.050 918.198     0.918 TRUE  <NA>
+#>     2 weighting    glm   0.015    0.006  0.051 918.503     0.919 TRUE  <NA>
 ```
 
 ## 3. Weight and match
@@ -80,19 +81,27 @@ effect (ATE), stabilized, estimated within each imputation (via
 w <- mi_weight(imp, ps, estimand = "ATE")
 mi_ess(w)
 #>    imputation arm   n n_kept      ess
-#> 1           1   0 544    544 507.7070
-#> 2           1   1 456    456 410.2700
-#> 3           2   0 544    544 508.8330
-#> 4           2   1 456    456 413.0662
-#> 5           3   0 544    544 507.5454
-#> 6           3   1 456    456 409.9496
-#> 7           4   0 544    544 506.9165
-#> 8           4   1 456    456 410.8724
-#> 9           5   0 544    544 508.4858
-#> 10          5   1 456    456 411.9482
-#> 11       mean   0 544    544 507.8975
-#> 12       mean   1 456    456 411.2213
+#> 1           1   0 544    544 507.2770
+#> 2           1   1 456    456 409.4843
+#> 3           2   0 544    544 506.6445
+#> 4           2   1 456    456 412.3627
+#> 5           3   0 544    544 507.3625
+#> 6           3   1 456    456 411.9363
+#> 7           4   0 544    544 507.4095
+#> 8           4   1 456    456 410.8894
+#> 9           5   0 544    544 508.3834
+#> 10          5   1 456    456 410.7642
+#> 11       mean   0 544    544 507.4154
+#> 12       mean   1 456    456 411.0874
 ```
+
+The treatment here is coded 0/1, so 1 is the treated arm. For a factor
+or character treatment, say which arm is treated with
+`treated_level = "Yes"`;
+[`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+and
+[`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+refuse to guess.
 
 Other estimands are a single argument away: `estimand = "ATO"` gives
 overlap weights, `"ATM"` matching weights, and `restrict = "crump"`
@@ -117,19 +126,19 @@ tbl_balance(bal) |> gtsummary::as_kable()
 
 | **Covariate** | **SMD before** | **SMD after** | **Max \|SMD\| after** | **Variance ratio after** | **Balanced** |
 |:---|:--:|:--:|:--:|:--:|:--:|
-| age | -0.311 | -0.011 | 0.014 | 1.04 | Yes |
-| sex_Male | 0.084 | -0.001 | 0.003 |  | Yes |
-| bmi | 0.073 | 0.016 | 0.018 | 1.01 | Yes |
-| diabetes_Yes | -0.134 | -0.011 | 0.014 |  | Yes |
-| stage_I | -0.302 | -0.003 | 0.005 |  | Yes |
-| stage_II | -0.125 | -0.001 | 0.002 |  | Yes |
-| stage_III | 0.251 | 0.000 | 0.001 |  | Yes |
-| stage_IV | 0.242 | 0.004 | 0.005 |  | Yes |
-| smoking_Never | -0.032 | 0.000 | 0.003 |  | Yes |
-| smoking_Former | 0.129 | 0.002 | 0.004 |  | Yes |
-| smoking_Current | -0.114 | -0.003 | 0.005 |  | Yes |
-| egfr | 0.093 | -0.008 | 0.014 | 0.98 | Yes |
-| crp | 0.140 | 0.003 | 0.005 | 1.02 | Yes |
+| age | -0.311 | -0.015 | 0.018 | 1.04 | Yes |
+| sex_Male | 0.084 | 0.000 | 0.002 |  | Yes |
+| bmi | 0.101 | 0.014 | 0.014 | 1.05 | Yes |
+| diabetes_Yes | -0.134 | -0.011 | 0.013 |  | Yes |
+| stage_I | -0.302 | -0.005 | 0.009 |  | Yes |
+| stage_II | -0.125 | 0.001 | 0.002 |  | Yes |
+| stage_III | 0.251 | 0.000 | 0.002 |  | Yes |
+| stage_IV | 0.242 | 0.006 | 0.007 |  | Yes |
+| smoking_Never | -0.018 | 0.002 | 0.004 |  | Yes |
+| smoking_Former | 0.125 | 0.004 | 0.006 |  | Yes |
+| smoking_Current | -0.127 | -0.007 | 0.011 |  | Yes |
+| egfr | 0.072 | -0.007 | 0.013 | 1.00 | Yes |
+| crp | 0.116 | 0.001 | 0.004 | 1.07 | Yes |
 
 ``` r
 
@@ -161,6 +170,26 @@ mi_ps_plot(mm, type = "mirror")
 
 plot of chunk ps-overlap
 
+[`mi_overlap()`](https://dinesh-stat.github.io/miclin/reference/mi_overlap.md)
+puts numbers on the overlap: the propensity score c-statistic pooled
+over imputations, the share of patients outside common support, and the
+spread of the weights and effective sample size by arm:
+
+``` r
+
+mi_overlap(w)
+#> 
+#> -- Overlap and weight diagnostics ----------------------------------------------
+#> * Propensity score c-statistic: 0.655 (0.621 to 0.688), pooled over 5
+#>   imputations on the logit scale.
+#> * Outside common support: 1.5% of patients (mean over imputations).
+#> 
+#> Weights by arm (non-zero weights, mean over imputations):
+#>  arm   n n_kept ess  max   p50  p90  p99
+#>    0 544    544 507 2.15 0.917 1.38 1.86
+#>    1 456    456 411 2.69 0.907 1.43 2.08
+```
+
 The baseline table before and after weighting, with SMDs pooled over the
 imputations:
 
@@ -172,16 +201,16 @@ tbl_summary_mi(w, by = "treated", include = c("age", "stage", "diabetes", "crp")
   gtsummary::as_kable()
 ```
 
-| **Characteristic** | **0** N = 544 | **1** N = 456 | **SMD** | **0** N = 542 | **1** N = 457 | **SMD** |
+| **Characteristic** | **0** N = 544 | **1** N = 456 | **SMD** | **0** N = 541 | **1** N = 457 | **SMD** |
 |:---|:--:|:--:|:--:|:--:|:--:|:--:|
-| age | 66 (60, 73) | 63 (56, 71) | -0.311 | 65 (58, 72) | 65 (58, 72) | -0.011 |
+| age | 66 (60, 73) | 63 (56, 71) | -0.311 | 65 (58, 72) | 65 (58, 72) | -0.015 |
 | stage |  |  |  |  |  |  |
-| I | 197 (36%) | 103 (23%) | -0.302 | 164 (30%) | 138 (30%) | -0.003 |
-| II | 184 (34%) | 128 (28%) | -0.125 | 171 (32%) | 144 (32%) | -0.001 |
+| I | 197 (36%) | 103 (23%) | -0.302 | 164 (30%) | 137 (30%) | -0.005 |
+| II | 184 (34%) | 128 (28%) | -0.125 | 171 (32%) | 144 (32%) | 0.001 |
 | III | 100 (18%) | 132 (29%) | 0.251 | 125 (23%) | 105 (23%) | 0.000 |
-| IV | 63 (12%) | 93 (20%) | 0.242 | 82 (15%) | 70 (15%) | 0.004 |
+| IV | 63 (12%) | 93 (20%) | 0.242 | 81 (15%) | 70 (15%) | 0.006 |
 | diabetes | 114 (21%) | 72 (16%) | -0.134 | 99 (18%) | 82 (18%) | -0.011 |
-| crp | 4.1 (2.3, 6.8) | 4.2 (2.3, 7.9) | 0.140 | 4.3 (2.4, 7.1) | 4.0 (2.2, 7.2) | 0.003 |
+| crp | 4.2 (2.3, 6.8) | 4.2 (2.4, 7.6) | 0.116 | 4.3 (2.4, 7.2) | 4.1 (2.2, 7.0) | 0.001 |
 
 ## 5. Outcome models
 
@@ -204,10 +233,13 @@ iptw
 #> -- Pooled Cox model ------------------------------------------------------------
 #> * 5 imputations; weighting (ATE).
 #> * Variance: robust (sandwich) standard errors; pooled by Rubin's rules.
+#> i Standard errors treat the estimated weights as fixed and ignore the
+#>   estimation of the propensity score; use mi_bootstrap() for a variance that
+#>   accounts for it.
 #> * Proportional hazards: global test p < 0.05 in 0% of imputations.
 #> 
 #>     term    HR conf.low conf.high p.value     fmi
-#>  treated 0.781    0.658     0.928 0.00503 0.00598
+#>  treated 0.781    0.658     0.927 0.00487 0.00624
 ```
 
 ``` r
@@ -222,7 +254,7 @@ tbl_cox_compare(Crude = crude, Adjusted = adjusted,
 | Crude         | treated            |  0.83  | 0.70, 0.97 |    0.023    |
 | Adjusted      | treated            |  0.74  | 0.62, 0.88 |   \<0.001   |
 | IPTW (ATE)    | treated            |  0.78  | 0.66, 0.93 |    0.005    |
-| Matched (ATT) | treated            |  0.77  | 0.64, 0.93 |    0.007    |
+| Matched (ATT) | treated            |  0.79  | 0.65, 0.96 |    0.016    |
 
 Any pooled model is also a gtsummary regression table:
 
@@ -234,6 +266,24 @@ gtsummary::tbl_regression(iptw, show_fmi = TRUE) |> gtsummary::as_kable()
 | **Characteristic** | **HR** | **95% CI** | **p-value** | **FMI** | **Lambda** |
 |:-------------------|:------:|:----------:|:-----------:|:-------:|:----------:|
 | treated            |  0.78  | 0.66, 0.93 |    0.005    |  0.01   |    0.00    |
+
+These standard errors treat the weights as known, as the table notes
+say.
+[`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
+refits the model with a variance that also reflects the estimation of
+the propensity score: M-estimation (via ‘WeightIt’) for weighting, or a
+bootstrap of the matching or weighting and the outcome model in each
+imputation:
+
+``` r
+
+iptw_m <- mi_bootstrap(w, Surv(time, event) ~ treated)
+tidy(iptw_m)
+#> # A tibble: 1 x 9
+#>   term    estimate std.error statistic    df p.value conf.low conf.high     fmi
+#>   <chr>      <dbl>     <dbl>     <dbl> <dbl>   <dbl>    <dbl>     <dbl>   <dbl>
+#> 1 treated    0.781    0.0779     -3.17  991. 0.00156    0.670     0.910 0.00546
+```
 
 [`mi_model()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
 fits logistic, linear and Poisson models the same way, and
@@ -250,7 +300,7 @@ tidy(iptw)
 #> # A tibble: 1 x 9
 #>   term    estimate std.error statistic    df p.value conf.low conf.high     fmi
 #>   <chr>      <dbl>     <dbl>     <dbl> <dbl>   <dbl>    <dbl>     <dbl>   <dbl>
-#> 1 treated    0.781    0.0876     -2.82  568. 0.00503    0.658     0.928 0.00598
+#> 1 treated    0.781    0.0875     -2.83  568. 0.00487    0.658     0.927 0.00624
 glance(iptw)
 #> # A tibble: 1 x 9
 #>   family     m     n nevent design    estimand method approach variance         
@@ -271,16 +321,16 @@ mi_ph_test(adjusted)
 #> * Time transform: km.
 #> 
 #>      term statistic df1      df2 p.value share_p_below_05
-#>   treated    1.1500   1 384000.0  0.2850              0.0
-#>       age    3.3600   1 295000.0  0.0669              0.0
-#>       sex    0.0927   1  30400.0  0.7610              0.0
-#>       bmi    0.0000   1    357.0  1.0000              0.0
-#>  diabetes    1.3500   1 604000.0  0.2450              0.0
-#>     stage    1.6900   3  26000.0  0.1660              0.0
-#>   smoking    0.1550   2     55.2  0.8560              0.0
-#>      egfr    4.7100   1    161.0  0.0314              0.8
-#>       crp    1.9900   1     95.8  0.1620              0.4
-#>    GLOBAL    1.0100  12     35.9  0.4630              0.2
+#>   treated    1.0800   1  70500.0  0.2990              0.0
+#>       age    3.1100   1 213000.0  0.0778              0.0
+#>       sex    0.0932   1  88100.0  0.7600              0.0
+#>       bmi    0.0359   1   6210.0  0.8500              0.0
+#>  diabetes    1.1900   1  73200.0  0.2750              0.0
+#>     stage    1.5300   3   4310.0  0.2050              0.0
+#>   smoking    0.3570   2     72.7  0.7010              0.0
+#>      egfr    4.3100   1     62.4  0.0420              0.8
+#>       crp    1.1200   1     45.0  0.2960              0.2
+#>    GLOBAL    1.1200  12     76.6  0.3600              0.0
 ```
 
 ## 6. Survival curves
@@ -298,7 +348,7 @@ tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 |:---|:--:|:--:|:--:|:--:|:--:|
 | treated |  |  |  |  | 0.005 |
 | 0 | 85% (81%, 88%) | 61% (56%, 65%) | 44% (40%, 49%) | 4.3 (3.7, 4.8) |  |
-| 1 | 91% (88%, 94%) | 69% (64%, 73%) | 52% (47%, 57%) | 5.3 (4.6, 6.1) |  |
+| 1 | 91% (88%, 94%) | 69% (65%, 74%) | 52% (47%, 57%) | 5.3 (4.6, 6.1) |  |
 
 [`mi_km_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md)
 draws the pooled curves with their confidence bands and the numbers at
@@ -314,20 +364,44 @@ mi_km_plot(km, times = 0:5)
 plot of chunk km-curves
 
 The restricted mean survival time up to 5 years needs no proportional
-hazards assumption:
+hazards assumption. `tau` must lie within the follow-up of every arm in
+every imputation; leave it out to use the largest such value.
 
 ``` r
 
 mi_rmst(w, Surv(time, event) ~ treated, tau = 5)
 #> 
 #> -- Restricted mean survival time up to 5 ---------------------------------------
-#> * 5 imputations pooled by Rubin's rules; weighting (ATE).
+#> * 5 imputations pooled by Rubin's rules (Barnard-Rubin degrees of freedom);
+#>   weighting (ATE).
 #> * Differences are against the first group.
+#> i Standard errors treat the estimated weights as fixed and ignore the
+#>   estimation of the propensity score; use mi_bootstrap() for a variance that
+#>   accounts for it.
 #> 
 #>    term estimate std.error conf.low conf.high p.value
-#>  RMST 0    3.420    0.0763    3.270     3.570      NA
-#>  RMST 1    3.750    0.0762    3.600     3.900      NA
-#>  1 vs 0    0.333    0.1080    0.122     0.545 0.00202
+#>  RMST 0     3.42    0.0764    3.270     3.570      NA
+#>  RMST 1     3.76    0.0762    3.610     3.910      NA
+#>  1 vs 0     0.34    0.1080    0.128     0.552  0.0017
+```
+
+Survival differences (or ratios) at fixed times:
+
+``` r
+
+mi_surv_contrast(w, Surv(time, event) ~ treated, times = c(1, 3, 5))
+#> 
+#> -- Difference in survival ------------------------------------------------------
+#> * 5 imputations pooled by Rubin's rules.
+#> * Each group is compared with the first.
+#> i Standard errors treat the estimated weights as fixed and ignore the
+#>   estimation of the propensity score; use mi_bootstrap() for a variance that
+#>   accounts for it.
+#> 
+#>  time   term estimate std.error conf.low conf.high p.value
+#>     1 1 vs 0   0.0657    0.0213  0.02380     0.107 0.00212
+#>     3 1 vs 0   0.0856    0.0317  0.02330     0.148 0.00709
+#>     5 1 vs 0   0.0786    0.0359  0.00809     0.149 0.02890
 ```
 
 ## 7. Sensitivity analyses
@@ -345,13 +419,16 @@ tbl_compare_cc_mi(imp, Surv(time, event) ~ treated + age + sex + bmi +
 | **Characteristic** | **HR** | **95% CI** | **p-value** | **HR** | **95% CI** | **p-value** |
 |:-------------------|:------:|:----------:|:-----------:|:------:|:----------:|:-----------:|
 | treated            |  0.69  | 0.54, 0.88 |    0.003    |  0.74  | 0.62, 0.88 |   \<0.001   |
-| bmi                |  1.01  | 0.99, 1.04 |     0.3     |  1.01  | 0.99, 1.02 |     0.4     |
-| egfr               |  0.99  | 0.98, 1.00 |    0.002    |  0.99  | 0.99, 1.00 |    0.001    |
+| bmi                |  1.01  | 0.99, 1.04 |     0.3     |  1.01  | 0.99, 1.03 |     0.3     |
+| egfr               |  0.99  | 0.98, 1.00 |    0.002    |  0.99  | 0.99, 1.00 |    0.003    |
 
 If patients with a missing eGFR had systematically lower values than the
 imputation model predicts (missing not at random),
 [`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
-shifts the imputed values and refits the model:
+imputes again with the imputed values shifted inside the chained
+equations and refits the model; `delta = 0` is exactly the main
+analysis. An `analysis` function repeats a whole weighting pipeline
+instead.
 
 ``` r
 
@@ -365,10 +442,10 @@ sens
 #> * 5 imputations; estimates pooled by Rubin's rules.
 #> 
 #>  delta    term estimate conf.low conf.high  p.value
-#>    -20 treated    0.735    0.617     0.876 0.000603
-#>    -10 treated    0.736    0.618     0.877 0.000620
-#>      0 treated    0.737    0.619     0.878 0.000641
-#>     10 treated    0.738    0.620     0.879 0.000667
+#>    -20 treated    0.730    0.613     0.869 0.000444
+#>    -10 treated    0.739    0.621     0.879 0.000684
+#>      0 treated    0.738    0.620     0.878 0.000655
+#>     10 treated    0.735    0.618     0.875 0.000542
 ```
 
 ``` r
@@ -389,7 +466,7 @@ explain away the weighted hazard ratio:
 mi_evalue(iptw)
 #> 
 #> -- E-value ---------------------------------------------------------------------
-#> * HR 0.781 (0.658 to 0.928) (HR converted to the risk ratio scale for a common
+#> * HR 0.781 (0.658 to 0.927) (HR converted to the risk ratio scale for a common
 #>   outcome).
 #> * E-value for the estimate: 1.66; for the confidence limit: 1.29.
 #> i An unmeasured confounder associated with both treatment and outcome by a risk
@@ -397,27 +474,28 @@ mi_evalue(iptw)
 #>   not.
 ```
 
-Truncating the weights at the 1st and 99th percentiles, and the
-effective sample sizes before and after:
+Truncating the largest weights at the 99th percentile of each arm, and
+the effective sample sizes before and after (`mi_weight(trim = 0.99)`
+gives the same weights):
 
 ``` r
 
-wt <- mi_trim_weights(w, at = c(0.01, 0.99))
+wt <- mi_trim_weights(w, upper = 0.99)
 head(attr(wt, "mi_trim"))
-#>   imputation arm     lower    upper n_trimmed max_before max_after ess_before
-#> 1          1   0 0.6050494 1.998849         2   2.074828  1.998849   507.7070
-#> 2          1   1 0.6050494 1.998849        18   2.585935  1.998849   410.2700
-#> 3          2   0 0.6091982 1.914850         2   2.082996  1.914850   508.8330
-#> 4          2   1 0.6091982 1.914850        18   2.399002  1.914850   413.0662
-#> 5          3   0 0.6040206 1.930818         3   2.140996  1.930818   507.5454
-#> 6          3   1 0.6040206 1.930818        17   2.957894  1.930818   409.9496
+#>   imputation arm lower    upper n_trimmed max_before max_after ess_before
+#> 1          1   0    NA 1.894688         6   2.106138  1.894688   507.2770
+#> 2          1   1    NA 2.154549         5   2.661623  2.154549   409.4843
+#> 3          2   0    NA 1.852609         6   2.216421  1.852609   506.6445
+#> 4          2   1    NA 2.037242         5   2.510398  2.037242   412.3627
+#> 5          3   0    NA 1.861324         6   2.208745  1.861324   507.3625
+#> 6          3   1    NA 2.040636         5   2.585590  2.040636   411.9363
 #>   ess_after
-#> 1  507.9248
-#> 2  413.7915
-#> 3  509.2996
-#> 4  416.2282
-#> 5  508.1726
-#> 6  415.2185
+#> 1  508.1440
+#> 2  411.3228
+#> 3  508.3428
+#> 4  414.3587
+#> 5  508.6081
+#> 6  414.0448
 ```
 
 ## 8. Methods text
@@ -434,13 +512,17 @@ mi_report(imp, w, iptw)
 #> Royston 2009); follow-up time was not used directly. To estimate the average
 #> treatment effect (ATE), the propensity score was modelled from age, sex, bmi,
 #> diabetes, stage, smoking, egfr, crp and patients were balanced by propensity
-#> score weighting (method "glm") with stabilized weights. Propensity scores were
-#> estimated and matching or weighting performed within each imputed dataset (R
-#> package MatchThem). After adjustment the largest absolute standardized mean
-#> difference was 0.018 (all below 0.1). The outcome was analysed with a Cox
-#> proportional hazards model with the estimated weights, using robust (sandwich)
-#> standard errors. Estimates from the 5 imputed datasets were combined by Rubin's
-#> rules with Barnard-Rubin degrees of freedom. The estimated HR for treated was
-#> 0.78 (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld
-#> residuals; the global test had p < 0.05 in 0% of imputations.
+#> score weighting (method "glm") with stabilized weights. The treated arm was
+#> treated = 1 and the control arm treated = 0. Propensity scores were estimated
+#> and matching or weighting performed within each imputed dataset (R package
+#> MatchThem). After adjustment the largest absolute standardized mean difference
+#> was 0.018 (all below 0.1). The outcome was analysed with a Cox proportional
+#> hazards model with the estimated weights, using robust (sandwich) standard
+#> errors. Standard errors treat the estimated weights as fixed and ignore the
+#> estimation of the propensity score; use mi_bootstrap() for a variance that
+#> accounts for it. Estimates from the 5 imputed datasets were combined by Rubin's
+#> rules with Barnard-Rubin degrees of freedom (Barnard and Rubin 1999). The
+#> estimated HR for treated was 0.78 (95% CI 0.66 to 0.93). Proportional hazards
+#> were assessed with Schoenfeld residuals; the global test had p < 0.05 in 0% of
+#> imputations.
 ```

@@ -62,6 +62,9 @@
   : Love plot of covariate balance across imputations
 - [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md)
   : Plot propensity score overlap
+- [`mi_overlap()`](https://dinesh-stat.github.io/miclin/reference/mi_overlap.md)
+  [`tidy(`*`<mi_overlap>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_overlap.md)
+  : Overlap and weight diagnostics
 
 ## Outcome models
 
@@ -69,6 +72,9 @@
   [`mi_cox()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
   [`mi_finegray()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
   : Outcome models after matching or weighting, pooled over imputations
+- [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
+  : Outcome models with a variance that accounts for the propensity
+  score
 - [`tbl_regression(`*`<mi_pooled>`*`)`](https://dinesh-stat.github.io/miclin/reference/tbl_regression.mi_pooled.md)
   [`tbl_regression(`*`<mi_single>`*`)`](https://dinesh-stat.github.io/miclin/reference/tbl_regression.mi_pooled.md)
   : Regression tables for models from mi_model()
@@ -96,6 +102,10 @@
 - [`mi_rmst()`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md)
   [`tidy(`*`<mi_rmst>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md)
   : Restricted mean survival time
+- [`mi_surv_contrast()`](https://dinesh-stat.github.io/miclin/reference/mi_surv_contrast.md)
+  [`tidy(`*`<mi_surv_contrast>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_surv_contrast.md)
+  : Differences and ratios of survival or cumulative incidence at fixed
+  times
 
 ## Sensitivity analysis
 

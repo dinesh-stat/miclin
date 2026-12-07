@@ -36,9 +36,9 @@ the packages that do the work:
 | Plan and impute | [`mi_diagnose()`](https://dinesh-stat.github.io/miclin/reference/mi_diagnose.md), [`mi_recommend()`](https://dinesh-stat.github.io/miclin/reference/mi_recommend.md), [`mi_impute()`](https://dinesh-stat.github.io/miclin/reference/mi_impute.md), [`mi_check()`](https://dinesh-stat.github.io/miclin/reference/mi_check.md), [`mi_complete()`](https://dinesh-stat.github.io/miclin/reference/mi_complete.md) |
 | Baseline tables | [`tbl_summary_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_summary_mi.md), [`add_p_mi()`](https://dinesh-stat.github.io/miclin/reference/add_p_mi.md), [`add_smd_mi()`](https://dinesh-stat.github.io/miclin/reference/add_smd_mi.md) |
 | Match and weight | [`ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md), [`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md), [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md), [`mi_ess()`](https://dinesh-stat.github.io/miclin/reference/mi_ess.md), [`mi_trim_weights()`](https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.md), [`crump_alpha()`](https://dinesh-stat.github.io/miclin/reference/crump_alpha.md) |
-| Balance | [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md), [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md) |
-| Outcome models | [`mi_cox()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), [`mi_finegray()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), [`mi_model()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), `tbl_regression()`, [`tbl_cox_compare()`](https://dinesh-stat.github.io/miclin/reference/tbl_cox_compare.md), [`mi_ph_test()`](https://dinesh-stat.github.io/miclin/reference/mi_ph_test.md) |
-| Curves | [`mi_km()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md), [`mi_cif()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md), [`tbl_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md), [`tbl_cif()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md), [`mi_km_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md), [`mi_rmst()`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md) |
+| Balance and overlap | [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md), [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md), [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md), [`mi_overlap()`](https://dinesh-stat.github.io/miclin/reference/mi_overlap.md) |
+| Outcome models | [`mi_cox()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), [`mi_finegray()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), [`mi_model()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md), [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md), `tbl_regression()`, [`tbl_cox_compare()`](https://dinesh-stat.github.io/miclin/reference/tbl_cox_compare.md), [`mi_ph_test()`](https://dinesh-stat.github.io/miclin/reference/mi_ph_test.md) |
+| Curves | [`mi_km()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md), [`mi_cif()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md), [`tbl_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md), [`tbl_cif()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md), [`mi_km_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md), [`mi_plot_curve()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md), [`mi_rmst()`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md), [`mi_surv_contrast()`](https://dinesh-stat.github.io/miclin/reference/mi_surv_contrast.md) |
 | Sensitivity analyses | [`tbl_compare_cc_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_compare_cc_mi.md), [`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md), [`mi_evalue()`](https://dinesh-stat.github.io/miclin/reference/mi_evalue.md) |
 | Other weights | [`ipcw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md), [`ipsw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md), [`ipmw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md), [`combine_weights()`](https://dinesh-stat.github.io/miclin/reference/combine_weights.md) |
 | Reporting | [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md), [`tidy()`](https://generics.r-lib.org/reference/tidy.html), [`glance()`](https://generics.r-lib.org/reference/glance.html) |
@@ -61,6 +61,7 @@ library(survival)
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 5,
                  seed = 2026, check = FALSE)
+#> i Creating m = 5 imputations with maxit = 10 (fixed by the user).
 
 ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
 w <- mi_weight(imp, ps, estimand = "ATE")
@@ -75,19 +76,19 @@ tbl_balance(mi_balance(w)) |> gtsummary::as_kable()
 
 | **Covariate** | **SMD before** | **SMD after** | **Max \|SMD\| after** | **Variance ratio after** | **Balanced** |
 |:---|:--:|:--:|:--:|:--:|:--:|
-| age | -0.311 | -0.011 | 0.014 | 1.04 | Yes |
-| sex_Male | 0.084 | -0.001 | 0.003 |  | Yes |
-| bmi | 0.073 | 0.016 | 0.018 | 1.01 | Yes |
-| diabetes_Yes | -0.134 | -0.011 | 0.014 |  | Yes |
-| stage_I | -0.302 | -0.003 | 0.005 |  | Yes |
-| stage_II | -0.125 | -0.001 | 0.002 |  | Yes |
-| stage_III | 0.251 | 0.000 | 0.001 |  | Yes |
-| stage_IV | 0.242 | 0.004 | 0.005 |  | Yes |
-| smoking_Never | -0.032 | 0.000 | 0.003 |  | Yes |
-| smoking_Former | 0.129 | 0.002 | 0.004 |  | Yes |
-| smoking_Current | -0.114 | -0.003 | 0.005 |  | Yes |
-| egfr | 0.093 | -0.008 | 0.014 | 0.98 | Yes |
-| crp | 0.140 | 0.003 | 0.005 | 1.02 | Yes |
+| age | -0.311 | -0.015 | 0.018 | 1.04 | Yes |
+| sex_Male | 0.084 | 0.000 | 0.002 |  | Yes |
+| bmi | 0.101 | 0.014 | 0.014 | 1.05 | Yes |
+| diabetes_Yes | -0.134 | -0.011 | 0.013 |  | Yes |
+| stage_I | -0.302 | -0.005 | 0.009 |  | Yes |
+| stage_II | -0.125 | 0.001 | 0.002 |  | Yes |
+| stage_III | 0.251 | 0.000 | 0.002 |  | Yes |
+| stage_IV | 0.242 | 0.006 | 0.007 |  | Yes |
+| smoking_Never | -0.018 | 0.002 | 0.004 |  | Yes |
+| smoking_Former | 0.125 | 0.004 | 0.006 |  | Yes |
+| smoking_Current | -0.127 | -0.007 | 0.011 |  | Yes |
+| egfr | 0.072 | -0.007 | 0.013 | 1.00 | Yes |
+| crp | 0.116 | 0.001 | 0.004 | 1.07 | Yes |
 
 Crude and weighted hazard ratios, pooled with Rubin’s rules:
 
@@ -117,7 +118,7 @@ tbl_km(mi_km(w, Surv(time, event) ~ treated), times = c(1, 3, 5)) |>
 |:---|:--:|:--:|:--:|:--:|:--:|
 | treated |  |  |  |  | 0.005 |
 | 0 | 85% (81%, 88%) | 61% (56%, 65%) | 44% (40%, 49%) | 4.3 (3.7, 4.8) |  |
-| 1 | 91% (88%, 94%) | 69% (64%, 73%) | 52% (47%, 57%) | 5.3 (4.6, 6.1) |  |
+| 1 | 91% (88%, 94%) | 69% (65%, 74%) | 52% (47%, 57%) | 5.3 (4.6, 6.1) |  |
 
 See
 [`vignette("get-started")`](https://dinesh-stat.github.io/miclin/articles/get-started.md),
