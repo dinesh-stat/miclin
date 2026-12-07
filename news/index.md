@@ -1,0 +1,88 @@
+# Changelog
+
+## miclin 0.0.0.9000
+
+- Causal estimation (phase 3):
+  [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+  and
+  [`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+  match or weight within each imputation (via ‘MatchThem’) or on a data
+  frame (via ‘MatchIt’ and ‘WeightIt’), for the ATE, ATT, ATC, ATO and
+  ATM, with optional trimming and propensity score restriction
+  (`restrict = "crump"` or a range;
+  [`crump_alpha()`](https://dinesh-stat.github.io/miclin/reference/crump_alpha.md)).
+  [`mi_ess()`](https://dinesh-stat.github.io/miclin/reference/mi_ess.md)
+  gives effective sample sizes.
+
+- Balance:
+  [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md),
+  [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
+  and
+  [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
+  wrap ‘cobalt’ across imputations.
+  [`tbl_summary_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_summary_mi.md)
+  accepts matched and weighted data (weighted statistics averaged over
+  imputations, with a before/after layout), and
+  [`add_smd_mi()`](https://dinesh-stat.github.io/miclin/reference/add_smd_mi.md)
+  adds pooled standardized mean differences.
+
+- Outcome models:
+  [`mi_model()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
+  fits Cox, Fine-Gray, logistic, linear and Poisson models in each
+  imputation with the matching or weighting weights and a robust (or
+  matched-set clustered) variance, and pools them by Rubin’s rules;
+  [`mi_cox()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
+  and
+  [`mi_finegray()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
+  are shortcuts. `tbl_regression()` methods and
+  [`tbl_cox_compare()`](https://dinesh-stat.github.io/miclin/reference/tbl_cox_compare.md)
+  report them.
+
+- Curves:
+  [`mi_km()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md)
+  and
+  [`mi_cif()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md)
+  estimate weighted Kaplan-Meier and cumulative incidence curves, pooled
+  on the complementary log-log scale;
+  [`tbl_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md),
+  [`tbl_cif()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
+  and
+  [`plot_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
+  report them.
+
+- [`ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md)
+  and
+  [`tbl_ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md)
+  compare weighting and matching methods by balance and effective sample
+  size and recommend one.
+
+- [`ipcw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md),
+  [`ipsw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md),
+  [`ipmw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md)
+  and
+  [`combine_weights()`](https://dinesh-stat.github.io/miclin/reference/combine_weights.md)
+  build censoring, selection and missingness weights.
+
+- [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
+  drafts a methods paragraph.
+
+- Every verb also works on a complete data frame.
+
+- Phase 2:
+  [`tbl_summary_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_summary_mi.md)
+  makes a baseline table from imputed data that is a real gtsummary
+  `tbl_summary`, with statistics pooled over imputations, original
+  missing counts and an optional observed-vs-imputed layout.
+  [`add_p_mi()`](https://dinesh-stat.github.io/miclin/reference/add_p_mi.md)
+  adds p-values pooled with Rubin’s rules (D1 or D2), and
+  `add_overall()` and `add_n()` work on these tables.
+
+- Phase 1:
+  [`mi_diagnose()`](https://dinesh-stat.github.io/miclin/reference/mi_diagnose.md),
+  [`mi_recommend()`](https://dinesh-stat.github.io/miclin/reference/mi_recommend.md)
+  (White and von Hippel rules for `m`, a method and reason per variable,
+  survival-aware predictor matrix),
+  [`mi_impute()`](https://dinesh-stat.github.io/miclin/reference/mi_impute.md),
+  [`mi_check()`](https://dinesh-stat.github.io/miclin/reference/mi_check.md),
+  [`mi_complete()`](https://dinesh-stat.github.io/miclin/reference/mi_complete.md)
+  and the `miclin_cohort` dataset.

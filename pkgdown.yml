@@ -1,0 +1,11 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  causal-survival: causal-survival.html
+  complete-data: complete-data.html
+  get-started: get-started.html
+last_built: 2026-12-07T04:40Z
+urls:
+  reference: https://dinesh-stat.github.io/miclin/reference
+  article: https://dinesh-stat.github.io/miclin/articles

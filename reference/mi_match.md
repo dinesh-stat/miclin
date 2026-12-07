@@ -1,0 +1,217 @@
+# Match or weight, with or without multiple imputation
+
+`mi_match()` and `mi_weight()` estimate a propensity score and match or
+weight patients, checking first that the treatment is binary and fully
+observed.
+
+## Usage
+
+``` r
+mi_match(data, formula, ...)
+
+# S3 method for class 'mids'
+mi_match(
+  data,
+  formula,
+  approach = c("within", "across"),
+  method = "nearest",
+  distance = "glm",
+  estimand = "ATT",
+  ratio = 1,
+  caliper = 0.2,
+  std.caliper = TRUE,
+  replace = FALSE,
+  ...
+)
+
+# S3 method for class 'data.frame'
+mi_match(
+  data,
+  formula,
+  method = "nearest",
+  distance = "glm",
+  estimand = "ATT",
+  ratio = 1,
+  caliper = 0.2,
+  std.caliper = TRUE,
+  replace = FALSE,
+  ...
+)
+
+mi_weight(data, formula, ...)
+
+# S3 method for class 'mids'
+mi_weight(
+  data,
+  formula,
+  approach = c("within", "across"),
+  method = "glm",
+  estimand = "ATE",
+  stabilize = NULL,
+  trim = NULL,
+  restrict = NULL,
+  ...
+)
+
+# S3 method for class 'data.frame'
+mi_weight(
+  data,
+  formula,
+  method = "glm",
+  estimand = "ATE",
+  stabilize = NULL,
+  trim = NULL,
+  restrict = NULL,
+  ...
+)
+```
+
+## Arguments
+
+- data:
+
+  A data frame, or a `mids` or `mi_mids` object.
+
+- formula:
+
+  A formula `treatment ~ covariates` for the propensity score.
+
+- ...:
+
+  Passed to the underlying matching or weighting function.
+
+- approach:
+
+  For imputed data: `"within"` or `"across"`.
+
+- method:
+
+  Matching method (see
+  [`MatchIt::matchit()`](https://kosukeimai.github.io/MatchIt/reference/matchit.html))
+  or weighting method (see
+  [`WeightIt::weightit()`](https://ngreifer.github.io/WeightIt/reference/weightit.html)).
+
+- distance:
+
+  Distance measure for matching, see
+  [`MatchIt::matchit()`](https://kosukeimai.github.io/MatchIt/reference/matchit.html).
+
+- estimand:
+
+  Target estimand: `"ATT"` by default for matching, `"ATE"` for
+  weighting; see the section on estimands.
+
+- ratio:
+
+  Number of controls matched to each treated patient.
+
+- caliper, std.caliper:
+
+  Caliper width, by default in standard deviations of the distance
+  measure. Use `caliper = NULL` for no caliper.
+
+- replace:
+
+  Match with replacement?
+
+- stabilize:
+
+  Stabilize the weights? Defaults to `TRUE` for the ATE, the only
+  estimand for which it is available.
+
+- trim:
+
+  Optional quantile, such as `0.99`, at which to trim the weights with
+  [`WeightIt::trim()`](https://ngreifer.github.io/WeightIt/reference/trim.html).
+
+- restrict:
+
+  Optional propensity score range: `"crump"` or a numeric vector
+  `c(lo, hi)`. See the section on estimands.
+
+## Value
+
+A `matchit`, `weightit`, `mimids` or `wimids` object with the extra
+class `"mi_causal"`.
+
+## Details
+
+- On a **data frame** they call
+  [`MatchIt::matchit()`](https://kosukeimai.github.io/MatchIt/reference/matchit.html)
+  or
+  [`WeightIt::weightit()`](https://ngreifer.github.io/WeightIt/reference/weightit.html)
+  directly.
+
+- On imputed data (a **`mids`** or `mi_mids`) they call
+  [`MatchThem::matchthem()`](https://rdrr.io/pkg/MatchThem/man/matchthem.html)
+  or
+  [`MatchThem::weightthem()`](https://rdrr.io/pkg/MatchThem/man/weightthem.html).
+  With `approach = "within"` (the default, recommended by Leyrat et
+  al. 2019) the propensity score is estimated and the matching or
+  weighting done in each imputed dataset; with `"across"` the propensity
+  scores are averaged over imputations first.
+
+The result is the usual `matchit`, `weightit`, `mimids` or `wimids`
+object, so MatchIt, WeightIt, MatchThem and cobalt functions still work
+on it, with the extra class `"mi_causal"` and an attribute
+`"mi_causal_info"` recording the design.
+[`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md),
+[`mi_ess()`](https://dinesh-stat.github.io/miclin/reference/mi_ess.md),
+[`tbl_summary_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_summary_mi.md)
+and
+[`mi_model()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
+read that attribute.
+
+## Estimands and restriction
+
+`mi_weight()` supports the average treatment effect (`"ATE"`), on the
+treated (`"ATT"`), on the controls (`"ATC"`), in the overlap population
+(`"ATO"`, overlap weights) and the matching-weights estimand (`"ATM"`).
+With `restrict`, patients whose propensity score lies outside a range
+get weight zero, which targets the effect in the population with
+adequate overlap (a "partial" ATE). `restrict = "crump"` uses the
+optimal range \\\[\alpha, 1 - \alpha\]\\ of Crump et al. (2009);
+`c(lo, hi)` sets the bounds directly, for example `c(0.1, 0.9)`. The
+propensity scores are those of the weighting model (or a logistic model
+when the method has none), estimated in the full sample; the weights of
+the patients kept are not re-estimated.
+
+## References
+
+Crump RK, Hotz VJ, Imbens GW, Mitnik OA (2009). Dealing with limited
+overlap in estimation of average treatment effects. *Biometrika* 96,
+187-199.
+
+Leyrat C, Seaman SR, White IR, et al. (2019). Propensity score analysis
+with partially observed covariates: how should multiple imputation be
+used? *Statistical Methods in Medical Research* 28, 3-19.
+
+## Examples
+
+``` r
+ps <- treated ~ age + sex + diabetes + stage
+cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
+w <- mi_weight(cc, ps, estimand = "ATO")
+mi_ess(w)
+#>   imputation arm   n      ess
+#> 1          1   0 285 267.3992
+#> 2          1   1 228 217.6611
+# \donttest{
+imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
+                 event = "event", id = "id", m_rule = "fixed", m = 3,
+                 seed = 1, check = FALSE)
+ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
+matched <- mi_match(imp, ps)
+weighted <- mi_weight(imp, ps, restrict = "crump")
+mi_ess(weighted)
+#>   imputation arm   n      ess
+#> 1          1   0 544 505.7081
+#> 2          1   1 456 412.2006
+#> 3          2   0 544 509.0973
+#> 4          2   1 456 413.4510
+#> 5          3   0 544 506.1380
+#> 6          3   1 456 411.7021
+#> 7       mean   0 544 506.9811
+#> 8       mean   1 456 412.4512
+# }
+```
