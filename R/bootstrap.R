@@ -10,11 +10,12 @@
 #'   [WeightIt::coxph_weightit()]. Fast and exact in large samples; available
 #'   for weighting with methods that store their estimating equations (such
 #'   as `"glm"`, `"cbps"`, `"ebal"`), and only when the weights were not
-#'   truncated or restricted afterwards. Cox models need 'WeightIt' 2.2.0 or
-#'   later: earlier versions either treat the weights as fixed or (before
-#'   the fix in 2.2.0) compute the Cox M-estimation variance incorrectly.
-#'   Each fit is checked to have used the M-estimation variance
-#'   (`vcov_type = "asympt"`); otherwise `mi_bootstrap()` stops.
+#'   truncated or restricted afterwards. It needs 'WeightIt' 2.2.0 or later:
+#'   earlier versions treat the weights of Cox models as fixed or compute
+#'   their M-estimation variance incorrectly, and have known errors in the
+#'   M-estimation variance of some weighting methods. Each fit is checked to
+#'   have used the M-estimation variance (`vcov_type = "asympt"`); otherwise
+#'   `mi_bootstrap()` stops.
 #' * `"bootstrap"`: a nonparametric bootstrap of the whole propensity score
 #'   and outcome pipeline. In each imputed dataset, patients are resampled
 #'   `R` times; in every resample the matching or weighting is redone with
@@ -144,10 +145,11 @@ mi_bootstrap <- function(x, formula, family = c("cox", "logistic", "linear", "po
 # Why M-estimation cannot be used, or NULL.
 mestimation_blocker <- function(info, models, family = "cox") {
   if (info$type != "weighting") return("it needs weighting, not matching")
-  if (family == "cox" && weightit_version() < "2.2.0") {
-    return(paste0("Cox models need 'WeightIt' 2.2.0 or later (installed: ",
+  if (weightit_version() < "2.2.0") {
+    return(paste0("it needs 'WeightIt' 2.2.0 or later (installed: ",
                   weightit_version(), "); earlier versions treat the weights ",
-                  "as fixed or compute the variance incorrectly"))
+                  "of Cox models as fixed or compute some M-estimation ",
+                  "variances incorrectly"))
   }
   if (!all(vapply(models, function(w) !is.null(attr(w, "Mparts")), logical(1)))) {
     return(paste0("the weighting method \"", info$method, "\" does not support it"))
@@ -168,7 +170,8 @@ mest_one <- function(x, i, w, formula, family) {
     WeightIt::glm_weightit(formula, data = d, weightit = w, family = fam)
   }
   if (!identical(fit$vcov_type, "asympt")) {
-    cli::cli_abort(c("'WeightIt' used a {.val {fit$vcov_type}} variance, which treats the weights as fixed.",
+    used <- if (is.null(fit$vcov_type)) "an unrecorded" else paste0("a \"", fit$vcov_type, "\"")
+    cli::cli_abort(c("'WeightIt' used {used} variance, not the M-estimation variance that accounts for estimating the propensity score.",
                      "i" = "Use {.code method = \"bootstrap\"}."))
   }
   b <- stats::coef(fit)

@@ -51,11 +51,12 @@ propensity score and outcome models) with \code{\link[WeightIt:glm_weightit]{Wei
 \code{\link[WeightIt:coxph_weightit]{WeightIt::coxph_weightit()}}. Fast and exact in large samples; available
 for weighting with methods that store their estimating equations (such
 as \code{"glm"}, \code{"cbps"}, \code{"ebal"}), and only when the weights were not
-truncated or restricted afterwards. Cox models need 'WeightIt' 2.2.0 or
-later: earlier versions either treat the weights as fixed or (before
-the fix in 2.2.0) compute the Cox M-estimation variance incorrectly.
-Each fit is checked to have used the M-estimation variance
-(\code{vcov_type = "asympt"}); otherwise \code{mi_bootstrap()} stops.
+truncated or restricted afterwards. It needs 'WeightIt' 2.2.0 or later:
+earlier versions treat the weights of Cox models as fixed or compute
+their M-estimation variance incorrectly, and have known errors in the
+M-estimation variance of some weighting methods. Each fit is checked to
+have used the M-estimation variance (\code{vcov_type = "asympt"}); otherwise
+\code{mi_bootstrap()} stops.
 \item \code{"bootstrap"}: a nonparametric bootstrap of the whole propensity score
 and outcome pipeline. In each imputed dataset, patients are resampled
 \code{R} times; in every resample the matching or weighting is redone with

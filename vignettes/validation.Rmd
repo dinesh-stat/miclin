@@ -69,7 +69,7 @@ which check moved.
   `mi_km()`, `mi_rmst()` and `mi_surv_contrast()` treat the weights as
   fixed and ignore the estimation of the propensity score. Tables and
   `mi_report()` say so. `mi_bootstrap()` gives a variance that accounts
-  for it. Cox models need 'WeightIt' 2.2.0 or later for M-estimation;
+  for it. M-estimation needs 'WeightIt' 2.2.0 or later;
   with an older version `mi_bootstrap()` uses the bootstrap instead.
 * RMST and survival differences treat the groups as independent.
 * The `maxit` rule of `mi_recommend()` (20 iterations when a variable is

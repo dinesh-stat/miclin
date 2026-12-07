@@ -51,9 +51,9 @@ test_that("the bootstrap redoes matching in each resample and is reproducible", 
   set.seed(99)
   a0 <- stats::runif(1)
   set.seed(99)
-  b1 <- mi_bootstrap(mm, surv_f(), R = 20, seed = 11)
+  expect_message(b1 <- mi_bootstrap(mm, surv_f(), R = 20, seed = 11), "matching")
   expect_identical(stats::runif(1), a0)
-  b2 <- mi_bootstrap(mm, surv_f(), R = 20, seed = 11)
+  b2 <- suppressMessages(mi_bootstrap(mm, surv_f(), R = 20, seed = 11))
   expect_identical(tidy(b1), tidy(b2))
   expect_identical(b1$variance_method, "bootstrap")
   expect_equal(b1$R, 20)
@@ -81,11 +81,11 @@ test_that("truncated weights fall back to the bootstrap and parallel gives the s
   cc <- cohort_cc()
   w <- mi_weight(cc, treated ~ age + sex + diabetes + stage, trim = 0.95)
   expect_error(mi_bootstrap(w, surv_f(), method = "mestimation"), "truncated")
-  b <- mi_bootstrap(w, surv_f(), R = 10, seed = 3)
+  expect_message(b <- mi_bootstrap(w, surv_f(), R = 10, seed = 3), "truncated")
   expect_identical(b$variance_method, "bootstrap")
   skip_if_not_installed("future.apply")
   skip_on_cran()
-  bp <- mi_bootstrap(w, surv_f(), R = 10, seed = 3, parallel = TRUE)
+  bp <- suppressMessages(mi_bootstrap(w, surv_f(), R = 10, seed = 3, parallel = TRUE))
   expect_equal(tidy(bp), tidy(b))
 })
 
@@ -129,11 +129,11 @@ test_that("M-estimation standard errors are not the fixed-weight ones and match 
       lg = unname(stats::coef(suppressWarnings(
         stats::glm(event ~ treated, data = db, weights = wt, family = stats::binomial())))[2]))
   }))
-  expect_equal(cox, stats::sd(boot["cox", ]), tolerance = 0.15)
-  expect_equal(lg, stats::sd(boot["lg", ]), tolerance = 0.15)
+  expect_equal(cox, stats::sd(boot["cox", ]), tolerance = 0.10)
+  expect_equal(lg, stats::sd(boot["lg", ]), tolerance = 0.10)
 })
 
-test_that("Cox M-estimation needs WeightIt 2.2.0; auto falls back to the bootstrap", {
+test_that("M-estimation needs WeightIt 2.2.0; auto falls back to the bootstrap", {
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   local_mocked_bindings(weightit_version = function() package_version("2.1.0"))
@@ -142,7 +142,25 @@ test_that("Cox M-estimation needs WeightIt 2.2.0; auto falls back to the bootstr
   expect_identical(b$variance_method, "bootstrap")
   expect_match(b$variance, "bootstrap standard errors")
   expect_no_match(mi_report(b), "M-estimation")
-  # Logistic models are unaffected.
-  lg <- mi_bootstrap(w, event ~ treated, family = "logistic")
-  expect_identical(lg$variance_method, "mestimation")
+  expect_error(mi_bootstrap(w, event ~ treated, family = "logistic",
+                            method = "mestimation"), "2.2.0")
+})
+
+test_that("a WeightIt fit without the M-estimation variance is refused", {
+  cc <- cohort_cc()
+  w <- mi_weight(cc, ps_formula())
+  real <- WeightIt::coxph_weightit
+  local_mocked_bindings(coxph_weightit = function(...) {
+    f <- real(...)
+    f$vcov_type <- "HC0"
+    f
+  }, .package = "WeightIt")
+  expect_error(mi_bootstrap(w, surv_f()), "not the M-estimation variance")
+  real_glm <- WeightIt::glm_weightit
+  local_mocked_bindings(glm_weightit = function(...) {
+    f <- real_glm(...)
+    f$vcov_type <- NULL
+    f
+  }, .package = "WeightIt")
+  expect_error(mi_bootstrap(w, event ~ treated, family = "logistic"), "unrecorded")
 })

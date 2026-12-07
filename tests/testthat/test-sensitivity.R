@@ -27,6 +27,7 @@ test_that("shifted imputations reuse the seed and settings of x", {
   # (which has no `post.globals`) can run it.
   expect_match(up$post[["bmi"]], "imp[[j]][, i] + 3", fixed = TRUE)
   expect_false("post.globals" %in% names(as.list(up$call)))
+  expect_null(up$future)
   frac <- shifted_imputation(imp, "bmi", "continuous", 1 / 3, attr(imp, "mi_seed"))
   expect_match(frac$post[["bmi"]], "0.33333333333333331", fixed = TRUE)
 })
@@ -120,4 +121,16 @@ test_that("mi_sensitivity prints, tidies, plots and checks input", {
   skip_if_not_installed("ggplot2")
   expect_s3_class(plot(s), "ggplot")
   expect_s3_class(ggplot2::autoplot(s), "ggplot")
+})
+
+test_that("shifted imputations keep mice's future setting", {
+  skip_on_cran()
+  skip_if_not("future" %in% names(formals(mice::mice)))
+  skip_if_not_installed("future")
+  d <- miclin_cohort[1:200, c("bmi", "age", "sex")]
+  fx <- suppressWarnings(mice::mice(d, m = 2, maxit = 2, printFlag = FALSE, seed = 4,
+                                    future = TRUE))
+  same <- shifted_imputation(fx, "bmi", "continuous", 0, 4)
+  expect_false(is.null(same$future))
+  expect_identical(same$imp$bmi, fx$imp$bmi)
 })

@@ -4,7 +4,9 @@
 
 ## Breaking changes
 
-These change the behaviour of the 0.1.0 development version.
+These change the behaviour of the development versions on GitHub, which
+were all numbered 0.1.0; some of the affected functions were added during
+that development.
 
 * `mi_match()`, `mi_weight()` and `ps_recommend()` need `treated_level =`
   for a factor or character treatment and stop without it; previously the
@@ -18,8 +20,9 @@ These change the behaviour of the 0.1.0 development version.
   patients), and `mi_weight(trim =)` uses the same rule.
 
 * `mi_recommend()` now uses every non-excluded variable as a predictor of
-  every other (previously `mice::quickpred()`), so imputations and results
-  can change; `predictors = "quickpred"` restores the old behaviour.
+  every other when there are at most 25 candidate predictors (previously
+  always `mice::quickpred()`), so imputations and results can change;
+  `predictors = "quickpred"` restores the old behaviour.
 
 * `mi_rmst()` stops when `tau` exceeds the follow-up of any arm, and
   `mi_evalue()` stops when the requested term is not in the model, instead
@@ -88,7 +91,8 @@ These change the behaviour of the 0.1.0 development version.
   `analysis` function can repeat a whole matching or weighting pipeline.
   The session's random number stream is left unchanged. The shift is
   written into the `post` command, so it works with every supported
-  version of 'mice'. `print()`,
+  version of 'mice', and imputations made with `mice(future = TRUE)` are
+  redone the same way. `print()`,
   `tidy()` and `plot()` methods.
 
 * `mi_evalue()` computes E-values (VanderWeele and Ding) for hazard, odds
@@ -116,9 +120,9 @@ These change the behaviour of the 0.1.0 development version.
   M-estimation through 'WeightIt' when available, otherwise a bootstrap of
   the propensity score and outcome steps within each imputation, pooled by
   Rubin's rules. Tables and `mi_report()` state the variance method.
-  Cox models use M-estimation only with 'WeightIt' 2.2.0 or later (older
-  versions treat the weights as fixed or get the Cox variance wrong) and
-  otherwise fall back to the bootstrap with a message; every M-estimation
+  M-estimation is used only with 'WeightIt' 2.2.0 or later (older
+  versions treat Cox weights as fixed or get some variances wrong);
+  otherwise `"auto"` falls back to the bootstrap with a message; every M-estimation
   fit is checked to have used the M-estimation variance.
 
 * `mi_overlap()` reports the propensity score c-statistic pooled over

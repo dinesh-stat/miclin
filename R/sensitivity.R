@@ -155,6 +155,13 @@ shifted_imputation <- function(x, variable, kind, delta, seed) {
                blots = x$blots, post = post, maxit = x$iteration,
                printFlag = FALSE, ignore = x$ignore)
   if (!is.na(seed)) args$seed <- seed
+  # Keep the same random number streams as x when it was made with
+  # mice(future = TRUE)
+  # (mice 3.20.0 and later; the mids then stores the plan in `future`).
+  if (!is.null(x$future) && !isFALSE(x$future) &&
+      "future" %in% names(formals(mice::mice))) {
+    args$future <- TRUE
+  }
   imp <- suppressWarnings(do.call(mice::mice, args))
   attrs <- attributes(x)[setdiff(names(attributes(x)), names(attributes(imp)))]
   attributes(imp) <- c(attributes(imp), attrs)
