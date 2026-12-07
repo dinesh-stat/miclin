@@ -53,11 +53,11 @@ Use \code{citation("mice")} and so on for the references.
 \code{\link[gtsummary:tbl_summary]{gtsummary::tbl_summary()}}.
 }
 \author{
-\strong{Maintainer}: Jagadeesh M \email{dineshkumarm740@gmail.com}
+\strong{Maintainer}: Dineshkumar M \email{dineshkumarm740@gmail.com}
 
 Authors:
 \itemize{
-  \item Jagadeesh M \email{dineshkumarm740@gmail.com}
+  \item Dineshkumar M \email{dineshkumarm740@gmail.com}
 }
 
 }

@@ -2,7 +2,7 @@ Package: miclin
 Title: Multiple Imputation for Causal Inference and Clinical Reporting
 Version: 0.1.0
 Authors@R:
-    person("Jagadeesh", "M", role = c("aut", "cre"),
+    person("Dineshkumar", "M", role = c("aut", "cre"),
            email = "dineshkumarm740@gmail.com")
 Description: A wrapper around 'mice', 'MatchIt', 'WeightIt', 'MatchThem',
     'cobalt', 'survival' and 'gtsummary' for clinical studies with missing
