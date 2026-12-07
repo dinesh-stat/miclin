@@ -11,7 +11,7 @@ reference:
   - title: Matching and weighting
     contents: [ps_recommend, mi_match, mi_weight, mi_ess, crump_alpha]
   - title: Balance
-    contents: [mi_balance]
+    contents: [mi_balance, mi_ps_plot]
   - title: Outcome models
     contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare]
   - title: Survival and incidence curves

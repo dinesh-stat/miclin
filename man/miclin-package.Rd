@@ -19,7 +19,8 @@ The main verbs are:
 \item \code{\link[=tbl_summary_mi]{tbl_summary_mi()}}, \code{\link[=add_p_mi]{add_p_mi()}} and \code{\link[=add_smd_mi]{add_smd_mi()}} make baseline
 tables pooled over imputations, before or after matching or weighting.
 \item \code{\link[=ps_recommend]{ps_recommend()}}, \code{\link[=mi_match]{mi_match()}}, \code{\link[=mi_weight]{mi_weight()}}, \code{\link[=mi_balance]{mi_balance()}} and
-\code{\link[=tbl_balance]{tbl_balance()}} match or weight patients and check balance.
+\code{\link[=tbl_balance]{tbl_balance()}} match or weight patients and check balance;
+\code{\link[=mi_love_plot]{mi_love_plot()}} and \code{\link[=mi_ps_plot]{mi_ps_plot()}} plot balance and overlap.
 \item \code{\link[=mi_model]{mi_model()}}, \code{\link[=mi_cox]{mi_cox()}}, \code{\link[=mi_finegray]{mi_finegray()}}, \code{\link[=tbl_cox_compare]{tbl_cox_compare()}},
 \code{\link[=mi_km]{mi_km()}}, \code{\link[=mi_cif]{mi_cif()}}, \code{\link[=tbl_km]{tbl_km()}} and \code{\link[=tbl_cif]{tbl_cif()}} fit and report
 outcome models and curves.

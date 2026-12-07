@@ -9,7 +9,9 @@
   or a range; `crump_alpha()`). `mi_ess()` gives effective sample sizes.
 
 * Balance: `mi_balance()`, `tbl_balance()` and `mi_love_plot()` wrap
-  'cobalt' across imputations. `tbl_summary_mi()` accepts matched and
+  'cobalt' across imputations. `mi_ps_plot()` plots propensity score
+  overlap before and after matching or weighting (density, mirror or
+  histogram; pooled or per imputation; restriction bounds shaded). `tbl_summary_mi()` accepts matched and
   weighted data (weighted statistics averaged over imputations, with a
   before/after layout), and `add_smd_mi()` adds pooled standardized mean
   differences.

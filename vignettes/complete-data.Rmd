@@ -53,6 +53,11 @@ mi_ess(w)
 tbl_balance(mi_balance(w)) |> gtsummary::as_kable()
 ```
 
+```{r, fig.width = 7, fig.height = 3.5, eval = has_ggplot}
+mi_ps_plot(w)
+mi_love_plot(w)
+```
+
 ```{r, eval = has_survey}
 tbl_summary_mi(w, by = "treated", include = c("age", "stage", "diabetes", "crp"),
                show = "both") |>

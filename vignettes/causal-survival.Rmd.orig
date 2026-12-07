@@ -91,6 +91,14 @@ tbl_balance(bal) |> gtsummary::as_kable()
 mi_love_plot(w)
 ```
 
+Propensity score overlap before and after weighting, stacking the
+imputations (`imputations = "facet"` shows each one):
+
+```{r, fig.width = 7, fig.height = 3.5, eval = has_ggplot}
+mi_ps_plot(w)
+mi_ps_plot(mm, type = "mirror")
+```
+
 The baseline table before and after weighting, with SMDs pooled over the
 imputations:
 
