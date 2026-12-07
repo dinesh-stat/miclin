@@ -138,20 +138,22 @@ mi_sensitivity <- function(x, variable, delta, formula = NULL, family = "cox",
 # each of its imputation steps.
 shifted_imputation <- function(x, variable, kind, delta, seed) {
   post <- x$post
+  pred <- names(which(x$predictorMatrix[variable, ] != 0))
+  # The values are written into the post command as literals, so no
+  # `post.globals` (mice 3.20.0 and later) is needed.
+  dl <- sprintf("%.17g", delta)
   shift <- if (kind == "continuous") {
-    "imp[[j]][, i] <- imp[[j]][, i] + .mi_delta"
+    paste0("imp[[j]][, i] <- imp[[j]][, i] + ", dl)
   } else {
-    "imp[[j]][, i] <- .mi_shift(data, j, r, where, .mi_pred, .mi_delta)"
+    paste0("imp[[j]][, i] <- miclin:::shift_binary(data, j, r, where, ",
+           paste(deparse(pred, width.cutoff = 500L), collapse = ""), ", ", dl, ")")
   }
   post[variable] <- if (nzchar(post[variable])) paste(post[variable], shift, sep = "; ") else shift
-  pred <- names(which(x$predictorMatrix[variable, ] != 0))
   args <- list(data = x$data, m = x$m, method = x$method,
                predictorMatrix = x$predictorMatrix, where = x$where,
                visitSequence = x$visitSequence,
                blots = x$blots, post = post, maxit = x$iteration,
-               printFlag = FALSE, ignore = x$ignore,
-               post.globals = list(.mi_delta = delta, .mi_shift = shift_binary,
-                                   .mi_pred = pred))
+               printFlag = FALSE, ignore = x$ignore)
   if (!is.na(seed)) args$seed <- seed
   imp <- suppressWarnings(do.call(mice::mice, args))
   attrs <- attributes(x)[setdiff(names(attributes(x)), names(attributes(imp)))]

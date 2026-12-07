@@ -23,7 +23,12 @@ test_that("shifted imputations reuse the seed and settings of x", {
   # Observed values are untouched and the shift is passed through post.
   expect_equal(mice::complete(up, 1)$bmi[!is.na(imp$data$bmi)],
                imp$data$bmi[!is.na(imp$data$bmi)])
-  expect_match(up$post[["bmi"]], ".mi_delta", fixed = TRUE)
+  # The shift is a literal in the post command, so mice before 3.20.0
+  # (which has no `post.globals`) can run it.
+  expect_match(up$post[["bmi"]], "imp[[j]][, i] + 3", fixed = TRUE)
+  expect_false("post.globals" %in% names(as.list(up$call)))
+  frac <- shifted_imputation(imp, "bmi", "continuous", 1 / 3, attr(imp, "mi_seed"))
+  expect_match(frac$post[["bmi"]], "0.33333333333333331", fixed = TRUE)
 })
 
 test_that("a continuous shift moves the imputed mean by about delta", {
@@ -74,6 +79,8 @@ test_that("a binary shift moves the imputed proportion on the log-odds scale", {
   expect_identical(attr(s2, "kind"), "binary")
   hi <- shifted_imputation(imp2, "x_binf", "binary", 3, 3)
   lo <- shifted_imputation(imp2, "x_binf", "binary", -3, 3)
+  expect_match(hi$post[["x_binf"]], "miclin:::shift_binary(data, j, r, where, c(", fixed = TRUE)
+  expect_match(lo$post[["x_binf"]], ", -3)", fixed = TRUE)
   expect_true(all(unlist(hi$imp$x_binf) %in% c(0, 1)))
   expect_gt(mean(unlist(hi$imp$x_binf)), mean(unlist(lo$imp$x_binf)))
 })
