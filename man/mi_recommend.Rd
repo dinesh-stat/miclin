@@ -11,6 +11,7 @@ mi_recommend(
   event = NULL,
   outcome = NULL,
   auxiliary = NULL,
+  covariates = NULL,
   exclude = NULL,
   id = NULL,
   m_rule = c("von_hippel", "white", "fixed"),
@@ -19,6 +20,7 @@ mi_recommend(
   m_min = 5L,
   m_max = 100L,
   method_overrides = NULL,
+  predictors = c("auto", "all", "quickpred"),
   mincor = 0.1,
   minpuc = 0.25,
   pilot_m = 20L,
@@ -37,6 +39,11 @@ for a survival outcome. Must be complete.}
 
 \item{auxiliary}{Names of extra columns used only as predictors.}
 
+\item{covariates}{Names of the covariates of the analysis (outcome or
+propensity score) model. They are always used as predictors of every
+imputed variable, so the imputation model stays congenial with the
+analysis.}
+
 \item{exclude}{Names of columns that are neither imputed nor used as
 predictors (for example dates or free text). They stay in the data.}
 
@@ -54,7 +61,12 @@ neither imputed nor used as a predictor.}
 \item{method_overrides}{Named character vector of mice methods, for
 example \code{c(bmi = "norm", egfr = "~ I(...)")}.}
 
-\item{mincor, minpuc}{Passed to \code{\link[mice:quickpred]{mice::quickpred()}}.}
+\item{predictors}{How to build the predictor matrix: \code{"auto"} (the
+default; all variables when there are at most 25 candidate predictors,
+otherwise \code{\link[mice:quickpred]{mice::quickpred()}}), \code{"all"} or \code{"quickpred"}. See the
+section \emph{Predictor matrix}.}
+
+\item{mincor, minpuc}{Passed to \code{\link[mice:quickpred]{mice::quickpred()}} when it is used.}
 
 \item{pilot_m}{Number of imputations in the von Hippel pilot run.}
 
@@ -97,12 +109,26 @@ imputed. \code{method_overrides} wins over every rule.
 
 \section{Predictor matrix}{
 
-Starts from \code{\link[mice:quickpred]{mice::quickpred()}} and then always includes \code{treatment},
-\code{event}, \code{outcome}, \code{auxiliary} variables and the Nelson-Aalen cumulative
-hazard (stored in the helper column \code{.nelson_aalen}) as predictors, as
-White and Royston (2009) recommend for survival analyses. \code{time} itself,
-\code{id}, \code{exclude} and date columns are never used as predictors, but stay
-in the imputed data.
+The imputation model should contain every variable of the analysis model
+(it should be \emph{congenial} with it), or the imputations can bias the
+analysis towards the null. By default (\code{predictors = "auto"}) every
+variable that is not excluded therefore predicts every other, as long as
+there are at most 25 candidate predictors (factors counted by their
+dummy columns). With more, or with \code{predictors = "quickpred"}, the matrix
+starts from \code{\link[mice:quickpred]{mice::quickpred()}} instead, which keeps only predictors
+correlated with the variable or with its missingness. \code{predictors = "all"} forces the full matrix.
+
+Whatever the choice, \code{treatment}, \code{event}, \code{outcome}, \code{covariates},
+\code{auxiliary} and the Nelson-Aalen cumulative hazard (the helper column
+\code{.nelson_aalen}) always predict every imputed variable, as White and
+Royston (2009) recommend for survival analyses. Name the covariates of
+the analysis or propensity score model in \code{covariates} so they are never
+dropped. \code{time} itself, \code{id}, \code{exclude} and date columns are never used
+as predictors, but stay in the imputed data.
+
+With more than two event levels (competing risks; see \code{competing}), a
+cause-specific Nelson-Aalen cumulative hazard and an indicator are added
+for each cause, following Bartlett and Taylor (2016).
 }
 
 \examples{

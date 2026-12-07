@@ -3,35 +3,51 @@
 #' `mi_sensitivity()` asks how the result would change if the patients with
 #' a missing value of `variable` differed systematically from what the
 #' imputation model (which assumes missing at random) predicts. For each
-#' `delta` it shifts the imputed values of `variable`, refits the outcome
-#' model in every imputed dataset and pools the estimates with Rubin's
-#' rules (a pattern-mixture "delta adjustment").
+#' `delta` the data are imputed again with the same settings as `x`
+#' (methods, predictor matrix, iterations, `m` and seed), with the imputed
+#' values of `variable` shifted by `delta` inside the chained equations
+#' (through the `post` argument of [mice::mice()]), so the other imputed
+#' variables are imputed given the shifted values. The analysis is then run
+#' on each set of imputations and pooled with Rubin's rules (a
+#' pattern-mixture "delta adjustment"; van Buuren 2018, section 9.2).
 #'
 #' * Continuous variables: `delta` is added to every imputed value.
 #' * Binary variables (a two-level factor or a 0/1 number): `delta` is a
-#'   shift on the log-odds scale. In each imputed dataset a logistic model
-#'   for `variable` is fitted to the observed values with the predictors of
-#'   the imputation model (`predictorMatrix`), coefficients are drawn from
-#'   their approximate posterior as in `mice`'s `logreg` method, and the
-#'   missing values are drawn again with probability
+#'   shift on the log-odds scale. After `variable` is imputed in each
+#'   iteration, a logistic model for it is fitted to the observed values
+#'   with the predictors of the imputation model, coefficients are drawn
+#'   from their approximate posterior as in `mice`'s `logreg` method, and
+#'   the missing values are drawn again with probability
 #'   \eqn{\mathrm{logit}^{-1}(x\beta + \delta)}.
 #'
-#' `delta = 0` reproduces the original imputations. Only `variable` is
-#' shifted: the other imputed variables are not imputed again given the
-#' shifted values, so the analysis is a single-variable sensitivity
-#' analysis. A `delta` at which the confidence interval starts to include
-#' the null is a "tipping point".
+#' `delta = 0` is exactly the standard analysis of `x`: its imputations are
+#' used as they are. The other deltas reuse the seed of `x` (or `seed`), so
+#' they share its random numbers and differ from it only by the shift when
+#' `x` was made by [mi_impute()] or [mice::mice()] with a seed. A `delta`
+#' at which the confidence interval starts to include the null is a
+#' "tipping point".
+#'
+#' The random number stream of the session is saved and restored, so
+#' calling `mi_sensitivity()` does not change later random numbers.
 #'
 #' @param x A `mids` or `mi_mids` object.
 #' @param variable Name of the imputed variable to shift.
 #' @param delta Numeric vector of shifts; include 0 for the reference.
-#' @param formula,family,cause Outcome model, as in [mi_model()] (complete
-#'   data within each imputation, model-based variance).
-#' @param term Coefficient to report. Defaults to the first term of the
-#'   model.
-#' @param seed Seed for drawing binary values; `NULL` leaves the random
-#'   number generator as it is.
-#' @param ... Passed to the model function.
+#' @param formula,family,cause Outcome model for the default analysis,
+#'   [mi_model()] on the imputed data (model-based variance).
+#' @param analysis Optional function that takes the imputed data (a `mids`
+#'   object with the class of `x`) and returns a pooled result that
+#'   [generics::tidy()] understands, such as
+#'   `function(imp) mi_cox(mi_weight(imp, ps), f)` to repeat the whole
+#'   matching or weighting pipeline for every delta. When given, `formula`
+#'   and `family` are not needed (give `family` to set the effect scale of
+#'   the plot).
+#' @param term Coefficient to report. Defaults to the first variable on the
+#'   right of `formula` (matched by name or, for a factor, by prefix), or the
+#'   treatment of the analysis result.
+#' @param seed Seed for the shifted imputations. Defaults to the seed of
+#'   `x`.
+#' @param ... Passed to [mi_model()] in the default analysis.
 #' @param object An `mi_sensitivity` object.
 #' @return An object of class `"mi_sensitivity"`: a data frame with one row
 #'   per `delta` and columns `delta`, `term`, `estimate`, `conf.low`,
@@ -50,8 +66,9 @@
 #' s
 #' if (requireNamespace("ggplot2", quietly = TRUE)) plot(s)
 #' }
-mi_sensitivity <- function(x, variable, delta, formula, family = "cox",
-                           term = NULL, cause = NULL, seed = NULL, ...) {
+mi_sensitivity <- function(x, variable, delta, formula = NULL, family = "cox",
+                           term = NULL, cause = NULL, seed = NULL,
+                           analysis = NULL, ...) {
   if (!mice::is.mids(x)) {
     cli::cli_abort(c(
       "{.arg x} must be imputed data ({.cls mids}).",
@@ -61,10 +78,10 @@ mi_sensitivity <- function(x, variable, delta, formula, family = "cox",
   if (!is.character(variable) || length(variable) != 1L || !variable %in% names(x$data)) {
     cli::cli_abort("{.arg variable} must be the name of one column of the imputed data.")
   }
-  if (!is.numeric(delta) || length(delta) == 0L || anyNA(delta)) {
+  if (!is.numeric(delta) || length(delta) == 0L || anyNA(delta) || any(!is.finite(delta))) {
     cli::cli_abort("{.arg delta} must be a numeric vector.")
   }
-  where <- x$where[, variable]
+  where <- x$where[, variable] & is.na(x$data[[variable]])
   if (!any(where)) cli::cli_abort("{.val {variable}} has no imputed values.")
   obs <- x$data[[variable]]
   kind <- if (is.factor(obs) && nlevels(obs) == 2L) {
@@ -76,24 +93,40 @@ mi_sensitivity <- function(x, variable, delta, formula, family = "cox",
   } else {
     cli::cli_abort("{.val {variable}} must be numeric or binary to be shifted.")
   }
-  if (!is.null(seed)) set.seed(seed)
   family <- rlang::arg_match(family, c("cox", "finegray", "logistic", "linear", "poisson"))
-  preds <- names(which(x$predictorMatrix[variable, ] == 1))
+  if (is.null(analysis)) {
+    if (is.null(formula)) cli::cli_abort("Give {.arg formula} or {.arg analysis}.")
+    dots <- list(...)
+    analysis <- function(imp) {
+      do.call(mi_model, c(list(imp, formula, family = family, cause = cause), dots))
+    }
+    term <- term %||% all.vars(formula[[3]])[1]
+  } else if (!is.function(analysis)) {
+    cli::cli_abort("{.arg analysis} must be a function of the imputed data.")
+  }
+  seed <- seed %||% attr(x, "mi_seed") %||% x$seed
+  if (is.null(seed) || is.na(seed)) {
+    cli::cli_inform(c("i" = "{.arg x} has no stored seed, so the shifted imputations \\
+                       do not share its random numbers; give {.arg seed} to make \\
+                       them reproducible."))
+    seed <- NA
+  }
+
+  # Keep the user's random number stream as it was.
+  genv <- globalenv()
+  old_seed <- if (exists(".Random.seed", genv, inherits = FALSE)) get(".Random.seed", genv) else NULL
+  on.exit({
+    if (is.null(old_seed)) {
+      if (exists(".Random.seed", genv, inherits = FALSE)) rm(".Random.seed", envir = genv)
+    } else {
+      assign(".Random.seed", old_seed, envir = genv)
+    }
+  }, add = TRUE)
+
   rows <- lapply(delta, function(dl) {
-    fits <- lapply(seq_len(x$m), function(i) {
-      d <- mice::complete(x, action = i)
-      if (dl != 0) d[[variable]] <- shift_variable(d, variable, where, kind, dl, preds)
-      d$.row <- seq_len(nrow(d))
-      fit_model(d, formula, family = family, weighted = FALSE, cluster = NULL,
-                robust = FALSE, ties = "efron", cause = cause, ...)
-    })
-    pooled <- mice::pool(mice::as.mira(fits))
-    s <- summary(pooled, conf.int = TRUE, exponentiate = family != "linear")
-    k <- if (is.null(term)) 1L else match(term, as.character(s$term))
-    if (is.na(k)) cli::cli_abort("{.arg term} {.val {term}} is not a model term.")
-    data.frame(delta = dl, term = as.character(s$term[k]), estimate = s$estimate[k],
-               conf.low = s[["conf.low"]][k], conf.high = s[["conf.high"]][k],
-               p.value = s$p.value[k], stringsAsFactors = FALSE)
+    imp <- if (dl == 0) x else shifted_imputation(x, variable, kind, dl, seed)
+    res <- analysis(imp)
+    pick_term(res, term, dl, family)
   })
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
@@ -101,30 +134,64 @@ mi_sensitivity <- function(x, variable, delta, formula, family = "cox",
             kind = kind, family = family, m = x$m)
 }
 
-shift_variable <- function(d, variable, where, kind, delta, preds) {
-  v <- d[[variable]]
-  if (kind == "continuous") {
-    v[where] <- v[where] + delta
-    return(v)
-  }
-  y <- if (is.factor(v)) as.integer(v == levels(v)[2]) else as.numeric(v)
-  X <- stats::model.matrix(~ ., data = d[, preds, drop = FALSE])
-  Xo <- X[!where, , drop = FALSE]
-  yo <- y[!where]
-  fit <- suppressWarnings(stats::glm(yo ~ 0 + Xo, family = stats::binomial()))
-  beta <- stats::coef(fit)
-  ok <- !is.na(beta)
-  draw <- rep(0, length(beta))
-  vc <- stats::vcov(fit)[ok, ok, drop = FALSE]
-  draw[ok] <- beta[ok] + drop(t(chol(vc + diag(1e-10, nrow(vc)))) %*% stats::rnorm(sum(ok)))
-  p <- stats::plogis(drop(X[where, , drop = FALSE] %*% draw) + delta)
-  new <- stats::rbinom(sum(where), 1, p)
-  if (is.factor(v)) {
-    v[where] <- levels(v)[new + 1L]
+# Impute again with the settings of x, shifting `variable` by delta after
+# each of its imputation steps.
+shifted_imputation <- function(x, variable, kind, delta, seed) {
+  post <- x$post
+  shift <- if (kind == "continuous") {
+    "imp[[j]][, i] <- imp[[j]][, i] + .mi_delta"
   } else {
-    v[where] <- new
+    "imp[[j]][, i] <- .mi_shift(data, j, r, where, .mi_pred, .mi_delta)"
   }
-  v
+  post[variable] <- if (nzchar(post[variable])) paste(post[variable], shift, sep = "; ") else shift
+  pred <- names(which(x$predictorMatrix[variable, ] != 0))
+  args <- list(data = x$data, m = x$m, method = x$method,
+               predictorMatrix = x$predictorMatrix, where = x$where,
+               visitSequence = x$visitSequence,
+               blots = x$blots, post = post, maxit = x$iteration,
+               printFlag = FALSE, ignore = x$ignore,
+               post.globals = list(.mi_delta = delta, .mi_shift = shift_binary,
+                                   .mi_pred = pred))
+  if (!is.na(seed)) args$seed <- seed
+  imp <- suppressWarnings(do.call(mice::mice, args))
+  attrs <- attributes(x)[setdiff(names(attributes(x)), names(attributes(imp)))]
+  attributes(imp) <- c(attributes(imp), attrs)
+  class(imp) <- class(x)
+  imp
+}
+
+# Redraw the missing values of a binary variable with the log-odds shifted
+# by delta. Used inside mice's sampler (post), where `data` holds the
+# current completed data and `r` the observed-value indicators.
+shift_binary <- function(data, j, r, where, pred, delta) {
+  v <- data[[j]]
+  miss <- where[, j]
+  obs <- r[, j]
+  y <- if (is.factor(v)) as.integer(v == levels(v)[2]) else as.numeric(v)
+  X <- stats::model.matrix(~ ., data = data[, pred, drop = FALSE])
+  fit <- suppressWarnings(stats::glm.fit(X[obs, , drop = FALSE], y[obs],
+                                         family = stats::binomial()))
+  beta <- fit$coefficients
+  ok <- !is.na(beta)
+  qr_ok <- fit$qr
+  vc <- chol2inv(qr_ok$qr[seq_len(qr_ok$rank), seq_len(qr_ok$rank), drop = FALSE])
+  draw <- rep(0, length(beta))
+  piv <- qr_ok$pivot[seq_len(qr_ok$rank)]
+  draw[piv] <- beta[piv] + drop(t(chol(vc + diag(1e-10, nrow(vc)))) %*%
+                                  stats::rnorm(length(piv)))
+  p <- stats::plogis(drop(X[miss, , drop = FALSE] %*% draw) + delta)
+  new <- stats::rbinom(sum(miss), 1, p)
+  if (is.factor(v)) factor(levels(v)[new + 1L], levels = levels(v)) else new
+}
+
+pick_term <- function(res, term, delta, family) {
+  ratio <- if (!is.null(res$family)) res$family != "linear" else family != "linear"
+  s <- generics::tidy(res, conf.int = TRUE, exponentiate = ratio)
+  k <- resolve_term(term %||% res$treatment, as.character(s$term),
+                    given = !is.null(term))
+  data.frame(delta = delta, term = as.character(s$term[k]), estimate = s$estimate[k],
+             conf.low = s$conf.low[k], conf.high = s$conf.high[k],
+             p.value = s$p.value[k], stringsAsFactors = FALSE)
 }
 
 #' @export

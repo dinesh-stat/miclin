@@ -46,9 +46,8 @@ mi_evalue <- function(x, conf.low = NULL, conf.high = NULL, type = NULL,
                              logistic = "OR", poisson = "RR",
                              cli::cli_abort("E-values need a ratio; linear models are not supported."))
     s <- summary(x)
-    term <- term %||% x$treatment
-    k <- match(term, s$term)
-    if (is.na(k)) k <- 1L
+    k <- resolve_term(term %||% x$treatment, s$term,
+                      given = !is.null(term))
     est <- s[[2]][k]
     conf.low <- s$conf.low[k]
     conf.high <- s$conf.high[k]
@@ -94,6 +93,32 @@ mi_evalue <- function(x, conf.low = NULL, conf.high = NULL, type = NULL,
                stringsAsFactors = FALSE),
     class = c("mi_evalue", "data.frame")
   )
+}
+
+# Find one model term by exact name, else by unique prefix (a factor or
+# logical treatment `treated` gives the coefficient `treatedYes` or
+# `treatedTRUE`). Never falls back to another term.
+resolve_term <- function(term, terms, given = TRUE, call = rlang::caller_env()) {
+  if (is.null(term) || length(term) != 1L || is.na(term)) {
+    cli::cli_abort(c(
+      "Give {.arg term}: the model has no stored treatment.",
+      "i" = "Model terms: {.val {terms}}."
+    ), call = call)
+  }
+  k <- which(terms == term)
+  if (length(k) == 0L) k <- which(startsWith(terms, term))
+  if (length(k) == 1L) return(k)
+  what <- if (given) "{.arg term}" else "The treatment"
+  if (length(k) == 0L) {
+    cli::cli_abort(c(
+      paste(what, "{.val {term}} matches no model term."),
+      "i" = "Model terms: {.val {terms}}."
+    ), call = call)
+  }
+  cli::cli_abort(c(
+    paste(what, "{.val {term}} matches several model terms: {.val {terms[k]}}."),
+    "i" = "Give the exact coefficient name in {.arg term}."
+  ), call = call)
 }
 
 #' @export

@@ -4,17 +4,34 @@
 \alias{mi_trim_weights}
 \title{Truncate extreme weights}
 \usage{
-mi_trim_weights(x, at = c(0.01, 0.99), type = c("quantile", "fixed"))
+mi_trim_weights(
+  x,
+  upper = 0.99,
+  lower = NULL,
+  type = c("quantile", "fixed"),
+  by_arm = TRUE,
+  arm = NULL
+)
 }
 \arguments{
 \item{x}{A result of \code{\link[=mi_weight]{mi_weight()}} (on imputed or complete data), or a
 numeric vector of weights.}
 
-\item{at}{Two bounds: quantiles between 0 and 1 for \code{type = "quantile"}
-(\code{NA} for no lower or no upper bound), or weight values for
-\code{type = "fixed"}.}
+\item{upper}{Upper bound: a quantile between 0 and 1 for
+\code{type = "quantile"} (default 0.99), or a weight value for
+\code{type = "fixed"}. \code{NULL} for none.}
+
+\item{lower}{Optional lower bound, on the same scale as \code{upper}. \code{NULL}
+(the default) leaves small weights unchanged.}
 
 \item{type}{\code{"quantile"} or \code{"fixed"}.}
+
+\item{by_arm}{Compute quantile bounds separately in each treatment arm
+(the default)? Ignored for fixed bounds.}
+
+\item{arm}{For a numeric \code{x}: optional treatment vector of the same
+length, for bounds within arm. Without it the bounds are computed over
+all weights.}
 }
 \value{
 An object of the same class as \code{x} with truncated weights and the
@@ -23,22 +40,25 @@ attribute \code{"mi_trim"}: a data frame with columns \code{imputation}, \code{a
 and \code{ess_after}.
 }
 \description{
-\code{mi_trim_weights()} truncates (winsorizes) weights: weights below the
-lower bound are raised to it and weights above the upper bound lowered to
-it. By default the bounds are the 1st and 99th percentiles of the
-non-zero weights, computed separately in each imputation; with
-\code{type = "fixed"} they are the values in \code{at}. Zero weights (patients
-outside a restricted range) stay zero.
+\code{mi_trim_weights()} truncates (winsorizes) weights. By default only the
+largest weights are lowered: weights above the 99th percentile of the
+non-zero weights of their treatment arm are set to that percentile,
+separately in each imputation. A lower bound is applied only when \code{lower}
+is given. With \code{type = "fixed"}, \code{upper} and \code{lower} are weight values
+instead of quantiles. Zero weights (patients outside a restricted range)
+stay zero.
 }
 \details{
-The result records, per imputation and treatment group, the effective
+The \code{trim} argument of \code{\link[=mi_weight]{mi_weight()}} uses this same rule (\code{trim = 0.99}
+is \code{mi_trim_weights(x, upper = 0.99)}), so both give the same weights.
+\code{\link[=combine_weights]{combine_weights()}} caps a product of weights at one overall quantile,
+since it does not know the treatment arms.
+
+The result records, per imputation and treatment arm, the effective
 sample size (Kish), the largest weight and the number of weights changed,
 before and after truncation, in the attribute \code{"mi_trim"}; \code{\link[=mi_ess]{mi_ess()}} on
 the result gives the new effective sample sizes.
 
-Related helpers: the \code{trim} argument of \code{\link[=mi_weight]{mi_weight()}} caps only the
-largest weights at one quantile (with \code{\link[WeightIt:trim]{WeightIt::trim()}}) when the
-weights are estimated; \code{\link[=combine_weights]{combine_weights()}} can cap a product of weights;
 \code{\link[=crump_alpha]{crump_alpha()}} and the \code{restrict} argument of \code{\link[=mi_weight]{mi_weight()}} drop
 patients with extreme propensity scores instead of capping their weights.
 Truncation lowers the variance at the price of some bias, and changes the
@@ -46,9 +66,9 @@ target population slightly; report it.
 }
 \examples{
 w <- c(0.5, 1, 1.2, 2, 30)
-mi_trim_weights(w, at = c(NA, 0.75))
+mi_trim_weights(w, upper = 0.75)
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 wt <- mi_weight(cc, treated ~ age + sex + diabetes + stage, estimand = "ATT")
-wt2 <- mi_trim_weights(wt, at = c(0.01, 0.99))
+wt2 <- mi_trim_weights(wt)
 attr(wt2, "mi_trim")
 }

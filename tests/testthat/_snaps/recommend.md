@@ -5,27 +5,29 @@
     Message
       
       -- Imputation plan -------------------------------------------------------------
-      * m = 54 (White rule: 54.0% of rows incomplete).
-      * maxit = 10.
+      * m = # (White rule: #% of rows incomplete).
+      * maxit = # (heuristic: # when a variable is over #% missing, otherwise #;
+        check convergence with `mi_check()`).
+      * Predictor matrix: all (# candidate predictors (<= #), so all are used).
       
       -- Methods --
       
-      * id (nominal, 0.0% missing): not imputed; identifier; kept in the data, not
+      * id (nominal, #% missing): not imputed; identifier; kept in the data, not
         used.
-      * x_cont (continuous, 15.0% missing): pmm; continuous; pmm keeps observed
+      * x_cont (continuous, #% missing): pmm; continuous; pmm keeps observed
         values, robust to skew.
-      * x_bin01 (binary, 15.0% missing): pmm; 0/1 stored as a number; pmm keeps
-        values in {0, 1}.
-      * x_binf (binary, 15.0% missing): logreg; binary factor.
-      * x_nom (nominal, 15.0% missing): polyreg; unordered factor, 3+ levels.
-      * x_ord (ordinal, 15.0% missing): polr; ordered factor, 3+ levels.
-      * trt (binary, 0.0% missing): not imputed; treatment; complete, used as
+      * x_bin# (binary, #% missing): pmm; #/# stored as a number; pmm keeps
+        values in {#, #}.
+      * x_binf (binary, #% missing): logreg; binary factor.
+      * x_nom (nominal, #% missing): polyreg; unordered factor, #+ levels.
+      * x_ord (ordinal, #% missing): polr; ordered factor, #+ levels.
+      * trt (binary, #% missing): not imputed; treatment; complete, used as
         predictor.
-      * time (continuous, 0.0% missing): not imputed; follow-up time; not imputed,
+      * time (continuous, #% missing): not imputed; follow-up time; not imputed,
         not a predictor.
-      * event (binary, 0.0% missing): not imputed; event indicator; complete, used as
+      * event (binary, #% missing): not imputed; event indicator; complete, used as
         predictor.
-      * .nelson_aalen (continuous, 0.0% missing): not imputed; helper: Nelson-Aalen
+      * .nelson_aalen (continuous, #% missing): not imputed; helper: Nelson-Aalen
         cumulative hazard, predictor only.
       * Complete, used as predictors: x_full.
       

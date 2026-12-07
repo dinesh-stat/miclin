@@ -14,6 +14,7 @@ ps_recommend(
   criterion = c("max_smd", "mean_smd", "max_ks"),
   min_ess = 0.5,
   threshold = 0.1,
+  treated_level = NULL,
   ...
 )
 
@@ -40,6 +41,9 @@ largest Kolmogorov-Smirnov statistic (\code{"max_ks"}).}
 proportion of the number of patients.}
 
 \item{threshold}{Absolute SMD below which a covariate counts as balanced.}
+
+\item{treated_level}{The value of the treatment that marks the treated
+arm; see \code{\link[=mi_match]{mi_match()}}.}
 
 \item{...}{Passed to the weighting or matching functions.}
 

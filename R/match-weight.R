@@ -51,10 +51,21 @@
 #' @param replace Match with replacement?
 #' @param stabilize Stabilize the weights? Defaults to `TRUE` for the ATE,
 #'   the only estimand for which it is available.
-#' @param trim Optional quantile, such as `0.99`, at which to trim the
-#'   weights with [WeightIt::trim()].
+#' @param trim Optional upper quantile, such as `0.99`. Weights above this
+#'   quantile of the non-zero weights of their treatment arm are lowered to
+#'   it, in each imputation; small weights are not changed. This is
+#'   `mi_trim_weights(x, upper = trim)`; use [mi_trim_weights()] for a lower
+#'   bound or fixed values.
 #' @param restrict Optional propensity score range: `"crump"` or a numeric
 #'   vector `c(lo, hi)`. See the section on estimands.
+#' @param treated_level The value of the treatment that marks the treated
+#'   arm. Not needed when the treatment is 0/1 or logical (1 or `TRUE` is
+#'   treated); required for factors, characters and other codings, so the
+#'   treated arm is never guessed from the level order. The treatment is
+#'   recoded to 0/1 (1 = treated) in the data used for matching, weighting
+#'   and later analyses, a message names the treated arm, and the labels are
+#'   stored in the `mi_causal_info` attribute (`treated`, `control`) and
+#'   reported by [mi_report()].
 #' @param ... Passed to the underlying matching or weighting function.
 #'
 #' @return A `matchit`, `weightit`, `mimids` or `wimids` object with the
@@ -91,9 +102,11 @@ mi_match <- function(data, formula, ...) {
 mi_match.mids <- function(data, formula, approach = c("within", "across"),
                           method = "nearest", distance = "glm",
                           estimand = "ATT", ratio = 1, caliper = NULL,
-                          std.caliper = TRUE, replace = FALSE, ...) {
+                          std.caliper = TRUE, replace = FALSE,
+                          treated_level = NULL, ...) {
   approach <- rlang::arg_match(approach)
-  treatment <- check_treatment(data$data, formula)
+  tc <- code_treatment(data, formula, treated_level)
+  data <- tc$data
   args <- list(formula = formula, datasets = as_plain_mids(data),
                approach = approach, method = method, distance = distance,
                estimand = estimand, ratio = ratio, caliper = caliper,
@@ -102,9 +115,10 @@ mi_match.mids <- function(data, formula, approach = c("within", "across"),
   out <- quietly(do.call(MatchThem::matchthem, args))
   as_mi_causal(out, list(
     type = "matching", approach = approach, estimand = estimand,
-    formula = formula, treatment = treatment, method = method,
+    formula = formula, treatment = tc$treatment, method = method,
     ratio = ratio, caliper = caliper, replace = replace, trim = NULL,
-    restrict = NULL, m = length(out$models)
+    restrict = NULL, m = length(out$models),
+    treated = tc$treated, control = tc$control
   ))
 }
 
@@ -113,8 +127,9 @@ mi_match.mids <- function(data, formula, approach = c("within", "across"),
 mi_match.data.frame <- function(data, formula, method = "nearest",
                                 distance = "glm", estimand = "ATT",
                                 ratio = 1, caliper = NULL, std.caliper = TRUE,
-                                replace = FALSE, ...) {
-  treatment <- check_treatment(data, formula)
+                                replace = FALSE, treated_level = NULL, ...) {
+  tc <- code_treatment(data, formula, treated_level)
+  data <- tc$data
   args <- list(formula = formula, data = data, method = method,
                distance = distance, estimand = estimand, ratio = ratio,
                caliper = caliper, std.caliper = std.caliper,
@@ -123,9 +138,10 @@ mi_match.data.frame <- function(data, formula, method = "nearest",
   out <- do.call(MatchIt::matchit, args)
   as_mi_causal(out, list(
     type = "matching", approach = NA_character_, estimand = estimand,
-    formula = formula, treatment = treatment, method = method,
+    formula = formula, treatment = tc$treatment, method = method,
     ratio = ratio, caliper = caliper, replace = replace, trim = NULL,
-    restrict = NULL, m = 1L, data = data
+    restrict = NULL, m = 1L, data = data,
+    treated = tc$treated, control = tc$control
   ))
 }
 
@@ -146,9 +162,11 @@ mi_weight <- function(data, formula, ...) {
 #' @export
 mi_weight.mids <- function(data, formula, approach = c("within", "across"),
                            method = "glm", estimand = "ATE", stabilize = NULL,
-                           trim = NULL, restrict = NULL, ...) {
+                           trim = NULL, restrict = NULL,
+                           treated_level = NULL, ...) {
   approach <- rlang::arg_match(approach)
-  treatment <- check_treatment(data$data, formula)
+  tc <- code_treatment(data, formula, treated_level)
+  data <- tc$data
   check_weight_args(estimand, trim, restrict)
   stabilize <- resolve_stabilize(stabilize, estimand)
   args <- list(formula, datasets = as_plain_mids(data), approach = approach,
@@ -160,44 +178,40 @@ mi_weight.mids <- function(data, formula, approach = c("within", "across"),
     if (!is.null(restrict)) {
       w <- restrict_weights(w, restrict, formula, mice::complete(data, action = i))
     }
-    if (!is.null(trim)) {
-      rs <- attr(w, "mi_restrict")
-      w <- suppressMessages(WeightIt::trim(w, at = trim))
-      attr(w, "mi_restrict") <- rs
-    }
     w
   })
-  as_mi_causal(out, list(
+  out <- as_mi_causal(out, list(
     type = "weighting", approach = approach, estimand = estimand,
-    formula = formula, treatment = treatment, method = method,
+    formula = formula, treatment = tc$treatment, method = method,
     stabilize = stabilize, replace = FALSE, trim = trim, restrict = restrict,
-    m = length(out$models)
+    m = length(out$models), treated = tc$treated, control = tc$control
   ))
+  if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", TRUE))
+  out
 }
 
 #' @rdname mi_match
 #' @export
 mi_weight.data.frame <- function(data, formula, method = "glm",
                                  estimand = "ATE", stabilize = NULL,
-                                 trim = NULL, restrict = NULL, ...) {
-  treatment <- check_treatment(data, formula)
+                                 trim = NULL, restrict = NULL,
+                                 treated_level = NULL, ...) {
+  tc <- code_treatment(data, formula, treated_level)
+  data <- tc$data
   check_weight_args(estimand, trim, restrict)
   stabilize <- resolve_stabilize(stabilize, estimand)
   args <- list(formula, data = data, method = method, estimand = estimand, ...)
   if (stabilize) args$stabilize <- TRUE
   out <- do.call(WeightIt::weightit, args)
   if (!is.null(restrict)) out <- restrict_weights(out, restrict, formula, data)
-  if (!is.null(trim)) {
-    rs <- attr(out, "mi_restrict")
-    out <- suppressMessages(WeightIt::trim(out, at = trim))
-    attr(out, "mi_restrict") <- rs
-  }
-  as_mi_causal(out, list(
+  out <- as_mi_causal(out, list(
     type = "weighting", approach = NA_character_, estimand = estimand,
-    formula = formula, treatment = treatment, method = method,
+    formula = formula, treatment = tc$treatment, method = method,
     stabilize = stabilize, replace = FALSE, trim = trim, restrict = restrict,
-    m = 1L, data = data
+    m = 1L, data = data, treated = tc$treated, control = tc$control
   ))
+  if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", TRUE))
+  out
 }
 
 #' @export
@@ -329,6 +343,63 @@ check_treatment <- function(data, formula, call = rlang::caller_env()) {
     ), call = call)
   }
   treatment
+}
+
+# Decide which arm is treated and recode the treatment to 0/1 (1 =
+# treated). 0/1 numbers and logicals need no `treated_level`; factors,
+# characters and other numbers do, so the treated arm is never guessed.
+# Returns the recoded data, the treatment name and both arm labels.
+treatment_coding <- function(data, formula, treated_level = NULL,
+                             call = rlang::caller_env()) {
+  treatment <- check_treatment(data, formula, call = call)
+  tr <- data[[treatment]]
+  vals <- if (is.factor(tr)) levels(droplevels(tr)) else sort(unique(tr))
+  vals_chr <- as.character(vals)
+  if (is.null(treated_level)) {
+    if (is.logical(tr)) {
+      treated_level <- TRUE
+    } else if (is.numeric(tr) && all(vals %in% c(0, 1))) {
+      treated_level <- 1
+    } else {
+      cli::cli_abort(c(
+        "Say which arm is treated with {.arg treated_level}.",
+        "x" = "The treatment {.val {treatment}} has values {.val {vals_chr}}; \\
+               only 0/1 numbers and logicals are read without it.",
+        "i" = "For example {.code treated_level = {deparse(vals[length(vals)])}}."
+      ), call = call)
+    }
+  }
+  if (length(treated_level) != 1L || is.na(treated_level) ||
+      !as.character(treated_level) %in% vals_chr) {
+    cli::cli_abort(c(
+      "{.arg treated_level} must be one of the treatment values: {.val {vals_chr}}.",
+      "x" = "Got {.val {as.character(treated_level)}}."
+    ), call = call)
+  }
+  treated_chr <- as.character(treated_level)
+  control_chr <- setdiff(vals_chr, treated_chr)
+  recoded <- as.integer(as.character(tr) == treated_chr)
+  already <- is.numeric(tr) && identical(treated_chr, "1") &&
+    all(vals %in% c(0, 1))
+  if (!already) {
+    cli::cli_inform(c("i" = "Treated arm: {.field {treatment}} = {.val {treated_chr}} \\
+                       (coded 1); control: {.val {control_chr}} (coded 0)."),
+                    call = call)
+  }
+  data[[treatment]] <- recoded
+  list(data = data, treatment = treatment, treated = treated_chr,
+       control = control_chr, recoded = !already)
+}
+
+# Apply treatment_coding() to a data frame or to the data of a mids.
+code_treatment <- function(data, formula, treated_level, call = rlang::caller_env()) {
+  if (mice::is.mids(data)) {
+    tc <- treatment_coding(data$data, formula, treated_level, call = call)
+    data$data <- tc$data
+    tc$data <- data
+    return(tc)
+  }
+  treatment_coding(data, formula, treated_level, call = call)
 }
 
 is_causal <- function(x) {

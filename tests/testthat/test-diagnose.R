@@ -31,5 +31,6 @@ test_that("mi_diagnose validates input", {
 })
 
 test_that("mi_diagnose prints", {
-  expect_snapshot(print(mi_diagnose(make_toy(), id = "id")))
+  # Numbers are checked in "mi_diagnose counts missingness correctly".
+  expect_snapshot(print(mi_diagnose(make_toy(), id = "id")), transform = mask_numbers)
 })

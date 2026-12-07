@@ -23,12 +23,27 @@
 #' imputed. `method_overrides` wins over every rule.
 #'
 #' @section Predictor matrix:
-#' Starts from [mice::quickpred()] and then always includes `treatment`,
-#' `event`, `outcome`, `auxiliary` variables and the Nelson-Aalen cumulative
-#' hazard (stored in the helper column `.nelson_aalen`) as predictors, as
-#' White and Royston (2009) recommend for survival analyses. `time` itself,
-#' `id`, `exclude` and date columns are never used as predictors, but stay
-#' in the imputed data.
+#' The imputation model should contain every variable of the analysis model
+#' (it should be *congenial* with it), or the imputations can bias the
+#' analysis towards the null. By default (`predictors = "auto"`) every
+#' variable that is not excluded therefore predicts every other, as long as
+#' there are at most 25 candidate predictors (factors counted by their
+#' dummy columns). With more, or with `predictors = "quickpred"`, the matrix
+#' starts from [mice::quickpred()] instead, which keeps only predictors
+#' correlated with the variable or with its missingness. `predictors =
+#' "all"` forces the full matrix.
+#'
+#' Whatever the choice, `treatment`, `event`, `outcome`, `covariates`,
+#' `auxiliary` and the Nelson-Aalen cumulative hazard (the helper column
+#' `.nelson_aalen`) always predict every imputed variable, as White and
+#' Royston (2009) recommend for survival analyses. Name the covariates of
+#' the analysis or propensity score model in `covariates` so they are never
+#' dropped. `time` itself, `id`, `exclude` and date columns are never used
+#' as predictors, but stay in the imputed data.
+#'
+#' With more than two event levels (competing risks; see `competing`), a
+#' cause-specific Nelson-Aalen cumulative hazard and an indicator are added
+#' for each cause, following Bartlett and Taylor (2016).
 #'
 #' @param data A data frame.
 #' @param treatment Name of the treatment column. Must be complete.
@@ -36,6 +51,14 @@
 #'   for a survival outcome. Must be complete.
 #' @param outcome Name of a non-survival outcome column (numeric or binary).
 #' @param auxiliary Names of extra columns used only as predictors.
+#' @param covariates Names of the covariates of the analysis (outcome or
+#'   propensity score) model. They are always used as predictors of every
+#'   imputed variable, so the imputation model stays congenial with the
+#'   analysis.
+#' @param predictors How to build the predictor matrix: `"auto"` (the
+#'   default; all variables when there are at most 25 candidate predictors,
+#'   otherwise [mice::quickpred()]), `"all"` or `"quickpred"`. See the
+#'   section *Predictor matrix*.
 #' @param exclude Names of columns that are neither imputed nor used as
 #'   predictors (for example dates or free text). They stay in the data.
 #' @param id Name of an identifier column. It stays in the data but is
@@ -46,7 +69,7 @@
 #' @param m_min,m_max Bounds on `m`.
 #' @param method_overrides Named character vector of mice methods, for
 #'   example `c(bmi = "norm", egfr = "~ I(...)")`.
-#' @param mincor,minpuc Passed to [mice::quickpred()].
+#' @param mincor,minpuc Passed to [mice::quickpred()] when it is used.
 #' @param pilot_m Number of imputations in the von Hippel pilot run.
 #' @param seed Seed for the pilot run.
 #'
@@ -73,6 +96,7 @@ mi_recommend <- function(data,
                          time = NULL, event = NULL,
                          outcome = NULL,
                          auxiliary = NULL,
+                         covariates = NULL,
                          exclude = NULL,
                          id = NULL,
                          m_rule = c("von_hippel", "white", "fixed"),
@@ -80,11 +104,13 @@ mi_recommend <- function(data,
                          target_cv = 0.05,
                          m_min = 5L, m_max = 100L,
                          method_overrides = NULL,
+                         predictors = c("auto", "all", "quickpred"),
                          mincor = 0.1, minpuc = 0.25,
                          pilot_m = 20L,
                          seed = NULL) {
   check_data_frame(data)
   m_rule <- match.arg(m_rule)
+  predictors <- match.arg(predictors)
   for (arg in c("treatment", "time", "event", "outcome")) {
     val <- get(arg)
     if (!is.null(val) && length(val) != 1L) {
@@ -93,6 +119,7 @@ mi_recommend <- function(data,
     check_columns(val, data, arg)
   }
   check_columns(auxiliary, data, "auxiliary")
+  check_columns(covariates, data, "covariates")
   check_columns(exclude, data, "exclude")
   check_columns(id, data, "id")
   if (xor(is.null(time), is.null(event))) {
@@ -142,17 +169,31 @@ mi_recommend <- function(data,
   dates <- vars[types == "date"]
 
   # Predictor matrix ---------------------------------------------------------
-  always <- intersect(c(treatment, event, .na_col, outcome, auxiliary), vars)
   never <- unique(c(time, dates, keep_only))
-  pred <- mice::quickpred(d, mincor = mincor, minpuc = minpuc,
-                          include = always, exclude = never)
-  n_pred <- sum(colSums(pred) > 0)
+  bad_cov <- intersect(covariates, never)
+  if (length(bad_cov)) {
+    cli::cli_abort("{.arg covariates} must not include time, id, excluded or \\
+                    date columns: {.val {bad_cov}}.")
+  }
+  always <- setdiff(intersect(c(treatment, event, .na_col, outcome,
+                                covariates, auxiliary), vars), never)
   # Count factor columns by their dummy columns.
   dummies <- vapply(vars, function(v) {
     if (is.factor(d[[v]])) max(nlevels(d[[v]]) - 1L, 1L) else 1L
   }, integer(1))
   p_candidates <- sum(dummies[setdiff(vars, never)])
   high_dim <- p_candidates > nrow(d) / 10
+  use_quickpred <- predictors == "quickpred" ||
+    (predictors == "auto" && p_candidates > 25L)
+  if (use_quickpred) {
+    pred <- mice::quickpred(d, mincor = mincor, minpuc = minpuc,
+                            include = always, exclude = never)
+  } else {
+    pred <- matrix(1L, length(vars), length(vars), dimnames = list(vars, vars))
+    diag(pred) <- 0L
+  }
+  pred[, always] <- 1L
+  diag(pred) <- 0L
 
   # Methods ------------------------------------------------------------------
   not_imputed <- c(treatment, time, event, .na_col, keep_only)
@@ -182,6 +223,19 @@ mi_recommend <- function(data,
   # Variables imputed but not predicted by anything would get no model.
   pred[method == "", ] <- 0L
   pred[, never] <- 0L
+  n_pred <- sum(colSums(pred) > 0)
+  pred_details <- list(
+    rule = if (use_quickpred) "quickpred" else "all",
+    p_candidates = p_candidates,
+    forced = always,
+    reason = if (predictors != "auto") {
+      "chosen by the user"
+    } else if (use_quickpred) {
+      paste0(p_candidates, " candidate predictors (> 25), so quickpred was used")
+    } else {
+      paste0(p_candidates, " candidate predictors (<= 25), so all are used")
+    }
+  )
 
   # maxit --------------------------------------------------------------------
   imputed <- reasons$method != ""
@@ -249,7 +303,8 @@ mi_recommend <- function(data,
       m_details = m_details,
       roles = list(treatment = treatment, time = time, event = event,
                    outcome = outcome, auxiliary = auxiliary,
-                   exclude = exclude, id = id),
+                   covariates = covariates, exclude = exclude, id = id),
+      predictor_details = pred_details,
       flags = flags,
       diagnosis = dx,
       n_predictors = n_pred
@@ -312,7 +367,10 @@ print.mi_plan <- function(x, ...) {
   )
   cli::cli_bullets(c(
     "*" = "m = {x$m} ({rule_txt}).",
-    "*" = "maxit = {x$maxit}."
+    "*" = "maxit = {x$maxit} (heuristic: 20 when a variable is over 30% \\
+           missing, otherwise 10; check convergence with {.fn mi_check}).",
+    "*" = if (!is.null(x$predictor_details)) "Predictor matrix: \\
+           {x$predictor_details$rule} ({x$predictor_details$reason})."
   ))
   if (!is.null(md$note)) cli::cli_alert_info(md$note)
   r <- x$reasons

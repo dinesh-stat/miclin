@@ -46,3 +46,24 @@ test_that("mi_evalue takes the treatment row of a model", {
   expect_error(mi_evalue(-1, type = "RR"), "positive")
   expect_error(mi_evalue(2, type = "XX"), "type")
 })
+
+test_that("mi_evalue never falls back to another term", {
+  cc <- cohort_cc()
+  cc$arm <- factor(ifelse(cc$treated == 1, "Yes", "No"), levels = c("No", "Yes"))
+  # A model whose first term is not the treatment, with a factor treatment
+  # (coefficient "armYes").
+  fit <- mi_model(cc, survival::Surv(time, event) ~ age + arm, family = "cox")
+  fit$treatment <- "arm"
+  e <- mi_evalue(fit)
+  expect_identical(e$term, "armYes")
+  td <- tidy(fit)
+  expect_equal(e$estimate, td$estimate[td$term == "armYes"], tolerance = 1e-12)
+  expect_identical(mi_evalue(fit, term = "age")$term, "age")
+  # A misspelled term is an error, not the first term.
+  expect_error(mi_evalue(fit, term = "agee"), "matches no model term")
+  # A prefix matching several terms is an error.
+  fit3 <- mi_model(cc, survival::Surv(time, event) ~ treated + stage, family = "cox")
+  expect_error(mi_evalue(fit3, term = "stage"), "several model terms")
+  fit3$treatment <- NULL
+  expect_error(mi_evalue(fit3), "no stored treatment")
+})

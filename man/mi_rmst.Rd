@@ -5,7 +5,7 @@
 \alias{tidy.mi_rmst}
 \title{Restricted mean survival time}
 \usage{
-mi_rmst(x, formula, tau, weights = NULL, conf.level = 0.95)
+mi_rmst(x, formula, tau = NULL, weights = NULL, conf.level = 0.95)
 
 \method{tidy}{mi_rmst}(x, ...)
 }
@@ -15,8 +15,11 @@ mi_rmst(x, formula, tau, weights = NULL, conf.level = 0.95)
 
 \item{formula}{\code{Surv(time, event) ~ group} (or \code{~ 1}).}
 
-\item{tau}{Restriction time. It should not exceed the follow-up of any
-group.}
+\item{tau}{Restriction time. It must not exceed the largest follow-up
+time of any group in any imputation: beyond that the Kaplan-Meier curve
+is undefined and the RMST would be extrapolated, so \code{mi_rmst()} stops
+with an error. If \code{NULL} (the default), \code{tau} is set to that limit and
+a message says which value was used.}
 
 \item{weights}{For a data frame or \code{mids}: optional name of a weight
 column.}

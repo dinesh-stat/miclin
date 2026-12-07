@@ -22,8 +22,11 @@
 #' @param x A data frame, `mids`, or a result of [mi_match()] or
 #'   [mi_weight()].
 #' @param formula `Surv(time, event) ~ group` (or `~ 1`).
-#' @param tau Restriction time. It should not exceed the follow-up of any
-#'   group.
+#' @param tau Restriction time. It must not exceed the largest follow-up
+#'   time of any group in any imputation: beyond that the Kaplan-Meier curve
+#'   is undefined and the RMST would be extrapolated, so `mi_rmst()` stops
+#'   with an error. If `NULL` (the default), `tau` is set to that limit and
+#'   a message says which value was used.
 #' @param weights For a data frame or `mids`: optional name of a weight
 #'   column.
 #' @param conf.level Confidence level.
@@ -37,15 +40,25 @@
 #' mi_rmst(cc, survival::Surv(time, event) ~ treated, tau = 5)
 #' w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
 #' mi_rmst(w, survival::Surv(time, event) ~ treated, tau = 5)
-mi_rmst <- function(x, formula, tau, weights = NULL, conf.level = 0.95) {
-  if (missing(tau) || !is.numeric(tau) || length(tau) != 1L || is.na(tau) || tau <= 0) {
+mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95) {
+  if (!is.null(tau) &&
+      (!is.numeric(tau) || length(tau) != 1L || is.na(tau) || tau <= 0)) {
     cli::cli_abort("{.arg tau} must be a single positive time.")
   }
   cv <- curve_fit(x, formula, type = "km", weights = weights, cause = NULL,
                   conf.level = conf.level)
-  last <- min(vapply(cv$fits, function(f) max(f$time), numeric(1)))
-  if (last < tau) {
-    cli::cli_warn("{.arg tau} = {tau} is beyond the last follow-up time ({signif(last, 3)}).")
+  last <- min(vapply(cv$fits, arm_max_time, numeric(1)))
+  if (is.null(tau)) {
+    tau <- last
+    cli::cli_inform(c("i" = "Using {.code tau = {signif(tau, 4)}}, the shortest \\
+                       follow-up among the groups (smallest over imputations)."))
+  } else if (tau > last) {
+    cli::cli_abort(c(
+      "{.arg tau} = {tau} is beyond the follow-up of at least one group.",
+      "x" = "The shortest per-group follow-up is {signif(last, 4)}; the curves \\
+             would be extrapolated past it.",
+      "i" = "Choose {.arg tau} <= {signif(last, 4)}, or leave it out to use that value."
+    ))
   }
   per <- lapply(cv$fits, function(f) {
     tab <- summary(f, rmean = tau)$table
@@ -70,6 +83,13 @@ mi_rmst <- function(x, formula, tau, weights = NULL, conf.level = 0.95) {
   rownames(out) <- NULL
   structure(out, class = c("mi_rmst", "data.frame"), tau = tau, m = cv$m,
             design = cv$design, estimand = cv$estimand, conf.level = conf.level)
+}
+
+# Largest follow-up time in each stratum of a survfit; returns the smallest.
+arm_max_time <- function(f) {
+  if (is.null(f$strata)) return(max(f$time))
+  arm <- rep(seq_along(f$strata), f$strata)
+  min(vapply(split(f$time, arm), max, numeric(1)))
 }
 
 pool_rmst <- function(q, u, conf.level, term, p) {

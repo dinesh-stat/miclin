@@ -9,6 +9,14 @@
 #' @param plan An `mi_plan` from [mi_recommend()]. If `NULL`, one is made
 #'   with `mi_recommend(data, ...)`.
 #' @param ... Passed to [mi_recommend()] when `plan` is `NULL`.
+#' @param covariates Names of the covariates of the analysis or propensity
+#'   score model. They are forced into the predictor matrix as predictors of
+#'   every imputed variable (with the plan's treatment, event and
+#'   Nelson-Aalen term), so the imputation model is congenial with the
+#'   analysis. See [mi_recommend()].
+#' @param maxit Number of mice iterations. Overrides the plan's `maxit`,
+#'   which comes from a simple heuristic (20 when any variable is over 30%
+#'   missing, otherwise 10); check convergence with [mi_check()] either way.
 #' @param parallel If `TRUE`, run [mice::futuremice()] with the active
 #'   `future` plan. Needs the 'future' and 'furrr' packages.
 #' @param n_core Number of cores for `parallel = TRUE`.
@@ -32,15 +40,23 @@
 #' imp
 #' head(mi_complete(imp, action = 1))
 #' }
-mi_impute <- function(data, plan = NULL, ..., parallel = FALSE, n_core = NULL,
+mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
+                      parallel = FALSE, n_core = NULL,
                       seed = NULL, check = TRUE, verbose = FALSE) {
   check_data_frame(data)
   if (is.null(plan)) {
-    plan <- mi_recommend(data, ..., seed = seed)
+    plan <- mi_recommend(data, ..., covariates = covariates, seed = seed)
   } else if (!inherits(plan, "mi_plan")) {
     cli::cli_abort("{.arg plan} must be an {.cls mi_plan} from {.fn mi_recommend}.")
-  } else if (...length() > 0L) {
-    cli::cli_warn("Arguments in {.arg ...} are ignored when {.arg plan} is given.")
+  } else {
+    if (...length() > 0L) {
+      cli::cli_warn("Arguments in {.arg ...} are ignored when {.arg plan} is given.")
+    }
+    plan <- force_predictors(plan, covariates)
+  }
+  if (!is.null(maxit)) {
+    check_count(maxit, "maxit")
+    plan$maxit <- as.integer(maxit)
   }
   if (is.null(seed)) {
     seed <- sample.int(.Machine$integer.max, 1L)
@@ -82,6 +98,32 @@ mi_impute <- function(data, plan = NULL, ..., parallel = FALSE, n_core = NULL,
     warn_check(chk)
   }
   imp
+}
+
+# Make `covariates` (and the plan's treatment, event and Nelson-Aalen
+# columns) predictors of every imputed variable.
+force_predictors <- function(plan, covariates, call = rlang::caller_env()) {
+  if (is.null(covariates)) return(plan)
+  pred <- plan$predictorMatrix
+  vars <- colnames(pred)
+  bad <- setdiff(covariates, vars)
+  if (length(bad)) {
+    cli::cli_abort("{.arg covariates} not in the plan: {.val {bad}}.", call = call)
+  }
+  r <- plan$roles
+  never <- c(r$time, r$id, r$exclude, plan$flags$dates_ignored)
+  bad <- intersect(covariates, never)
+  if (length(bad)) {
+    cli::cli_abort("{.arg covariates} must not include time, id, excluded or \\
+                    date columns: {.val {bad}}.", call = call)
+  }
+  force <- intersect(c(r$treatment, r$event, .na_col, r$outcome, covariates), vars)
+  imputed <- plan$method != ""
+  pred[imputed, force] <- 1L
+  diag(pred) <- 0L
+  plan$predictorMatrix <- pred
+  plan$roles$covariates <- unique(c(r$covariates, covariates))
+  plan
 }
 
 # Rebuild the data exactly as mi_recommend() saw it.

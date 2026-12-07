@@ -188,8 +188,8 @@ combine_weights <- function(..., stabilize = FALSE, trim = NULL) {
   }
   n <- unique(lengths(ws))
   if (length(n) != 1L) cli::cli_abort("All weight vectors must have the same length.")
+  for (i in seq_along(ws)) check_weights(ws[[i]], paste0("weight vector ", i))
   w <- Reduce(`*`, ws)
-  if (anyNA(w) || any(w < 0)) cli::cli_abort("Weights must be non-negative and not missing.")
   pos <- w > 0
   if (!is.null(trim)) {
     if (!is.numeric(trim) || length(trim) != 1L || trim <= 0 || trim >= 1) {
@@ -200,6 +200,29 @@ combine_weights <- function(..., stabilize = FALSE, trim = NULL) {
   }
   if (stabilize) w[pos] <- w[pos] / mean(w[pos])
   w
+}
+
+# Weights must be numeric, finite, non-negative and not missing, with at
+# least one positive value: NA weights would silently drop patients and
+# negative or infinite ones give meaningless estimates.
+check_weights <- function(w, what = "weights", call = rlang::caller_env()) {
+  if (!is.numeric(w)) {
+    cli::cli_abort("The {what} must be numeric.", call = call)
+  }
+  bad <- c(missing = sum(is.na(w)),
+           `non-finite` = sum(!is.na(w) & !is.finite(w)),
+           negative = sum(!is.na(w) & is.finite(w) & w < 0))
+  if (any(bad > 0)) {
+    bad <- bad[bad > 0]
+    cli::cli_abort(c(
+      "The {what} must be finite, non-negative and not missing.",
+      "x" = "Found {paste(bad, names(bad), collapse = ', ')} value{?s}."
+    ), call = call)
+  }
+  if (length(w) && !any(w > 0)) {
+    cli::cli_abort("All {what} are zero.", call = call)
+  }
+  invisible(w)
 }
 
 check_one_sided <- function(formula, call = rlang::caller_env()) {

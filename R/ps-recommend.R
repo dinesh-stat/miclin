@@ -34,6 +34,8 @@
 #' @param min_ess Smallest acceptable share of the sample kept, as a
 #'   proportion of the number of patients.
 #' @param threshold Absolute SMD below which a covariate counts as balanced.
+#' @param treated_level The value of the treatment that marks the treated
+#'   arm; see [mi_match()].
 #' @param ... Passed to the weighting or matching functions.
 #'
 #' @return An object of class `"ps_recommendation"`: a data frame with one
@@ -52,14 +54,15 @@ ps_recommend <- function(data, formula, estimand = NULL,
                          type = c("weighting", "matching", "both"),
                          methods = NULL,
                          criterion = c("max_smd", "mean_smd", "max_ks"),
-                         min_ess = 0.5, threshold = 0.1, ...) {
+                         min_ess = 0.5, threshold = 0.1,
+                         treated_level = NULL, ...) {
   type <- rlang::arg_match(type)
   criterion <- rlang::arg_match(criterion)
   if (!is.data.frame(data) && !mice::is.mids(data)) {
     cli::cli_abort("{.arg data} must be a data frame or a {.cls mids} object.")
   }
+  data <- code_treatment(data, formula, treated_level)$data
   obs <- if (mice::is.mids(data)) data$data else data
-  check_treatment(obs, formula)
   estimand <- estimand %||% if (type == "weighting") "ATE" else "ATT"
   n <- nrow(obs)
   tr <- obs[[all.vars(formula[[2]])]]

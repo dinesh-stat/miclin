@@ -8,6 +8,8 @@ mi_impute(
   data,
   plan = NULL,
   ...,
+  covariates = NULL,
+  maxit = NULL,
   parallel = FALSE,
   n_core = NULL,
   seed = NULL,
@@ -22,6 +24,16 @@ mi_impute(
 with \code{mi_recommend(data, ...)}.}
 
 \item{...}{Passed to \code{\link[=mi_recommend]{mi_recommend()}} when \code{plan} is \code{NULL}.}
+
+\item{covariates}{Names of the covariates of the analysis or propensity
+score model. They are forced into the predictor matrix as predictors of
+every imputed variable (with the plan's treatment, event and
+Nelson-Aalen term), so the imputation model is congenial with the
+analysis. See \code{\link[=mi_recommend]{mi_recommend()}}.}
+
+\item{maxit}{Number of mice iterations. Overrides the plan's \code{maxit},
+which comes from a simple heuristic (20 when any variable is over 30\%
+missing, otherwise 10); check convergence with \code{\link[=mi_check]{mi_check()}} either way.}
 
 \item{parallel}{If \code{TRUE}, run \code{\link[mice:futuremice]{mice::futuremice()}} with the active
 \code{future} plan. Needs the 'future' and 'furrr' packages.}

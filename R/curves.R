@@ -78,7 +78,11 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
       check_columns(weights, d, "weights", call = call)
       d$weights <- d[[weights]]
     }
-    if (weighted) d <- d[d$weights > 0, , drop = FALSE]
+    if (weighted) {
+      check_weights(d$weights, if (m > 1L) paste0("weights in imputation ", i) else "weights",
+                    call = call)
+      d <- d[d$weights > 0, , drop = FALSE]
+    }
     if (type == "cif") check_status(d, formula, cause, call = call)
     fit_survfit(d, formula, weighted, cluster)
   })

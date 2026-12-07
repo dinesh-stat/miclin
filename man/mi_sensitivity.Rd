@@ -11,11 +11,12 @@ mi_sensitivity(
   x,
   variable,
   delta,
-  formula,
+  formula = NULL,
   family = "cox",
   term = NULL,
   cause = NULL,
   seed = NULL,
+  analysis = NULL,
   ...
 )
 
@@ -32,16 +33,25 @@ mi_sensitivity(
 
 \item{delta}{Numeric vector of shifts; include 0 for the reference.}
 
-\item{formula, family, cause}{Outcome model, as in \code{\link[=mi_model]{mi_model()}} (complete
-data within each imputation, model-based variance).}
+\item{formula, family, cause}{Outcome model for the default analysis,
+\code{\link[=mi_model]{mi_model()}} on the imputed data (model-based variance).}
 
-\item{term}{Coefficient to report. Defaults to the first term of the
-model.}
+\item{term}{Coefficient to report. Defaults to the first variable on the
+right of \code{formula} (matched by name or, for a factor, by prefix), or the
+treatment of the analysis result.}
 
-\item{seed}{Seed for drawing binary values; \code{NULL} leaves the random
-number generator as it is.}
+\item{seed}{Seed for the shifted imputations. Defaults to the seed of
+\code{x}.}
 
-\item{...}{Passed to the model function.}
+\item{analysis}{Optional function that takes the imputed data (a \code{mids}
+object with the class of \code{x}) and returns a pooled result that
+\code{\link[generics:tidy]{generics::tidy()}} understands, such as
+\code{function(imp) mi_cox(mi_weight(imp, ps), f)} to repeat the whole
+matching or weighting pipeline for every delta. When given, \code{formula}
+and \code{family} are not needed (give \code{family} to set the effect scale of
+the plot).}
+
+\item{...}{Passed to \code{\link[=mi_model]{mi_model()}} in the default analysis.}
 
 \item{object}{An \code{mi_sensitivity} object.}
 }
@@ -55,27 +65,35 @@ per \code{delta} and columns \code{delta}, \code{term}, \code{estimate}, \code{c
 \code{mi_sensitivity()} asks how the result would change if the patients with
 a missing value of \code{variable} differed systematically from what the
 imputation model (which assumes missing at random) predicts. For each
-\code{delta} it shifts the imputed values of \code{variable}, refits the outcome
-model in every imputed dataset and pools the estimates with Rubin's
-rules (a pattern-mixture "delta adjustment").
+\code{delta} the data are imputed again with the same settings as \code{x}
+(methods, predictor matrix, iterations, \code{m} and seed), with the imputed
+values of \code{variable} shifted by \code{delta} inside the chained equations
+(through the \code{post} argument of \code{\link[mice:mice]{mice::mice()}}), so the other imputed
+variables are imputed given the shifted values. The analysis is then run
+on each set of imputations and pooled with Rubin's rules (a
+pattern-mixture "delta adjustment"; van Buuren 2018, section 9.2).
 }
 \details{
 \itemize{
 \item Continuous variables: \code{delta} is added to every imputed value.
 \item Binary variables (a two-level factor or a 0/1 number): \code{delta} is a
-shift on the log-odds scale. In each imputed dataset a logistic model
-for \code{variable} is fitted to the observed values with the predictors of
-the imputation model (\code{predictorMatrix}), coefficients are drawn from
-their approximate posterior as in \code{mice}'s \code{logreg} method, and the
-missing values are drawn again with probability
+shift on the log-odds scale. After \code{variable} is imputed in each
+iteration, a logistic model for it is fitted to the observed values
+with the predictors of the imputation model, coefficients are drawn
+from their approximate posterior as in \code{mice}'s \code{logreg} method, and
+the missing values are drawn again with probability
 \eqn{\mathrm{logit}^{-1}(x\beta + \delta)}.
 }
 
-\code{delta = 0} reproduces the original imputations. Only \code{variable} is
-shifted: the other imputed variables are not imputed again given the
-shifted values, so the analysis is a single-variable sensitivity
-analysis. A \code{delta} at which the confidence interval starts to include
-the null is a "tipping point".
+\code{delta = 0} is exactly the standard analysis of \code{x}: its imputations are
+used as they are. The other deltas reuse the seed of \code{x} (or \code{seed}), so
+they share its random numbers and differ from it only by the shift when
+\code{x} was made by \code{\link[=mi_impute]{mi_impute()}} or \code{\link[mice:mice]{mice::mice()}} with a seed. A \code{delta}
+at which the confidence interval starts to include the null is a
+"tipping point".
+
+The random number stream of the session is saved and restored, so
+calling \code{mi_sensitivity()} does not change later random numbers.
 }
 \examples{
 \donttest{

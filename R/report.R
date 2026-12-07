@@ -105,7 +105,6 @@ report_causal <- function(x, threshold) {
   } else {
     paste0("propensity score weighting (method \"", info$method, "\")",
            if (isTRUE(info$stabilize)) " with stabilized weights" else "",
-           if (!is.null(info$trim)) paste0(", trimmed at the ", info$trim * 100, "th percentile") else "",
            if (!is.null(info$restrict)) ", restricted to patients with adequate overlap" else "",
            truncate_text(info$truncate))
   }
@@ -141,9 +140,14 @@ report_causal <- function(x, threshold) {
            formatC(max(after, na.rm = TRUE), format = "f", digits = 3),
            if (max(after, na.rm = TRUE) < threshold) paste0(" (all below ", threshold, ").") else ".")
   } else ""
+  arm <- if (!is.null(info$treated)) {
+    paste0(" The treated arm was ", info$treatment, " = ", info$treated,
+           " and the control arm ", info$treatment, " = ",
+           paste(info$control, collapse = ", "), ".")
+  } else ""
   paste0(
     "To estimate the ", est, ", the propensity score was modelled from ", covs,
-    " and patients were balanced by ", how, ".", within, bal_text
+    " and patients were balanced by ", how, ".", arm, within, bal_text
   )
 }
 
@@ -161,9 +165,11 @@ report_model <- function(fit) {
            " imputed datasets were combined by Rubin's rules with Barnard-Rubin degrees of freedom.")
   } else ""
   s <- summary(fit)
-  row <- s[s$term == fit$treatment, , drop = FALSE]
+  k <- tryCatch(resolve_term(fit$treatment, as.character(s$term)),
+                error = function(e) integer())
+  row <- s[k, , drop = FALSE]
   res <- if (nrow(row) == 1L) {
-    paste0(" The estimated ", names(s)[2], " for ", fit$treatment, " was ",
+    paste0(" The estimated ", names(s)[2], " for ", row$term, " was ",
            formatC(row[[2]], format = "f", digits = 2), " (95% CI ",
            formatC(row$conf.low, format = "f", digits = 2), " to ",
            formatC(row$conf.high, format = "f", digits = 2), ").")
@@ -181,7 +187,7 @@ report_model <- function(fit) {
 
 truncate_text <- function(tr) {
   if (is.null(tr)) return("")
-  at <- tr$at
+  at <- c(tr$lower %||% NA_real_, tr$upper %||% NA_real_)
   if (tr$type == "fixed") {
     parts <- c(if (!is.na(at[1])) paste("below at", at[1]),
                if (!is.na(at[2])) paste("above at", at[2]))
@@ -196,6 +202,8 @@ truncate_text <- function(tr) {
     paste0(lab, if (teen) "th" else switch(as.character(last), "1" = "st", "2" = "nd", "3" = "rd", "th"))
   }
   parts <- c(if (!is.na(at[1])) pct(at[1]), if (!is.na(at[2])) pct(at[2]))
-  paste0(", with weights truncated at the ", paste(parts, collapse = " and "),
-         " percentile", if (length(parts) > 1L) "s" else "", " in each imputation")
+  side <- if (is.na(at[1])) " above" else if (is.na(at[2])) " below" else ""
+  paste0(", with weights truncated", side, " at the ", paste(parts, collapse = " and "),
+         " percentile", if (length(parts) > 1L) "s" else "",
+         if (isTRUE(tr$by_arm)) " of each treatment arm" else "", " in each imputation")
 }

@@ -82,6 +82,7 @@ mi_model <- function(x, formula,
                      cause = NULL, ties = c("efron", "breslow", "exact"), ...) {
   family <- rlang::arg_match(family)
   ties <- rlang::arg_match(ties)
+  env <- rlang::current_env()
   if (!is.data.frame(x) && !mice::is.mids(x) && !is_causal(x)) {
     cli::cli_abort(
       "{.arg x} must be a data frame, a {.cls mids} object, or come from {.fn mi_match} or {.fn mi_weight}."
@@ -122,6 +123,8 @@ mi_model <- function(x, formula,
       check_columns(weights, d, "weights")
       d$weights <- d[[weights]]
     }
+    if (weighted) check_weights(d$weights, if (m > 1L) paste0("weights in imputation ", i) else "weights",
+                                call = env)
     # Patients with weight 0 (outside a restricted range) do not contribute;
     # coxph() refuses zero weights.
     if (weighted) d <- d[d$weights > 0, , drop = FALSE]

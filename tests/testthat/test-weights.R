@@ -96,3 +96,33 @@ test_that("Cox IPCW equals survfit predictions for each patient", {
   }
   expect_true(all(w[cc$time <= 3 & cc$event == 0] == 0))
 })
+
+test_that("NA, negative and non-finite weights are refused everywhere", {
+  cc <- cohort_cc()
+  for (bad in list(c(NA, 1), c(-1, 1), c(Inf, 1))) {
+    d <- cc
+    d$w <- 1
+    d$w[1:2] <- bad
+    expect_error(mi_cox(d, surv_f(), weights = "w"), "finite, non-negative")
+    expect_error(mi_model(d, event ~ treated, family = "logistic", weights = "w"),
+                 "finite, non-negative")
+    expect_error(mi_km(d, surv_f(), weights = "w"), "finite, non-negative")
+    expect_error(mi_rmst(d, surv_f(), tau = 2, weights = "w"), "finite, non-negative")
+    expect_error(combine_weights(d$w, rep(1, nrow(d))), "finite, non-negative")
+    expect_error(mi_trim_weights(d$w), "finite, non-negative")
+  }
+  d <- cc
+  d$w <- 0
+  expect_error(mi_cox(d, surv_f(), weights = "w"), "All weights are zero")
+  d$w <- "a"
+  expect_error(mi_km(d, surv_f(), weights = "w"), "numeric")
+  # On imputed data the message names the imputation.
+  imp <- cohort_imp()
+  imp2 <- imp
+  imp2$data$w <- c(NA, rep(1, nrow(imp2$data) - 1))
+  imp2$method <- c(imp2$method, w = "")
+  imp2$where <- cbind(imp2$where, w = FALSE)
+  imp2$imp$w <- imp2$imp$treated
+  imp2$nmis <- c(imp2$nmis, w = 0L)
+  expect_error(mi_cox(imp2, surv_f(), weights = "w"), "imputation 1")
+})

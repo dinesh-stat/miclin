@@ -94,5 +94,66 @@ test_that("dates are kept but not used", {
 test_that("plan prints", {
   plan <- mi_recommend(make_toy(), treatment = "trt", time = "time",
                        event = "event", id = "id", m_rule = "white")
-  expect_snapshot(print(plan))
+  expect_snapshot(print(plan), transform = mask_numbers)
+})
+
+test_that("the default predictor matrix is congenial: all variables predict", {
+  plan <- mi_recommend(miclin_cohort, treatment = "treated", time = "time",
+                       event = "event", id = "id", m_rule = "white")
+  pm <- plan$predictorMatrix
+  expect_identical(plan$predictor_details$rule, "all")
+  # bmi is imputed from every analysis variable, including those quickpred
+  # used to drop.
+  for (v in c("age", "sex", "stage", "smoking", "egfr", "crp", "diabetes",
+              "treated", "event", ".nelson_aalen")) {
+    expect_identical(pm["bmi", v], 1L, info = v)
+  }
+  expect_identical(pm["bmi", "bmi"], 0L)
+  expect_true(all(pm[, c("time", "id")] == 0))
+  imputed <- names(plan$method)[plan$method != ""]
+  others <- setdiff(colnames(pm), c("time", "id"))
+  for (v in imputed) expect_true(all(pm[v, setdiff(others, v)] == 1), info = v)
+  # quickpred on request still drops weak predictors, but never the forced
+  # covariates.
+  qp <- mi_recommend(miclin_cohort, treatment = "treated", time = "time",
+                     event = "event", id = "id", m_rule = "white",
+                     predictors = "quickpred", mincor = 0.5,
+                     covariates = c("sex", "stage"))
+  expect_identical(qp$predictor_details$rule, "quickpred")
+  q <- qp$predictorMatrix
+  expect_true(all(q[imputed, c("sex", "stage", "treated", "event", ".nelson_aalen")] == 1))
+  expect_lt(sum(q), sum(pm))
+  expect_error(mi_recommend(miclin_cohort, treatment = "treated", time = "time",
+                            event = "event", id = "id", covariates = "time"),
+               "must not include")
+})
+
+test_that("wide data switch to quickpred automatically", {
+  d <- make_toy()
+  extra <- withr::with_seed(5, as.data.frame(matrix(stats::rnorm(nrow(d) * 30), nrow(d))))
+  d <- cbind(d, extra)
+  plan <- mi_recommend(d, treatment = "trt", time = "time", event = "event",
+                       id = "id", m_rule = "white", covariates = "x_full")
+  expect_identical(plan$predictor_details$rule, "quickpred")
+  expect_match(plan$predictor_details$reason, "> 25")
+  imputed <- names(plan$method)[plan$method != ""]
+  expect_true(all(plan$predictorMatrix[imputed, c("x_full", "trt", "event")] == 1))
+  all_plan <- mi_recommend(d, treatment = "trt", time = "time", event = "event",
+                           id = "id", m_rule = "white", predictors = "all")
+  expect_identical(all_plan$predictor_details$rule, "all")
+})
+
+test_that("mi_impute forces covariates into a given plan and takes maxit", {
+  plan <- mi_recommend(miclin_cohort, treatment = "treated", time = "time",
+                       event = "event", id = "id", m_rule = "fixed", m = 2,
+                       predictors = "quickpred", mincor = 0.9)
+  imp <- suppressWarnings(mi_impute(miclin_cohort, plan, covariates = c("sex", "crp"),
+                                    maxit = 3, seed = 1, check = FALSE))
+  imputed <- names(imp$method)[imp$method != ""]
+  expect_true(all(imp$predictorMatrix[imputed, c("sex", "treated", "event", ".nelson_aalen")] == 1))
+  expect_true(all(imp$predictorMatrix[setdiff(imputed, "crp"), "crp"] == 1))
+  expect_equal(imp$iteration, 3)
+  expect_identical(attr(imp, "mi_plan")$roles$covariates, c("sex", "crp"))
+  expect_error(mi_impute(miclin_cohort, plan, covariates = "zzz", seed = 1), "not in the plan")
+  expect_error(mi_impute(miclin_cohort, plan, maxit = 0, seed = 1), "maxit")
 })

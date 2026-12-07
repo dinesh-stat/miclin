@@ -105,3 +105,67 @@ test_that("ATO weighting runs end to end", {
   km <- mi_km(wo, survival::Surv(time, event) ~ treated)
   expect_s3_class(tbl_km(km, times = 3), "tbl_curve")
 })
+
+test_that("the treated arm is explicit for factor, character and logical treatments", {
+  cc <- cohort_cc()
+  f <- treated ~ age + sex + diabetes + stage
+  ref <- mi_weight(cc, f)
+  # Factor with the treated level first: level order must not decide.
+  cc$arm <- factor(ifelse(cc$treated == 1, "Active", "Usual"),
+                   levels = c("Active", "Usual"))
+  fa <- arm ~ age + sex + diabetes + stage
+  expect_error(mi_weight(cc, fa), "treated_level")
+  expect_message(w <- mi_weight(cc, fa, treated_level = "Active"),
+                 "Treated arm")
+  expect_equal(w$weights, ref$weights)
+  info <- attr(w, "mi_causal_info")
+  expect_identical(info$treated, "Active")
+  expect_identical(info$control, "Usual")
+  expect_identical(sort(unique(info$data$arm)), 0:1)
+  expect_match(mi_report(w), "The treated arm was arm = Active")
+  # Character and logical treatments.
+  cc$arm_chr <- as.character(cc$arm)
+  w2 <- suppressMessages(mi_weight(cc, arm_chr ~ age + sex + diabetes + stage,
+                                   treated_level = "Active"))
+  expect_equal(w2$weights, ref$weights)
+  cc$arm_lgl <- cc$treated == 1
+  w3 <- suppressMessages(mi_weight(cc, arm_lgl ~ age + sex + diabetes + stage))
+  expect_equal(w3$weights, ref$weights)
+  # 0/1 coded with 0 as treated flips the arms.
+  w4 <- suppressMessages(mi_weight(cc, f, treated_level = 0, estimand = "ATT"))
+  w5 <- mi_weight(cc, f, estimand = "ATC")
+  expect_equal(w4$weights, w5$weights)
+  # Other numeric codings need treated_level.
+  cc$arm12 <- cc$treated + 1
+  expect_error(mi_weight(cc, arm12 ~ age + sex), "treated_level")
+  expect_error(mi_weight(cc, fa, treated_level = "Placebo"), "must be one of")
+  # Matching uses the same coding.
+  m1 <- suppressMessages(mi_match(cc, fa, treated_level = "Active"))
+  m0 <- mi_match(cc, f)
+  expect_equal(m1$weights, m0$weights)
+  expect_identical(attr(m1, "mi_causal_info")$treated, "Active")
+  # ps_recommend passes it on.
+  rec <- suppressMessages(ps_recommend(cc, fa, methods = "glm", treated_level = "Active"))
+  expect_s3_class(rec, "ps_recommendation")
+  expect_error(ps_recommend(cc, fa, methods = "glm"), "treated_level")
+})
+
+test_that("treated_level works on imputed data", {
+  imp <- cohort_imp()
+  imp2 <- imp
+  imp2$data$arm <- factor(ifelse(imp2$data$treated == 1, "Yes", "No"),
+                          levels = c("Yes", "No"))
+  imp2$method <- c(imp2$method, arm = "")
+  imp2$where <- cbind(imp2$where, arm = FALSE)
+  imp2$imp$arm <- imp2$imp$treated
+  imp2$nmis <- c(imp2$nmis, arm = 0L)
+  f <- arm ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
+  expect_error(mi_weight(imp2, f), "treated_level")
+  w <- suppressMessages(mi_weight(imp2, f, treated_level = "Yes"))
+  ref <- cohort_wimp()
+  for (i in 1:2) expect_equal(w$models[[i]]$weights, ref$models[[i]]$weights)
+  expect_identical(attr(w, "mi_causal_info")$treated, "Yes")
+  fit <- mi_cox(w, survival::Surv(time, event) ~ arm)
+  expect_identical(tidy(fit)$term, "arm")
+  expect_identical(mi_evalue(fit)$term, "arm")
+})

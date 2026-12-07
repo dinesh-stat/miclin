@@ -21,3 +21,9 @@ make_toy <- function(n = 200, seed = 1) {
     d
   })
 }
+
+# Snapshots record layout only (headers, labels, notes): every number is
+# replaced by "#". Values are checked with expect_equal() against
+# independent calculations in the tests themselves.
+mask_numbers <- function(x) gsub("-?[0-9]+([.][0-9]+)?", "#", x)
+snap_layout <- function(tb) mask_numbers(as.character(gtsummary::as_kable(tb)))

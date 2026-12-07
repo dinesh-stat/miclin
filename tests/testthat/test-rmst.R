@@ -39,9 +39,31 @@ test_that("pooled RMST follows Rubin's rules over imputations", {
   expect_identical(overall$term, "RMST Overall")
 })
 
-test_that("mi_rmst checks tau", {
+test_that("mi_rmst refuses tau beyond the follow-up of any arm", {
   cc <- cohort_cc()
-  expect_error(mi_rmst(cc, surv_f()), "tau")
   expect_error(mi_rmst(cc, surv_f(), tau = -1), "tau")
-  expect_warning(mi_rmst(cc, surv_f(), tau = 100), "beyond")
+  expect_error(mi_rmst(cc, surv_f(), tau = 100), "beyond the follow-up")
+  # One arm with short follow-up: tau inside the other arm's follow-up is
+  # still refused (it would be extrapolated in the short arm).
+  short <- cc
+  short$time[short$treated == 1] <- pmin(short$time[short$treated == 1], 2)
+  last1 <- max(short$time[short$treated == 1])
+  last0 <- max(short$time[short$treated == 0])
+  expect_gt(last0, 3)
+  expect_error(mi_rmst(short, surv_f(), tau = 3), "beyond the follow-up")
+  expect_message(r <- mi_rmst(short, surv_f()), "Using `tau = 2`")
+  expect_equal(attr(r, "tau"), last1)
+  ok <- mi_rmst(short, surv_f(), tau = 1.5)
+  expect_equal(attr(ok, "tau"), 1.5)
+})
+
+test_that("the default tau is the smallest per-arm follow-up over imputations", {
+  wi <- cohort_wimp()
+  lasts <- vapply(1:2, function(i) {
+    d <- causal_data(wi, i)
+    min(tapply(d$time[d$weights > 0], d$treated[d$weights > 0], max))
+  }, numeric(1))
+  expect_message(r <- mi_rmst(wi, surv_f()), "tau")
+  expect_equal(attr(r, "tau"), min(lasts))
+  expect_error(mi_rmst(wi, surv_f(), tau = min(lasts) + 0.01), "beyond")
 })

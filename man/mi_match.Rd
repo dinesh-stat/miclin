@@ -22,6 +22,7 @@ mi_match(data, formula, ...)
   caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
+  treated_level = NULL,
   ...
 )
 
@@ -35,6 +36,7 @@ mi_match(data, formula, ...)
   caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
+  treated_level = NULL,
   ...
 )
 
@@ -49,6 +51,7 @@ mi_weight(data, formula, ...)
   stabilize = NULL,
   trim = NULL,
   restrict = NULL,
+  treated_level = NULL,
   ...
 )
 
@@ -60,6 +63,7 @@ mi_weight(data, formula, ...)
   stabilize = NULL,
   trim = NULL,
   restrict = NULL,
+  treated_level = NULL,
   ...
 )
 }
@@ -92,11 +96,23 @@ treated, and the number left unmatched is reported in model notes and
 
 \item{replace}{Match with replacement?}
 
+\item{treated_level}{The value of the treatment that marks the treated
+arm. Not needed when the treatment is 0/1 or logical (1 or \code{TRUE} is
+treated); required for factors, characters and other codings, so the
+treated arm is never guessed from the level order. The treatment is
+recoded to 0/1 (1 = treated) in the data used for matching, weighting
+and later analyses, a message names the treated arm, and the labels are
+stored in the \code{mi_causal_info} attribute (\code{treated}, \code{control}) and
+reported by \code{\link[=mi_report]{mi_report()}}.}
+
 \item{stabilize}{Stabilize the weights? Defaults to \code{TRUE} for the ATE,
 the only estimand for which it is available.}
 
-\item{trim}{Optional quantile, such as \code{0.99}, at which to trim the
-weights with \code{\link[WeightIt:trim]{WeightIt::trim()}}.}
+\item{trim}{Optional upper quantile, such as \code{0.99}. Weights above this
+quantile of the non-zero weights of their treatment arm are lowered to
+it, in each imputation; small weights are not changed. This is
+\code{mi_trim_weights(x, upper = trim)}; use \code{\link[=mi_trim_weights]{mi_trim_weights()}} for a lower
+bound or fixed values.}
 
 \item{restrict}{Optional propensity score range: \code{"crump"} or a numeric
 vector \code{c(lo, hi)}. See the section on estimands.}
