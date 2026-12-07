@@ -55,6 +55,9 @@ The checks above were last run with R 4.6.2 and:
 | broom.helpers | 1.23.0 |
 | survey | 4.5 |
 | cmprsk | 2.2.12 |
+| EValue | 4.1.4 |
+| survRM2 | 1.0.5 |
+| pROC | 1.19.1 |
 
 Later versions are expected to work; if a result changes after updating
 one of these packages, rerun the test suite (`devtools::test()`) to see
