@@ -98,8 +98,7 @@ practice.
 plan$m <- 5
 imp <- mi_impute(miclin_cohort, plan, seed = 2026)
 #> ℹ Creating m = 5 imputations with maxit = 10 (von Hippel rule: pilot FMI 0.23
-#>   (upper bound 0.42) from 10 imputations); estimated run time about 1.9
-#>   seconds.
+#>   (upper bound 0.42) from 10 imputations); estimated run time about 2 seconds.
 #> Warning: Possible non-convergence (R-hat > 1.1) for "bmi".
 #> ℹ Consider a larger `maxit` and look at `plot(imp)`.
 imp
