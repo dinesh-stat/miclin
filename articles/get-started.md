@@ -98,7 +98,7 @@ practice.
 plan$m <- 5
 imp <- mi_impute(miclin_cohort, plan, seed = 2026)
 #> ℹ Creating m = 5 imputations with maxit = 10 (von Hippel rule: pilot FMI 0.23
-#>   (upper bound 0.42) from 10 imputations); estimated run time about 1.8
+#>   (upper bound 0.42) from 10 imputations); estimated run time about 1.4
 #>   seconds.
 #> Warning: Possible non-convergence (R-hat > 1.1) for "bmi".
 #> ℹ Consider a larger `maxit` and look at `plot(imp)`.
@@ -107,7 +107,7 @@ imp
 #> ── Multiply imputed data ───────────────────────────────────────────────────────
 #> • 5 imputations of 1000 rows, maxit = 10.
 #> • Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> • Seed 2026; ran in 1.5 secs.
+#> • Seed 2026; ran in 1.3 secs.
 #> ! 1 flag; run `mi_check(imp)` for details.
 mi_check(imp)
 #> 

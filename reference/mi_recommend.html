@@ -54,6 +54,7 @@ the result to review it; change any element before imputing.</p>
 <span>  treatment <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  event <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  competing <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  auxiliary <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -86,8 +87,15 @@ the result to review it; change any element before imputing.</p>
 
 
 <dt id="arg-time-event">time, event<a class="anchor" aria-label="anchor" href="#arg-time-event"></a></dt>
-<dd><p>Names of the follow-up time and event indicator (0/1)
-for a survival outcome. Must be complete.</p></dd>
+<dd><p>Names of the follow-up time and event indicator for a
+survival outcome. Must be complete. <code>event</code> is 0/1, or, for competing
+risks, 0 = censored and 1, 2, ... for the causes (or a factor whose
+first level is censoring).</p></dd>
+
+
+<dt id="arg-competing">competing<a class="anchor" aria-label="anchor" href="#arg-competing"></a></dt>
+<dd><p>Optional name of a complete 0/1 indicator of a competing
+event, for a 0/1 <code>event</code>. See the section <em>Predictor matrix</em>.</p></dd>
 
 
 <dt id="arg-outcome">outcome<a class="anchor" aria-label="anchor" href="#arg-outcome"></a></dt>
@@ -209,14 +217,19 @@ Royston (2009) recommend for survival analyses. Name the covariates of
 the analysis or propensity score model in <code>covariates</code> so they are never
 dropped. <code>time</code> itself, <code>id</code>, <code>exclude</code> and date columns are never used
 as predictors, but stay in the imputed data.</p>
-<p>With more than two event levels (competing risks; see <code>competing</code>), a
-cause-specific Nelson-Aalen cumulative hazard and an indicator are added
-for each cause, following Bartlett and Taylor (2016).</p>
+<p>With competing risks (an <code>event</code> with more than two values, or a
+<code>competing</code> indicator), the single all-cause hazard is replaced by a
+cause-specific Nelson-Aalen cumulative hazard (<code>.nelson_aalen_&lt;cause&gt;</code>)
+and an indicator (<code>.event_&lt;cause&gt;</code>) for each cause, all used as
+predictors, following Bartlett and Taylor (2016); the multi-cause
+<code>event</code> column itself is then not a predictor.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>White IR, Royston P (2009). Imputing missing covariate values for the Cox
 model. <em>Statistics in Medicine</em>, 28(15), 1982-1998.</p>
+<p>Bartlett JW, Taylor JMG (2016). Missing covariates in competing risks
+analysis. <em>Biostatistics</em>, 17(4), 751-763.</p>
     </div>
 
     <div class="section level2">

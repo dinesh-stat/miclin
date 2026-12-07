@@ -121,7 +121,7 @@ imp
 #> ── Multiply imputed data ───────────────────────────────────────────────────────
 #> • 5 imputations of 1000 rows, maxit = 10.
 #> • Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> • Seed 2024; ran in 1.9 secs.
+#> • Seed 2024; ran in 1.3 secs.
 #> ! 2 flags; run `mi_check(imp)` for details.
 #> ℹ m = 5 is below the White rule (49)
 head(mi_complete(imp, action = 1))
