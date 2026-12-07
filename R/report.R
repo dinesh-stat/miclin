@@ -165,7 +165,7 @@ report_model <- function(fit) {
                   poisson = "Poisson regression model")
   w <- switch(fit$design, matching = " in the matched sample, with the matching weights",
               weighting = " with the estimated weights", weights = " with the supplied weights", "")
-  pooled <- if (inherits(fit, "mi_pooled")) {
+  pooled <- if (inherits(fit, "mi_pooled") && fit$m > 1L) {
     paste0(" Estimates from the ", fit$m,
            " imputed datasets were combined by Rubin's rules with Barnard-Rubin degrees of freedom",
            " (Barnard and Rubin 1999).")

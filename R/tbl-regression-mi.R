@@ -90,8 +90,10 @@ pooled_note <- function(x, exponentiate = TRUE) {
                    weighting = paste0("weighting", within, " (", x$estimand_label %||% x$estimand, ")"),
                    weights = "user-supplied weights",
                    "no matching or weighting")
-  head <- if (pooled) {
+  head <- if (pooled && x$m > 1L) {
     paste0(what, " pooled over m = ", x$m, " imputations by Rubin's rules")
+  } else if (pooled && !isTRUE(x$imputed)) {
+    paste0(what, " from complete data")
   } else if (isTRUE(x$imputed)) {
     paste0(what, " from a single imputation (no between-imputation variance)")
   } else {

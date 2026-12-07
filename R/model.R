@@ -295,10 +295,10 @@ print_model_header <- function(x) {
                    weights = "user-supplied weights",
                    "no matching or weighting")
   bullets <- c(
-    "*" = if (pooled) "{x$m} imputation{?s}; {design}." else if (isTRUE(x$imputed))
+    "*" = if (pooled && (x$m > 1L || isTRUE(x$imputed))) "{x$m} imputation{?s}; {design}." else if (isTRUE(x$imputed))
       "One imputation (no between-imputation variance); {design}." else "Complete data; {design}.",
     "*" = paste0("Variance: {x$variance}",
-                 if (pooled) "; pooled by Rubin's rules." else ".")
+                 if (pooled && x$m > 1L) "; pooled by Rubin's rules." else ".")
   )
   if (x$design %in% c("matching", "weighting") && !isTRUE(x$bootstrap)) {
     bullets <- c(bullets, "i" = trimws(fixed_weights_note(x$design)))

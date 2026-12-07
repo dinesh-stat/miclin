@@ -49,6 +49,7 @@ Suggests:
     EValue,
     furrr,
     future,
+    future.apply,
     gbm,
     ggplot2,
     knitr,
