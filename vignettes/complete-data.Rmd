@@ -82,7 +82,7 @@ tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 ```
 
 ```{r, fig.width = 6, fig.height = 4, eval = has_ggplot}
-plot_km(km)
+mi_plot_curve(km)
 ```
 
 ## Cox models

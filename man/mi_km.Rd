@@ -28,7 +28,7 @@ column.}
 An object of class \code{"mi_curve"}: a list with \code{curves} (a data
 frame with \code{strata}, \code{time}, \code{estimate}, \code{conf.low}, \code{conf.high}),
 \code{fits} (the \code{survfit} objects), \code{type} (\code{"km"} or \code{"cif"}), \code{m},
-\code{design} and the inputs. Use \code{\link[=tbl_km]{tbl_km()}}, \code{\link[=tbl_cif]{tbl_cif()}} and \code{\link[=plot_km]{plot_km()}}.
+\code{design} and the inputs. Use \code{\link[=tbl_km]{tbl_km()}}, \code{\link[=tbl_cif]{tbl_cif()}} and \code{\link[=mi_plot_curve]{mi_plot_curve()}}.
 }
 \description{
 \code{mi_km()} estimates survival curves and \code{mi_cif()} cumulative incidence

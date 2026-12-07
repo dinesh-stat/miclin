@@ -92,10 +92,13 @@ pooled_note <- function(x, exponentiate = TRUE) {
                    "no matching or weighting")
   head <- if (pooled) {
     paste0(what, " pooled over m = ", x$m, " imputations by Rubin's rules")
+  } else if (isTRUE(x$imputed)) {
+    paste0(what, " from a single imputation (no between-imputation variance)")
   } else {
     paste0(what, " from complete data")
   }
-  paste0(head, "; ", design, "; ", x$variance, ".")
+  paste0(head, "; ", design, "; ", x$variance, ".",
+         fixed_weights_note(x$design, x$m, isTRUE(x$bootstrap)))
 }
 
 #' Compare treatment effects across pooled Cox models

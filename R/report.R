@@ -162,7 +162,8 @@ report_model <- function(fit) {
               weighting = " with the estimated weights", weights = " with the supplied weights", "")
   pooled <- if (inherits(fit, "mi_pooled")) {
     paste0(" Estimates from the ", fit$m,
-           " imputed datasets were combined by Rubin's rules with Barnard-Rubin degrees of freedom.")
+           " imputed datasets were combined by Rubin's rules with Barnard-Rubin degrees of freedom",
+           " (Barnard and Rubin 1999).")
   } else ""
   s <- summary(fit)
   k <- tryCatch(resolve_term(fit$treatment, as.character(s$term)),
@@ -182,6 +183,7 @@ report_model <- function(fit) {
              paste0(" (global p = ", signif(ph$p, 2), ")."))
   } else ""
   paste0("The outcome was analysed with a ", model, w, ", using ", fit$variance, ".",
+         fixed_weights_note(fit$design, fit$m, isTRUE(fit$bootstrap)),
          pooled, res, ph_text)
 }
 

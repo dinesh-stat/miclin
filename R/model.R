@@ -129,6 +129,7 @@ mi_model <- function(x, formula,
     # coxph() refuses zero weights.
     if (weighted) d <- d[d$weights > 0, , drop = FALSE]
     n_used[i] <<- nrow(d)
+    check_events(d, formula, family, cause, i, m, call = env)
     fit_model(d, formula, family = family, weighted = weighted,
               cluster = cluster, robust = robust, ties = ties, cause = cause, ...)
   })
@@ -141,7 +142,15 @@ mi_model <- function(x, formula,
               design = design, family = family, treatment = treatment,
               formula = formula, cause = cause, n = mean(n_used),
               method = if (causal) info$method else NA_character_)
-  if (mice::is.mids(x) || is_mi_causal(x)) {
+  imputed <- mice::is.mids(x) || is_mi_causal(x)
+  out$imputed <- imputed
+  if (imputed && m == 1L) {
+    cli::cli_inform(c("i" = "Only one imputation (m = 1): there is no \\
+                       between-imputation variance, so standard errors ignore \\
+                       the uncertainty due to missing data."))
+    out$fit <- fits[[1]]
+    class(out) <- "mi_single"
+  } else if (imputed) {
     out$fits <- mice::as.mira(fits)
     out$pooled <- mice::pool(out$fits)
     class(out) <- "mi_pooled"
@@ -173,6 +182,16 @@ mi_cox <- function(x, formula, robust = NULL, cluster = "auto",
 mi_finegray <- function(x, formula, cause, cluster = "auto", weights = NULL, ...) {
   mi_model(x, formula, family = "finegray", weights = weights,
            cluster = cluster, cause = cause, ...)
+}
+
+# Sentence for tables and reports: robust and model-based standard errors
+# after matching or weighting treat the weights as known.
+fixed_weights_note <- function(design, m = 1L, bootstrap = FALSE) {
+  if (bootstrap || !design %in% c("matching", "weighting")) return("")
+  paste0(" Standard errors treat the ", if (design == "matching") "matching" else "estimated",
+         " weights as fixed and ignore the estimation of the propensity score",
+         if (design == "matching") " and the matching" else "",
+         "; use mi_bootstrap() for a variance that accounts for it.")
 }
 
 describe_variance <- function(robust, cluster) {
@@ -276,10 +295,14 @@ print_model_header <- function(x) {
                    weights = "user-supplied weights",
                    "no matching or weighting")
   bullets <- c(
-    "*" = if (pooled) "{x$m} imputation{?s}; {design}." else "Complete data; {design}.",
+    "*" = if (pooled) "{x$m} imputation{?s}; {design}." else if (isTRUE(x$imputed))
+      "One imputation (no between-imputation variance); {design}." else "Complete data; {design}.",
     "*" = paste0("Variance: {x$variance}",
                  if (pooled) "; pooled by Rubin's rules." else ".")
   )
+  if (x$design %in% c("matching", "weighting") && !isTRUE(x$bootstrap)) {
+    bullets <- c(bullets, "i" = trimws(fixed_weights_note(x$design)))
+  }
   ph <- attr(x, "ph_check")
   if (!is.null(ph) && pooled) {
     bullets <- c(bullets, "*" = "Proportional hazards: global test p < 0.05 in \\

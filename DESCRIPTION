@@ -44,7 +44,9 @@ Imports:
     WeightIt (>= 1.0.0)
 Suggests:
     CBPS,
+    cmprsk,
     covr,
+    EValue,
     furrr,
     future,
     gbm,
@@ -53,8 +55,10 @@ Suggests:
     mitml,
     optmatch,
     osqp,
+    pROC,
     rmarkdown,
     survey,
+    survRM2,
     testthat (>= 3.0.0),
     withr
 Config/testthat/edition: 3

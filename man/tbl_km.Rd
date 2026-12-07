@@ -3,14 +3,14 @@
 \name{tbl_km}
 \alias{tbl_km}
 \alias{tbl_cif}
-\alias{plot_km}
+\alias{mi_plot_curve}
 \title{Tables and plots of survival and cumulative incidence curves}
 \usage{
 tbl_km(x, times, probs = 0.5, add_p = TRUE, label = "**Time {time}**")
 
 tbl_cif(x, times, probs = NULL, label = "**Time {time}**")
 
-plot_km(x, conf.int = TRUE)
+mi_plot_curve(x, conf.int = TRUE)
 }
 \arguments{
 \item{x}{An \code{mi_curve} from \code{\link[=mi_km]{mi_km()}} or \code{\link[=mi_cif]{mi_cif()}}.}
@@ -25,16 +25,16 @@ median. Use \code{NULL} for none.}
 \item{label}{Label for the times columns; \code{"{time}"} is replaced by each
 time.}
 
-\item{conf.int}{For \code{plot_km()}: draw confidence bands?}
+\item{conf.int}{For \code{mi_plot_curve()}: draw confidence bands?}
 }
 \value{
 \code{tbl_km()}, \code{tbl_cif()}: a gtsummary object of class
-\code{c("tbl_curve", "gtsummary")}. \code{plot_km()}: a ggplot.
+\code{c("tbl_curve", "gtsummary")}. \code{mi_plot_curve()}: a ggplot.
 }
 \description{
 \code{tbl_km()} and \code{tbl_cif()} make a gtsummary table with one row per group:
 the survival (or cumulative incidence) at chosen times with its
-confidence interval, and median (or other quantile) times. \code{plot_km()}
+confidence interval, and median (or other quantile) times. \code{mi_plot_curve()}
 draws the curves with ggplot2.
 }
 \details{
@@ -48,5 +48,5 @@ D1 test when the grouping has more than two levels).
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 km <- mi_km(cc, survival::Surv(time, event) ~ treated)
 tbl_km(km, times = c(1, 3, 5))
-if (requireNamespace("ggplot2", quietly = TRUE)) plot_km(km)
+if (requireNamespace("ggplot2", quietly = TRUE)) mi_plot_curve(km)
 }

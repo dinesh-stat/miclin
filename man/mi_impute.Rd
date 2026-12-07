@@ -60,6 +60,16 @@ and returns an \code{mi_mids} object. It is a \code{mids} object with the plan,
 seed and run time attached, so every mice function (and later MatchThem
 and cobalt) still works on it.
 }
+\section{Cost}{
+
+Each imputation runs \code{maxit} rounds of chained equations over all
+incomplete variables, so time grows with \code{m}, \code{maxit}, the number of
+rows and the number of predictors; memory holds the \code{m} sets of imputed
+values. Later steps call \code{\link[mice:complete]{mice::complete()}} once per imputation, which
+copies the whole data set each time; with a large cohort and large \code{m}
+prefer \code{parallel = TRUE} and keep only the columns you need.
+}
+
 \examples{
 \donttest{
 plan <- mi_recommend(miclin_cohort, treatment = "treated",

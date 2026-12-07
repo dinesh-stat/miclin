@@ -5,7 +5,8 @@
 #' * **Convergence**: the Gelman-Rubin potential scale reduction factor
 #'   (R-hat) of the chain means and chain variances over the second half of
 #'   the iterations. Values above `rhat_threshold` suggest more iterations
-#'   are needed. Needs at least 2 imputations and 4 iterations.
+#'   are needed. Needs at least 2 imputations and 4 iterations; otherwise
+#'   convergence is reported as *not assessable*, never as a pass.
 #' * **Plausibility**: for numeric variables, the share of imputed values
 #'   outside the observed range and the standardized difference between
 #'   imputed and observed means; for categorical variables, the largest
@@ -18,7 +19,9 @@
 #'   in proportions) above which a variable is flagged.
 #'
 #' @return An object of class `mi_check`: a list with data frames
-#'   `convergence` (`variable`, `rhat_mean`, `rhat_var`, `flag`) and
+#'   `convergence` (`variable`, `rhat_mean`, `rhat_var`, `flag`),
+#'   `assessable` (`TRUE` when R-hat could be computed for every imputed
+#'   variable) and
 #'   `plausibility` (`variable`, `n_imputed`, `out_of_range`, `difference`,
 #'   `flag`), and the thresholds used.
 #' @export
@@ -57,8 +60,9 @@ mi_check <- function(imp, rhat_threshold = 1.1, smd_threshold = 0.5) {
     (!is.na(plaus$out_of_range) & plaus$out_of_range > 0)
 
   rownames(conv) <- rownames(plaus) <- NULL
+  assessable <- nrow(conv) == 0L || all(!is.na(conv$rhat_mean))
   structure(
-    list(convergence = conv, plausibility = plaus,
+    list(convergence = conv, assessable = assessable, plausibility = plaus,
          rhat_threshold = rhat_threshold, smd_threshold = smd_threshold,
          m = imp$m, maxit = imp$iteration),
     class = "mi_check"
@@ -103,6 +107,10 @@ plausibility <- function(imp, v) {
 warn_check <- function(chk) {
   bad_c <- chk$convergence$variable[chk$convergence$flag]
   bad_p <- chk$plausibility$variable[chk$plausibility$flag]
+  if (!isTRUE(chk$assessable)) {
+    cli::cli_inform(c("i" = "Convergence not assessable: R-hat needs at least \\
+                       2 imputations and 4 iterations (m = {chk$m}, maxit = {chk$maxit})."))
+  }
   if (length(bad_c)) {
     cli::cli_warn(c(
       "Possible non-convergence (R-hat > {chk$rhat_threshold}) for {.val {bad_c}}.",
@@ -124,8 +132,9 @@ print.mi_check <- function(x, ...) {
   cli::cli_text("m = {x$m}, maxit = {x$maxit}.")
   cli::cli_h2("Convergence (R-hat, second half of iterations)")
   conv <- x$convergence
-  if (all(is.na(conv$rhat_mean))) {
-    cli::cli_alert_info("R-hat needs at least 2 imputations and 4 iterations.")
+  if (!isTRUE(x$assessable)) {
+    cli::cli_alert_warning("Convergence not assessable for some or all variables: \\
+                            R-hat needs at least 2 imputations and 4 iterations.")
   }
   conv$rhat_mean <- round(conv$rhat_mean, 3)
   conv$rhat_var <- round(conv$rhat_var, 3)

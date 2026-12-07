@@ -95,6 +95,12 @@ missing information. Without an outcome it falls back to \code{"white"}.
 \item \code{"white"}: \code{\link[=m_rule_white]{m_rule_white()}}, 100 times the share of incomplete rows.
 \item \code{"fixed"}: uses \code{m} as given.
 }
+
+Run time and memory grow about linearly with \code{m} (and with \code{maxit} and
+the number of rows), and every later analysis (matching, weighting,
+models, tables) is repeated \code{m} times, so a large \code{m} (say over 50) on a
+large cohort can take long. \code{print()} and \code{\link[=mi_impute]{mi_impute()}} state the \code{m}
+chosen and why, and, after a pilot run, a rough run-time estimate.
 }
 
 \section{Methods}{

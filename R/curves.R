@@ -32,7 +32,7 @@
 #' @return An object of class `"mi_curve"`: a list with `curves` (a data
 #'   frame with `strata`, `time`, `estimate`, `conf.low`, `conf.high`),
 #'   `fits` (the `survfit` objects), `type` (`"km"` or `"cif"`), `m`,
-#'   `design` and the inputs. Use [tbl_km()], [tbl_cif()] and [plot_km()].
+#'   `design` and the inputs. Use [tbl_km()], [tbl_cif()] and [mi_plot_curve()].
 #' @export
 #' @examples
 #' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
@@ -84,6 +84,7 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
       d <- d[d$weights > 0, , drop = FALSE]
     }
     if (type == "cif") check_status(d, formula, cause, call = call)
+    warn_no_events(d, formula, type, cause, i, m, call = call)
     fit_survfit(d, formula, weighted, cluster)
   })
 
@@ -95,7 +96,8 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
          estimand = if (causal) info$estimand else NA_character_,
          estimand_label = if (causal) estimand_label(x) else NA_character_,
          weighted = weighted, formula = formula, cause = cause,
-         conf.level = conf.level, x = x, weights = weights),
+         conf.level = conf.level, x = x, weights = weights,
+         imputed = mice::is.mids(x) || is_mi_causal(x)),
     class = "mi_curve"
   )
 }
@@ -109,6 +111,49 @@ check_status <- function(d, formula, cause, call) {
   if (is.null(cause) || !cause %in% levels(d[[status]])[-1]) {
     cli::cli_abort("{.arg cause} must be one of {.val {levels(d[[status]])[-1]}}.", call = call)
   }
+}
+
+# Name of the event column and the number of events of interest in d.
+count_events <- function(d, formula, family, cause) {
+  lhs <- formula[[2]]
+  y <- if (is.call(lhs) && family %in% c("cox", "finegray", "km", "cif")) {
+    utils::tail(all.vars(lhs), 1L)
+  } else {
+    all.vars(lhs)[1]
+  }
+  v <- d[[y]]
+  if (is.null(v)) return(NA_integer_)
+  if (is.factor(v)) {
+    if (is.null(cause)) return(sum(as.integer(v) > 1L))
+    return(sum(v == cause))
+  }
+  if (is.logical(v)) return(sum(v))
+  if (family %in% c("linear")) return(NA_integer_)
+  sum(v > 0)
+}
+
+# Models cannot be estimated without events: stop with a clear message
+# (a Cox model would otherwise return NA coefficients without an error).
+check_events <- function(d, formula, family, cause, i, m, call) {
+  if (!family %in% c("cox", "finegray", "logistic", "poisson")) return(invisible())
+  k <- count_events(d, formula, family, cause)
+  if (is.na(k) || k > 0) return(invisible())
+  where <- if (m > 1L) paste0(" in imputation ", i) else ""
+  what <- if (family == "finegray") paste0("events of cause ", encodeString(cause, quote = '"')) else "events"
+  cli::cli_abort(c(
+    "There are no {what}{where}; the {family} model cannot be estimated.",
+    "i" = "Check the outcome coding and any restriction or matching that dropped patients."
+  ), call = call)
+}
+
+warn_no_events <- function(d, formula, type, cause, i, m, call) {
+  k <- count_events(d, formula, type, cause)
+  if (is.na(k) || k > 0 || i > 1L) return(invisible())
+  what <- if (type == "cif") paste0("events of cause ", encodeString(cause, quote = '"')) else "events"
+  cli::cli_warn(c(
+    "There are no {what}; the curve is flat.",
+    "i" = "Check the outcome coding."
+  ), call = call)
 }
 
 fit_survfit <- function(d, formula, weighted, cluster) {
@@ -136,7 +181,9 @@ curve_at <- function(fit, times, type, cause) {
     s <- 1 - sm$pstate[, k]
     se <- sm$std.err[, k]
   }
-  data.frame(strata = strata, time = sm$time, s = s, se = se,
+  n <- if (is.null(fit$strata)) rep(sum(fit$n), length(strata)) else
+    unname(fit$n[match(strata, names(fit$strata))])
+  data.frame(strata = strata, time = sm$time, s = s, se = se, n = n,
              stringsAsFactors = FALSE)
 }
 
@@ -147,11 +194,14 @@ pool_curves <- function(fits, times, type, cause, conf.level) {
               numeric(length(key)))
   se <- vapply(per, function(p) p$se[match(key, paste(p$strata, p$time, sep = "\r"))],
                numeric(length(key)))
+  n <- vapply(per, function(p) p$n[match(key, paste(p$strata, p$time, sep = "\r"))],
+              numeric(length(key)))
   s <- matrix(s, nrow = length(key))
   se <- matrix(se, nrow = length(key))
+  n <- matrix(n, nrow = length(key))
   z <- stats::qnorm(1 - (1 - conf.level) / 2)
   res <- t(vapply(seq_len(nrow(s)), function(r) {
-    pool_cloglog(s[r, ], se[r, ], conf.level, z)
+    pool_cloglog(s[r, ], se[r, ], conf.level, z, n = mean(n[r, ]))
   }, numeric(3)))
   est <- res[, 1]
   lo <- res[, 2]
@@ -165,8 +215,10 @@ pool_curves <- function(fits, times, type, cause, conf.level) {
                    stringsAsFactors = FALSE), out)
 }
 
-# Pool survival probabilities on the complementary log-log scale.
-pool_cloglog <- function(s, se, conf.level, z) {
+# Pool survival probabilities on the complementary log-log scale. `n` is
+# the number of patients in the group, the complete-data sample size for
+# the Barnard-Rubin degrees of freedom.
+pool_cloglog <- function(s, se, conf.level, z, n = Inf) {
   keep <- is.finite(s)
   s <- s[keep]
   se <- se[keep]
@@ -182,7 +234,7 @@ pool_cloglog <- function(s, se, conf.level, z) {
     qbar <- q
     half <- z * sqrt(u)
   } else {
-    p <- mice::pool.scalar(q, u, n = Inf)
+    p <- mice::pool.scalar(q, u, n = n, k = 1)
     df <- p$df
     crit <- if (is.finite(df)) stats::qt(1 - (1 - conf.level) / 2, df) else z
     qbar <- p$qbar
@@ -215,7 +267,7 @@ pool_plain <- function(s, se, conf.level, z) {
 #'
 #' `tbl_km()` and `tbl_cif()` make a gtsummary table with one row per group:
 #' the survival (or cumulative incidence) at chosen times with its
-#' confidence interval, and median (or other quantile) times. `plot_km()`
+#' confidence interval, and median (or other quantile) times. `mi_plot_curve()`
 #' draws the curves with ggplot2.
 #'
 #' For Kaplan-Meier tables `add_p = TRUE` adds a p-value comparing the
@@ -231,15 +283,15 @@ pool_plain <- function(s, se, conf.level, z) {
 #' @param add_p For `tbl_km()`: add a p-value?
 #' @param label Label for the times columns; `"{time}"` is replaced by each
 #'   time.
-#' @param conf.int For `plot_km()`: draw confidence bands?
+#' @param conf.int For `mi_plot_curve()`: draw confidence bands?
 #' @return `tbl_km()`, `tbl_cif()`: a gtsummary object of class
-#'   `c("tbl_curve", "gtsummary")`. `plot_km()`: a ggplot.
+#'   `c("tbl_curve", "gtsummary")`. `mi_plot_curve()`: a ggplot.
 #' @export
 #' @examples
 #' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 #' km <- mi_km(cc, survival::Surv(time, event) ~ treated)
 #' tbl_km(km, times = c(1, 3, 5))
-#' if (requireNamespace("ggplot2", quietly = TRUE)) plot_km(km)
+#' if (requireNamespace("ggplot2", quietly = TRUE)) mi_plot_curve(km)
 tbl_km <- function(x, times, probs = 0.5, add_p = TRUE,
                    label = "**Time {time}**") {
   check_curve(x, "km")
@@ -413,19 +465,21 @@ curve_note <- function(x, with_p) {
                    "")
   pooled <- if (x$m > 1L) {
     paste0("; pooled over m = ", x$m,
-           " imputations by Rubin's rules on the complementary log-log scale")
+           " imputations by Rubin's rules on the complementary log-log scale, ",
+           "with Barnard-Rubin degrees of freedom")
   } else {
     ""
   }
   ptest <- if (!with_p) "" else if (x$m == 1L && !x$weighted) "; p: log-rank test" else
     if (x$m == 1L) "; p: robust score test of a weighted Cox model" else
       "; p: Wald test of a Cox model pooled over imputations"
-  paste0(what, design, pooled, ptest, ". NR = not reached.")
+  paste0(what, design, pooled, ptest, ". NR = not reached.",
+         fixed_weights_note(x$design, x$m))
 }
 
 #' @rdname tbl_km
 #' @export
-plot_km <- function(x, conf.int = TRUE) {
+mi_plot_curve <- function(x, conf.int = TRUE) {
   if (!inherits(x, "mi_curve")) {
     cli::cli_abort("{.arg x} must come from {.fn mi_km} or {.fn mi_cif}.")
   }
@@ -553,9 +607,10 @@ print.mi_curve <- function(x, ...) {
   what <- if (x$type == "km") "Kaplan-Meier curve" else "Cumulative incidence curve"
   cli::cli_h1(what)
   cli::cli_bullets(c(
-    "*" = if (x$m > 1L) "Pooled over {x$m} imputations." else "Complete data.",
+    "*" = if (x$m > 1L) "Pooled over {x$m} imputations." else if (isTRUE(x$imputed))
+      "One imputation (no between-imputation variance)." else "Complete data.",
     "*" = "Groups: {.val {unique(strata_label(x$curves$strata))}}.",
-    "i" = "Use {.fn tbl_km}, {.fn tbl_cif} or {.fn plot_km}."
+    "i" = "Use {.fn tbl_km}, {.fn tbl_cif} or {.fn mi_plot_curve}."
   ))
   invisible(x)
 }

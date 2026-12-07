@@ -26,6 +26,14 @@
 #'   convergence or plausibility problems.
 #' @param verbose If `TRUE`, show mice's iteration log.
 #'
+#' @section Cost:
+#' Each imputation runs `maxit` rounds of chained equations over all
+#' incomplete variables, so time grows with `m`, `maxit`, the number of
+#' rows and the number of predictors; memory holds the `m` sets of imputed
+#' values. Later steps call [mice::complete()] once per imputation, which
+#' copies the whole data set each time; with a large cohort and large `m`
+#' prefer `parallel = TRUE` and keep only the columns you need.
+#'
 #' @return An object of class `c("mi_mids", "mids")`. The plan, seed, run
 #'   time and check result are stored in the attributes `mi_plan`, `mi_seed`,
 #'   `mi_runtime` and `mi_check`. For survival plans the imputed data include
@@ -58,6 +66,13 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
     check_count(maxit, "maxit")
     plan$maxit <- as.integer(maxit)
   }
+  est <- m_runtime_estimate(plan$m_details, plan$m, plan$maxit)
+  cli::cli_inform(c("i" = paste0(
+    "Creating m = {plan$m} imputation{?s} with maxit = {plan$maxit} ",
+    "({m_rule_text(plan$m_details)})",
+    if (!is.null(est)) "; estimated run time about {prettyunits_secs(est)}" else "",
+    "."
+  )))
   if (is.null(seed)) {
     seed <- sample.int(.Machine$integer.max, 1L)
     cli::cli_inform(c("i" = "No seed given; using {.code seed = {seed}}. \\
@@ -98,6 +113,13 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
     warn_check(chk)
   }
   imp
+}
+
+# A duration in seconds as "12 seconds", "3.5 minutes" or "1.2 hours".
+prettyunits_secs <- function(s) {
+  if (s < 90) return(paste(signif(s, 2), "seconds"))
+  if (s < 5400) return(paste(signif(s / 60, 2), "minutes"))
+  paste(signif(s / 3600, 2), "hours")
 }
 
 # Make `covariates` (and the plan's treatment, event and Nelson-Aalen
@@ -199,8 +221,13 @@ print.mi_mids <- function(x, ...) {
   chk <- attr(x, "mi_check")
   if (!is.null(chk)) {
     n_flag <- sum(chk$convergence$flag) + sum(chk$plausibility$flag)
+    if (!isTRUE(chk$assessable)) {
+      cli::cli_alert_warning("Convergence not assessable: R-hat needs at least \\
+                              2 imputations and 4 iterations.")
+    }
     if (n_flag == 0L) {
-      cli::cli_alert_success("No convergence or plausibility flags.")
+      cli::cli_alert_success(if (isTRUE(chk$assessable))
+        "No convergence or plausibility flags." else "No plausibility flags.")
     } else {
       cli::cli_alert_warning("{n_flag} flag{?s}; run {.code mi_check(imp)} for details.")
     }

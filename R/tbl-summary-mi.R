@@ -180,7 +180,9 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
                    "; medians, percentiles and ranges from the stacked imputed data"
                  },
                  if (any(x$table_body$row_type == "missing")) {
-                   "; Unknown = missing in the original data"
+                   paste0("; Unknown = number missing in the original data, before ",
+                          "imputation; percentages are of all patients, as every ",
+                          "value is filled in after imputation")
                  },
                  ".")
   x <- gtsummary::modify_source_note(x, note)

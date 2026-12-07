@@ -63,20 +63,25 @@ mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95) {
   per <- lapply(cv$fits, function(f) {
     tab <- summary(f, rmean = tau)$table
     if (is.null(dim(tab))) tab <- matrix(tab, nrow = 1L, dimnames = list("Overall", names(tab)))
-    list(est = tab[, "rmean"], se = tab[, "se(rmean)"], groups = rownames(tab))
+    list(est = tab[, "rmean"], se = tab[, "se(rmean)"], groups = rownames(tab),
+         n = tab[, "n.max"])
   })
   groups <- strata_label(per[[1]]$groups)
   est <- matrix(vapply(per, function(p) unname(p$est), numeric(length(groups))),
                 nrow = length(groups))
   se <- matrix(vapply(per, function(p) unname(p$se), numeric(length(groups))),
                nrow = length(groups))
+  n <- matrix(vapply(per, function(p) unname(p$n), numeric(length(groups))),
+              nrow = length(groups))
+  n <- rowMeans(n)
   rows <- lapply(seq_along(groups), function(g) {
-    pool_rmst(est[g, ], se[g, ]^2, conf.level, paste("RMST", groups[g]), p = FALSE)
+    pool_rmst(est[g, ], se[g, ]^2, conf.level, paste("RMST", groups[g]), p = FALSE,
+              n = n[g])
   })
   if (length(groups) > 1L) {
     rows <- c(rows, lapply(seq_along(groups)[-1], function(g) {
       pool_rmst(est[g, ] - est[1, ], se[g, ]^2 + se[1, ]^2, conf.level,
-                paste(groups[g], "vs", groups[1]), p = TRUE)
+                paste(groups[g], "vs", groups[1]), p = TRUE, n = n[g] + n[1])
     }))
   }
   out <- do.call(rbind, rows)
@@ -92,7 +97,9 @@ arm_max_time <- function(f) {
   min(vapply(split(f$time, arm), max, numeric(1)))
 }
 
-pool_rmst <- function(q, u, conf.level, term, p) {
+# Rubin's rules for one RMST or difference; n (patients in the groups) is
+# the complete-data sample size for the Barnard-Rubin degrees of freedom.
+pool_rmst <- function(q, u, conf.level, term, p, n = Inf) {
   m <- length(q)
   if (m == 1L) {
     qbar <- q
@@ -100,7 +107,7 @@ pool_rmst <- function(q, u, conf.level, term, p) {
     crit <- stats::qnorm(1 - (1 - conf.level) / 2)
     df <- Inf
   } else {
-    pl <- mice::pool.scalar(q, u, n = Inf)
+    pl <- mice::pool.scalar(q, u, n = n, k = 1)
     qbar <- pl$qbar
     se <- sqrt(pl$t)
     df <- pl$df
@@ -120,9 +127,11 @@ print.mi_rmst <- function(x, ...) {
                    weighting = paste0("weighting (", attr(x, "estimand"), ")"),
                    weights = "user-supplied weights", "no matching or weighting")
   cli::cli_bullets(c(
-    "*" = if (attr(x, "m") > 1L) "{attr(x, 'm')} imputations pooled by Rubin's rules; {design}." else
+    "*" = if (attr(x, "m") > 1L) "{attr(x, 'm')} imputations pooled by Rubin's rules \\
+          (Barnard-Rubin degrees of freedom); {design}." else
       "Complete data; {design}.",
-    "*" = "Differences are against the first group."
+    "*" = "Differences are against the first group.",
+    "i" = if (attr(x, "design") %in% c("matching", "weighting")) trimws(fixed_weights_note(attr(x, "design"), 2L))
   ))
   show <- tidy.mi_rmst(x)
   show[] <- lapply(show, function(v) if (is.numeric(v)) signif(v, 3) else v)

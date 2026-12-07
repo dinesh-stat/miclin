@@ -44,3 +44,14 @@ add_status <- function(d, seed = 1) {
 }
 
 surv_f <- function() survival::Surv(time, event) ~ treated
+
+# Pooled curve values at given times, one row per stratum and time.
+curve_at_times <- function(km, times) {
+  cv <- km$curves
+  out <- lapply(unique(cv$strata), function(s) {
+    d <- cv[cv$strata == s, ]
+    d <- d[order(d$time), ]
+    d[vapply(times, function(t) max(which(d$time <= t)), integer(1)), ]
+  })
+  do.call(rbind, out)
+}

@@ -70,7 +70,11 @@ mi_weight(data, formula, ...)
 \arguments{
 \item{data}{A data frame, or a \code{mids} or \code{mi_mids} object.}
 
-\item{formula}{A formula \code{treatment ~ covariates} for the propensity score.}
+\item{formula}{A formula \code{treatment ~ covariates} for the propensity score.
+Name the covariates: \code{treatment ~ .} is refused, because on imputed or
+survival data \code{.} would also pull in the outcome, the follow-up time,
+identifiers and helper columns such as \code{.nelson_aalen}, and conditioning
+the propensity score on the outcome biases the effect estimate.}
 
 \item{...}{Passed to the underlying matching or weighting function.}
 

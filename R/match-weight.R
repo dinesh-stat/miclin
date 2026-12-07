@@ -34,6 +34,10 @@
 #'
 #' @param data A data frame, or a `mids` or `mi_mids` object.
 #' @param formula A formula `treatment ~ covariates` for the propensity score.
+#'   Name the covariates: `treatment ~ .` is refused, because on imputed or
+#'   survival data `.` would also pull in the outcome, the follow-up time,
+#'   identifiers and helper columns such as `.nelson_aalen`, and conditioning
+#'   the propensity score on the outcome biases the effect estimate.
 #' @param approach For imputed data: `"within"` or `"across"`.
 #' @param method Matching method (see [MatchIt::matchit()]) or weighting
 #'   method (see [WeightIt::weightit()]).
@@ -465,6 +469,14 @@ causal_data <- function(x, i, all = FALSE) {
   d
 }
 
+# Treatment and weights of imputation i, read from the fitted matching or
+# weighting object without building the completed data (much cheaper than
+# complete() for large data, and called repeatedly for notes and reports).
+treat_weights <- function(x, i) {
+  obj <- if (is_mi_causal(x)) x$models[[i]] else x
+  list(treat = as.vector(obj$treat), weights = as.vector(obj$weights))
+}
+
 n_imputations <- function(x) {
   if (is_mi_causal(x)) return(length(x$models))
   if (mice::is.mids(x)) return(x$m)
@@ -503,8 +515,8 @@ mi_ess <- function(x) {
   info <- causal_info(x)
   m <- n_imputations(x)
   rows <- lapply(seq_len(m), function(i) {
-    d <- causal_data(x, i, all = TRUE)
-    tr <- d[[info$treatment]]
+    d <- treat_weights(x, i)
+    tr <- d$treat
     arms <- sort(unique(tr))
     do.call(rbind, lapply(arms, function(a) {
       w <- d$weights[tr == a]
@@ -531,8 +543,8 @@ target_dropped <- function(x) {
   est <- toupper(info$estimand)
   if (info$type != "matching" || !est %in% c("ATT", "ATC")) return(NULL)
   k <- vapply(seq_len(n_imputations(x)), function(i) {
-    d <- causal_data(x, i, all = TRUE)
-    tr <- d[[info$treatment]]
+    d <- treat_weights(x, i)
+    tr <- d$treat
     lv <- sort(unique(tr))
     target <- if (est == "ATT") lv[length(lv)] else lv[1]
     sum(tr == target & d$weights == 0)

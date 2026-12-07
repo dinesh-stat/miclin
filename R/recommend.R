@@ -14,6 +14,12 @@
 #' * `"white"`: [m_rule_white()], 100 times the share of incomplete rows.
 #' * `"fixed"`: uses `m` as given.
 #'
+#' Run time and memory grow about linearly with `m` (and with `maxit` and
+#' the number of rows), and every later analysis (matching, weighting,
+#' models, tables) is repeated `m` times, so a large `m` (say over 50) on a
+#' large cohort can take long. `print()` and [mi_impute()] state the `m`
+#' chosen and why, and, after a pilot run, a rough run-time estimate.
+#'
 #' @section Methods:
 #' Each incomplete variable gets `pmm` (continuous, counts and 0/1 numbers),
 #' `logreg` (binary factors), `polyreg` (unordered factors), or `polr`
@@ -272,6 +278,7 @@ mi_recommend <- function(data,
                                             c(treatment, time, event, outcome)),
                        seed = seed)
     m_details$fmi <- pilot$fmi
+    m_details$pilot_seconds <- pilot$seconds
     m_details$pilot_m <- as.integer(pilot_m)
     if (is.na(pilot$fmi)) {
       m_final <- m_white
@@ -313,6 +320,29 @@ mi_recommend <- function(data,
   )
 }
 
+# Why m was chosen, in words.
+m_rule_text <- function(md) {
+  switch(
+    md$rule,
+    von_hippel = paste0("von Hippel rule: pilot FMI ",
+                        formatC(md$fmi, format = "f", digits = 2),
+                        " (upper bound ",
+                        formatC(md$fmi_upper, format = "f", digits = 2),
+                        ") from ", md$pilot_m, " imputations"),
+    white = paste0("White rule: ", fmt_pct(md$frac_incomplete),
+                   " of rows incomplete"),
+    fixed = "fixed by the user"
+  )
+}
+
+# Rough run time of the full imputation, scaled from the pilot run
+# (pilot_m imputations, 5 iterations). NULL without a pilot.
+m_runtime_estimate <- function(md, m, maxit) {
+  s <- md$pilot_seconds
+  if (is.null(s) || !is.finite(s) || is.na(md$pilot_m)) return(NULL)
+  s * (m / md$pilot_m) * (maxit / 5)
+}
+
 role_reason <- function(v, treatment, time, event, id = NULL, exclude = NULL) {
   if (identical(v, id)) return("identifier; kept in the data, not used")
   if (v %in% exclude) return("excluded by the user; kept in the data, not used")
@@ -339,6 +369,7 @@ pilot_fmi <- function(d, method, pred, maxit, pilot_m, treatment, time, event,
     fit_fun <- function(dd) stats::glm(as.formula(f), data = dd,
                                        family = stats::binomial())
   }
+  start <- Sys.time()
   tryCatch({
     imp <- mice::mice(d, m = pilot_m, method = method, predictorMatrix = pred,
                       maxit = maxit, seed = seed, printFlag = FALSE)
@@ -346,7 +377,8 @@ pilot_fmi <- function(d, method, pred, maxit, pilot_m, treatment, time, event,
     pooled <- suppressWarnings(mice::pool(mice::as.mira(fits)))
     fmi <- pooled$pooled$fmi
     fmi <- fmi[is.finite(fmi)]
-    list(fmi = if (length(fmi)) max(fmi) else NA_real_, error = "no finite FMI")
+    list(fmi = if (length(fmi)) max(fmi) else NA_real_, error = "no finite FMI",
+         seconds = as.numeric(difftime(Sys.time(), start, units = "secs")))
   }, error = function(e) list(fmi = NA_real_, error = conditionMessage(e)))
 }
 
@@ -354,17 +386,7 @@ pilot_fmi <- function(d, method, pred, maxit, pilot_m, treatment, time, event,
 print.mi_plan <- function(x, ...) {
   md <- x$m_details
   cli::cli_h1("Imputation plan")
-  rule_txt <- switch(
-    md$rule,
-    von_hippel = paste0("von Hippel rule: pilot FMI ",
-                        formatC(md$fmi, format = "f", digits = 2),
-                        " (upper bound ",
-                        formatC(md$fmi_upper, format = "f", digits = 2),
-                        ") from ", md$pilot_m, " imputations"),
-    white = paste0("White rule: ", fmt_pct(md$frac_incomplete),
-                   " of rows incomplete"),
-    fixed = "fixed by the user"
-  )
+  rule_txt <- m_rule_text(md)
   cli::cli_bullets(c(
     "*" = "m = {x$m} ({rule_txt}).",
     "*" = "maxit = {x$maxit} (heuristic: 20 when a variable is over 30% \\

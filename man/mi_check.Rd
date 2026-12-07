@@ -16,7 +16,9 @@ in proportions) above which a variable is flagged.}
 }
 \value{
 An object of class \code{mi_check}: a list with data frames
-\code{convergence} (\code{variable}, \code{rhat_mean}, \code{rhat_var}, \code{flag}) and
+\code{convergence} (\code{variable}, \code{rhat_mean}, \code{rhat_var}, \code{flag}),
+\code{assessable} (\code{TRUE} when R-hat could be computed for every imputed
+variable) and
 \code{plausibility} (\code{variable}, \code{n_imputed}, \code{out_of_range}, \code{difference},
 \code{flag}), and the thresholds used.
 }
@@ -28,7 +30,8 @@ An object of class \code{mi_check}: a list with data frames
 \item \strong{Convergence}: the Gelman-Rubin potential scale reduction factor
 (R-hat) of the chain means and chain variances over the second half of
 the iterations. Values above \code{rhat_threshold} suggest more iterations
-are needed. Needs at least 2 imputations and 4 iterations.
+are needed. Needs at least 2 imputations and 4 iterations; otherwise
+convergence is reported as \emph{not assessable}, never as a pass.
 \item \strong{Plausibility}: for numeric variables, the share of imputed values
 outside the observed range and the standardized difference between
 imputed and observed means; for categorical variables, the largest

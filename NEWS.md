@@ -24,7 +24,7 @@
 
 * Curves: `mi_km()` and `mi_cif()` estimate weighted Kaplan-Meier and
   cumulative incidence curves, pooled on the complementary log-log scale;
-  `tbl_km()`, `tbl_cif()` and `plot_km()` report them.
+  `tbl_km()`, `tbl_cif()` and `mi_plot_curve()` report them.
 
 * `ps_recommend()` and `tbl_ps_recommend()` compare weighting and matching
   methods by balance and effective sample size and recommend one.

@@ -2,15 +2,6 @@ km_f <- function() survival::Surv(time, event) ~ treated
 
 # Pooled curve values at `times`, ordered like summary.survfit(): by
 # stratum, then time (last step at or before each time).
-curve_at_times <- function(km, times) {
-  cv <- km$curves
-  out <- lapply(unique(cv$strata), function(s) {
-    d <- cv[cv$strata == s, ]
-    d <- d[order(d$time), ]
-    d[vapply(times, function(t) max(which(d$time <= t)), integer(1)), ]
-  })
-  do.call(rbind, out)
-}
 
 test_that("complete-data KM equals survfit", {
   cc <- cohort_cc()
@@ -45,8 +36,18 @@ test_that("pooled KM over identical copies equals the single KM", {
   b <- curve_at_times(single, c(1, 3, 5))
   expect_equal(pooled$m, 2)
   expect_equal(a$estimate, b$estimate, tolerance = 1e-8)
-  expect_equal(a$conf.low, b$conf.low, tolerance = 1e-6)
-  expect_equal(a$conf.high, b$conf.high, tolerance = 1e-6)
+  # No between-imputation variance: the interval is the single-data
+  # interval with the normal quantile replaced by a t quantile on the
+  # Barnard-Rubin degrees of freedom, (n / (n + 2)) * (n - 1) for n
+  # patients in the group (complete-data df n - 1).
+  n <- as.numeric(table(cc$treated))[match(b$strata, unique(b$strata))]
+  df <- n / (n + 2) * (n - 1)
+  ratio <- stats::qt(0.975, df) / stats::qnorm(0.975)
+  q0 <- log(-log(b$estimate))
+  lo <- exp(-exp(q0 + (log(-log(b$conf.low)) - q0) * ratio))
+  hi <- exp(-exp(q0 + (log(-log(b$conf.high)) - q0) * ratio))
+  expect_equal(a$conf.low, lo, tolerance = 1e-6)
+  expect_equal(a$conf.high, hi, tolerance = 1e-6)
 })
 
 test_that("tbl_km shows survival at the requested times and a p-value", {
@@ -88,9 +89,9 @@ test_that("CIF equals the Aalen-Johansen estimate", {
   expect_error(tbl_km(ci, times = 1), "tbl_cif")
 })
 
-test_that("plot_km returns a ggplot", {
+test_that("mi_plot_curve returns a ggplot", {
   skip_if_not_installed("ggplot2")
-  p <- plot_km(mi_km(cohort_cc(), km_f()))
+  p <- mi_plot_curve(mi_km(cohort_cc(), km_f()))
   expect_s3_class(p, "ggplot")
 })
 
