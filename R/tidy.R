@@ -22,7 +22,9 @@ generics::glance
 #'   maximum) and the variance ratio and Kolmogorov-Smirnov statistic after
 #'   adjustment (means over imputations).
 #' * Curves from [mi_km()] and [mi_cif()]: `tidy()` gives the pooled curve
-#'   with its confidence limits, by group.
+#'   with its confidence limits, by group; with `times`, the estimates at
+#'   those times and the numbers at risk (averaged over imputations, and
+#'   sums of weights for weighted curves).
 #'
 #' With `exponentiate = TRUE` the estimate and confidence limits are ratios
 #' (hazard, subdistribution hazard, odds or rate ratios); `std.error` and
@@ -34,6 +36,8 @@ generics::glance
 #' @param conf.level Confidence level.
 #' @param exponentiate Report ratios? Defaults to `TRUE` for every family but
 #'   `"linear"`.
+#' @param times For curves: times at which to report the estimates and
+#'   numbers at risk; `NULL` gives the whole curve.
 #' @param threshold For `glance()` of a balance: the absolute SMD below which
 #'   a covariate counts as balanced.
 #' @param ... Not used.
@@ -178,9 +182,16 @@ glance.mi_balance <- function(x, threshold = 0.1, ...) {
 
 #' @rdname miclin_tidiers
 #' @export
-tidy.mi_curve <- function(x, ...) {
-  cv <- x$curves
+tidy.mi_curve <- function(x, times = NULL, ...) {
+  if (is.null(times)) {
+    cv <- x$curves
+    cv$strata <- strata_label(cv$strata)
+    return(dplyr::as_tibble(cv))
+  }
+  cv <- pool_curves(x$fits, times, x$type, x$cause, x$conf.level)
   cv$strata <- strata_label(cv$strata)
+  rt <- risk_table(x, times)
+  cv$n.risk <- rt$n.risk[match(paste(cv$strata, cv$time), paste(rt$strata, rt$time))]
   dplyr::as_tibble(cv)
 }
 

@@ -426,6 +426,10 @@ plot_km <- function(x, conf.int = TRUE) {
     cli::cli_abort("{.arg x} must come from {.fn mi_km} or {.fn mi_cif}.")
   }
   rlang::check_installed("ggplot2", reason = "to plot curves.")
+  curve_plot(x, conf.int) + ggplot2::coord_cartesian(ylim = c(0, 1))
+}
+
+curve_plot <- function(x, conf.int) {
   cv <- x$curves
   start <- unique(cv["strata"])
   start$time <- 0
@@ -447,10 +451,97 @@ plot_km <- function(x, conf.int = TRUE) {
     )
   }
   p + ggplot2::geom_step(na.rm = TRUE) +
-    ggplot2::coord_cartesian(ylim = c(0, 1)) +
     ggplot2::labs(x = "Time", y = ylab, colour = NULL, fill = NULL,
                   caption = if (x$m > 1L) paste0("Pooled over m = ", x$m, " imputations") else NULL) +
     ggplot2::theme_minimal()
+}
+
+# Numbers at risk by group at `times`, averaged over imputations (sums of
+# weights when the curves are weighted).
+risk_table <- function(x, times) {
+  per <- lapply(x$fits, function(f) {
+    sm <- summary(f, times = times, extend = TRUE)
+    n <- if (is.matrix(sm$n.risk)) sm$n.risk[, 1] else sm$n.risk
+    strata <- if (is.null(sm$strata)) rep("Overall", length(sm$time)) else as.character(sm$strata)
+    data.frame(strata = strata, time = sm$time, n.risk = n, stringsAsFactors = FALSE)
+  })
+  out <- per[[1]]
+  key <- paste(out$strata, out$time, sep = "\r")
+  n <- vapply(per, function(p) p$n.risk[match(key, paste(p$strata, p$time, sep = "\r"))],
+              numeric(length(key)))
+  out$n.risk <- rowMeans(matrix(n, nrow = length(key)), na.rm = TRUE)
+  out$strata <- strata_label(out$strata)
+  out
+}
+
+#' Plot pooled survival curves with a risk table
+#'
+#' `mi_km_plot()` draws the curves of [mi_km()] (or [mi_cif()]) by group,
+#' with pooled confidence bands, and adds the numbers at risk under the
+#' plot. For imputed data the numbers at risk are averaged over imputations;
+#' for weighted curves they are the sums of the weights of the patients at
+#' risk, so they need not be whole numbers. `autoplot()` on an `mi_curve`
+#' draws the same plot.
+#'
+#' The risk table is drawn inside the same ggplot (below the time axis), so
+#' only ggplot2 is needed and the result can be modified and saved like any
+#' ggplot. Use [tidy()] with `times` to get the numbers as a data frame.
+#'
+#' @param x,object An `mi_curve` object from [mi_km()] or [mi_cif()].
+#' @param times Times for the risk table. Defaults to about five round
+#'   times across the follow-up.
+#' @param risk_table Add the numbers at risk?
+#' @param conf.int Draw confidence bands?
+#' @param digits Decimal places for the numbers at risk; defaults to 0 for
+#'   unweighted complete data and 1 otherwise.
+#' @param ... Passed to `mi_km_plot()`.
+#' @return A ggplot.
+#' @export
+#' @examples
+#' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
+#' km <- mi_km(cc, survival::Surv(time, event) ~ treated)
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   mi_km_plot(km, times = 0:5)
+#' }
+mi_km_plot <- function(x, times = NULL, risk_table = TRUE, conf.int = TRUE,
+                       digits = NULL) {
+  if (!inherits(x, "mi_curve")) {
+    cli::cli_abort("{.arg x} must come from {.fn mi_km} or {.fn mi_cif}.")
+  }
+  rlang::check_installed("ggplot2", reason = "to plot curves.")
+  p <- curve_plot(x, conf.int)
+  if (!risk_table) return(p + ggplot2::coord_cartesian(ylim = c(0, 1)))
+  if (is.null(times)) {
+    times <- pretty(c(0, max(x$curves$time)), n = 5)
+    times <- times[times <= max(x$curves$time)]
+  }
+  if (!is.numeric(times) || anyNA(times)) {
+    cli::cli_abort("{.arg times} must be numeric times.")
+  }
+  digits <- digits %||% if (x$m == 1L && !x$weighted) 0L else 1L
+  rt <- risk_table(x, times)
+  groups <- unique(rt$strata)
+  step <- 0.07
+  rt$y <- -0.12 - step * (match(rt$strata, groups) - 1)
+  rt$label <- formatC(rt$n.risk, format = "f", digits = digits)
+  ymin <- min(rt$y) - step / 2
+  p + ggplot2::geom_text(
+    data = rt, ggplot2::aes(x = .data$time, y = .data$y, label = .data$label,
+                            colour = .data$strata),
+    inherit.aes = FALSE, size = 3, show.legend = FALSE
+  ) +
+    ggplot2::annotate("text", x = min(times), y = -0.06, label = "Number at risk",
+                      hjust = 0, size = 3, fontface = "bold") +
+    ggplot2::geom_hline(yintercept = 0, colour = "grey80") +
+    ggplot2::scale_y_continuous(breaks = seq(0, 1, by = 0.25)) +
+    ggplot2::scale_x_continuous(breaks = times) +
+    ggplot2::coord_cartesian(ylim = c(ymin, 1), clip = "off")
+}
+
+#' @rdname mi_km_plot
+#' @exportS3Method ggplot2::autoplot
+autoplot.mi_curve <- function(object, ...) {
+  mi_km_plot(object, ...)
 }
 
 #' @export

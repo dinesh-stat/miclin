@@ -36,7 +36,7 @@
 
 \method{glance}{mi_balance}(x, threshold = 0.1, ...)
 
-\method{tidy}{mi_curve}(x, ...)
+\method{tidy}{mi_curve}(x, times = NULL, ...)
 
 \method{glance}{mi_curve}(x, ...)
 }
@@ -55,6 +55,9 @@
 
 \item{threshold}{For \code{glance()} of a balance: the absolute SMD below which
 a covariate counts as balanced.}
+
+\item{times}{For curves: times at which to report the estimates and
+numbers at risk; \code{NULL} gives the whole curve.}
 }
 \value{
 A data frame (tibble).
@@ -76,7 +79,9 @@ difference summarised over imputations (mean, median, minimum and
 maximum) and the variance ratio and Kolmogorov-Smirnov statistic after
 adjustment (means over imputations).
 \item Curves from \code{\link[=mi_km]{mi_km()}} and \code{\link[=mi_cif]{mi_cif()}}: \code{tidy()} gives the pooled curve
-with its confidence limits, by group.
+with its confidence limits, by group; with \code{times}, the estimates at
+those times and the numbers at risk (averaged over imputations, and
+sums of weights for weighted curves).
 }
 
 With \code{exponentiate = TRUE} the estimate and confidence limits are ratios

@@ -46,6 +46,24 @@
   imputation and pools the per-term and global statistics with the D2 rule,
   reporting the share of imputations with p < 0.05.
 
+* `tbl_compare_cc_mi()` puts complete-case and multiple-imputation
+  estimates of the same model side by side, repeating any matching or
+  weighting on the complete cases, with the n of each analysis.
+
+* `mi_km_plot()` (and `autoplot()` on `mi_km()`/`mi_cif()` results) draws
+  pooled curves with confidence bands and a table of numbers at risk
+  averaged over imputations (sums of weights when weighted); `tidy()` with
+  `times` returns them.
+
+* `mi_sensitivity()` runs a delta-adjustment (pattern-mixture) sensitivity
+  analysis for data missing not at random: additive shifts for continuous
+  variables and log-odds shifts for binary ones, with `print()`, `tidy()`
+  and `plot()` methods.
+
+* `mi_evalue()` computes E-values (VanderWeele and Ding) for hazard, odds
+  and risk ratios from a model or from numbers, with the common-outcome
+  conversions.
+
 * Behaviour worth knowing:
   - `mi_match()` uses no caliper by default, so every treated patient is
     kept for the ATT; with a caliper, the label, table notes and

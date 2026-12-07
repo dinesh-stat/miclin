@@ -13,9 +13,11 @@ reference:
   - title: Balance
     contents: [mi_balance, mi_love_plot, mi_ps_plot]
   - title: Outcome models
-    contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare, mi_ph_test]
+    contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare, tbl_compare_cc_mi, mi_ph_test]
   - title: Survival and incidence curves
-    contents: [mi_km, tbl_km]
+    contents: [mi_km, tbl_km, mi_km_plot]
+  - title: Sensitivity analysis
+    contents: [mi_sensitivity, mi_evalue]
   - title: Other weights
     contents: [ip_weights, combine_weights]
   - title: Reporting
