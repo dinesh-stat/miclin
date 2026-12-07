@@ -78,7 +78,12 @@ mi_weight(
 
 - formula:
 
-  A formula `treatment ~ covariates` for the propensity score.
+  A formula `treatment ~ covariates` for the propensity score. Name the
+  covariates: `treatment ~ .` is refused, because on imputed or survival
+  data `.` would also pull in the outcome, the follow-up time,
+  identifiers and helper columns such as `.nelson_aalen`, and
+  conditioning the propensity score on the outcome biases the effect
+  estimate.
 
 - ...:
 
@@ -224,6 +229,7 @@ mi_ess(w)
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 3 imputations with maxit = 10 (fixed by the user).
 ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
 matched <- mi_match(imp, ps)
 weighted <- mi_weight(imp, ps, restrict = "crump")

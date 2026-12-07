@@ -478,7 +478,7 @@ data frame is <code><a href="https://www.danieldsjoberg.com/gtsummary/reference/
 </tbody>
 </table>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/tbl_km.html">plot_km</a></span><span class="op">(</span><span class="va">km</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tbl_km.html">mi_plot_curve</a></span><span class="op">(</span><span class="va">km</span><span class="op">)</span></span></code></pre></div>
 <p><img src="complete-data_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="576"></p>
 </div>
 <div class="section level2">
@@ -587,6 +587,9 @@ split the events into a relapse and a competing death at random:</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Fine-Gray model</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Complete data; weighting (ATE).</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Variance: robust (sandwich) standard errors.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Standard errors treat the estimated weights as fixed and ignore the</span></span>
+<span><span class="co">#&gt;   estimation of the propensity score; use mi_bootstrap() for a variance that</span></span>
+<span><span class="co">#&gt;   accounts for it.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     term  SHR conf.low conf.high p.value</span></span>
 <span><span class="co">#&gt;  treated 0.74    0.556     0.984  0.0381</span></span></code></pre></div>

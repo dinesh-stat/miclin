@@ -94,6 +94,17 @@ the helper column `.nelson_aalen`;
 [`mi_complete()`](https://dinesh-stat.github.io/miclin/reference/mi_complete.md)
 drops it.
 
+## Cost
+
+Each imputation runs `maxit` rounds of chained equations over all
+incomplete variables, so time grows with `m`, `maxit`, the number of
+rows and the number of predictors; memory holds the `m` sets of imputed
+values. Later steps call
+[`mice::complete()`](https://tidyr.tidyverse.org/reference/complete.html)
+once per imputation, which copies the whole data set each time; with a
+large cohort and large `m` prefer `parallel = TRUE` and keep only the
+columns you need.
+
 ## Examples
 
 ``` r
@@ -102,6 +113,7 @@ plan <- mi_recommend(miclin_cohort, treatment = "treated",
                      time = "time", event = "event", id = "id",
                      m_rule = "fixed", m = 5)
 imp <- mi_impute(miclin_cohort, plan, seed = 2024)
+#> ℹ Creating m = 5 imputations with maxit = 10 (fixed by the user).
 #> Warning: Possible non-convergence (R-hat > 1.1) for "bmi" and "smoking".
 #> ℹ Consider a larger `maxit` and look at `plot(imp)`.
 imp
@@ -109,7 +121,7 @@ imp
 #> ── Multiply imputed data ───────────────────────────────────────────────────────
 #> • 5 imputations of 1000 rows, maxit = 10.
 #> • Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> • Seed 2024; ran in 1.7 secs.
+#> • Seed 2024; ran in 1.9 secs.
 #> ! 2 flags; run `mi_check(imp)` for details.
 #> ℹ m = 5 is below the White rule (49)
 head(mi_complete(imp, action = 1))

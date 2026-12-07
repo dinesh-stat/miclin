@@ -87,6 +87,7 @@ A `tbl_summary_mi` object.
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 3 imputations with maxit = 10 (fixed by the user).
 tbl_summary_mi(imp, by = "treated", include = c("bmi", "smoking")) |>
   gtsummary::add_overall() |>
   gtsummary::add_n()

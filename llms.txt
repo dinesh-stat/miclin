@@ -227,7 +227,7 @@ By contributing to this project, you agree to abide by its terms.
   : Kaplan-Meier and cumulative incidence curves, weighted and pooled
 - [`tbl_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
   [`tbl_cif()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
-  [`plot_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
+  [`mi_plot_curve()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
   : Tables and plots of survival and cumulative incidence curves
 - [`mi_km_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md)
   [`autoplot(`*`<mi_curve>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md)

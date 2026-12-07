@@ -40,6 +40,7 @@ A character string of class `"mi_report"`, printed wrapped.
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 3 imputations with maxit = 10 (fixed by the user).
 w <- mi_weight(imp, treated ~ age + sex + bmi + diabetes + stage +
                  smoking + egfr + crp)
 fit <- mi_cox(w, survival::Surv(time, event) ~ treated)
@@ -59,9 +60,12 @@ mi_report(imp, w, fit)
 #> MatchThem). After adjustment the largest absolute standardized mean difference
 #> was 0.017 (all below 0.1). The outcome was analysed with a Cox proportional
 #> hazards model with the estimated weights, using robust (sandwich) standard
-#> errors. Estimates from the 3 imputed datasets were combined by Rubin's rules
-#> with Barnard-Rubin degrees of freedom. The estimated HR for treated was 0.78
-#> (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld
-#> residuals; the global test had p < 0.05 in 0% of imputations.
+#> errors. Standard errors treat the estimated weights as fixed and ignore the
+#> estimation of the propensity score; use mi_bootstrap() for a variance that
+#> accounts for it. Estimates from the 3 imputed datasets were combined by Rubin's
+#> rules with Barnard-Rubin degrees of freedom (Barnard and Rubin 1999). The
+#> estimated HR for treated was 0.78 (95% CI 0.66 to 0.93). Proportional hazards
+#> were assessed with Schoenfeld residuals; the global test had p < 0.05 in 0% of
+#> imputations.
 # }
 ```

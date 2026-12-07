@@ -85,6 +85,7 @@ draws a love plot.
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 2,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 2 imputations with maxit = 10 (fixed by the user).
 w <- mi_weight(imp, treated ~ age + sex + bmi + stage + smoking + crp)
 bal <- mi_balance(w)
 tbl_balance(bal)

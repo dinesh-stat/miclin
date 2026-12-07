@@ -138,6 +138,15 @@ and `diagnosis`.
 
 - `"fixed"`: uses `m` as given.
 
+Run time and memory grow about linearly with `m` (and with `maxit` and
+the number of rows), and every later analysis (matching, weighting,
+models, tables) is repeated `m` times, so a large `m` (say over 50) on a
+large cohort can take long.
+[`print()`](https://rdrr.io/r/base/print.html) and
+[`mi_impute()`](https://dinesh-stat.github.io/miclin/reference/mi_impute.md)
+state the `m` chosen and why, and, after a pilot run, a rough run-time
+estimate.
+
 ## Methods
 
 Each incomplete variable gets `pmm` (continuous, counts and 0/1

@@ -96,6 +96,9 @@ mi_rmst(w, survival::Surv(time, event) ~ treated, tau = 5)
 #> ── Restricted mean survival time up to 5 ───────────────────────────────────────
 #> • Complete data; weighting (ATE).
 #> • Differences are against the first group.
+#> ℹ Standard errors treat the estimated weights as fixed and ignore the
+#>   estimation of the propensity score; use mi_bootstrap() for a variance that
+#>   accounts for it.
 #> 
 #>    term estimate std.error conf.low conf.high p.value
 #>  RMST 0    3.460     0.106   3.2500     3.670      NA

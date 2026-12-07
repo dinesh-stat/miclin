@@ -157,6 +157,9 @@ mi_cox(w, survival::Surv(time, event) ~ treated)
 #> ── Cox model ───────────────────────────────────────────────────────────────────
 #> • Complete data; weighting (ATE).
 #> • Variance: robust (sandwich) standard errors.
+#> ℹ Standard errors treat the estimated weights as fixed and ignore the
+#>   estimation of the propensity score; use mi_bootstrap() for a variance that
+#>   accounts for it.
 #> • Proportional hazards: global test p = 0.54.
 #> 
 #>     term    HR conf.low conf.high p.value
@@ -165,6 +168,7 @@ mi_cox(w, survival::Surv(time, event) ~ treated)
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 3 imputations with maxit = 10 (fixed by the user).
 crude <- mi_cox(imp, survival::Surv(time, event) ~ treated)
 crude
 #> 

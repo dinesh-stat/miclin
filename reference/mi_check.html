@@ -63,7 +63,9 @@ in proportions) above which a variable is flagged.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>mi_check</code>: a list with data frames
-<code>convergence</code> (<code>variable</code>, <code>rhat_mean</code>, <code>rhat_var</code>, <code>flag</code>) and
+<code>convergence</code> (<code>variable</code>, <code>rhat_mean</code>, <code>rhat_var</code>, <code>flag</code>),
+<code>assessable</code> (<code>TRUE</code> when R-hat could be computed for every imputed
+variable) and
 <code>plausibility</code> (<code>variable</code>, <code>n_imputed</code>, <code>out_of_range</code>, <code>difference</code>,
 <code>flag</code>), and the thresholds used.</p>
     </div>
@@ -73,7 +75,8 @@ in proportions) above which a variable is flagged.</p></dd>
 <ul><li><p><strong>Convergence</strong>: the Gelman-Rubin potential scale reduction factor
 (R-hat) of the chain means and chain variances over the second half of
 the iterations. Values above <code>rhat_threshold</code> suggest more iterations
-are needed. Needs at least 2 imputations and 4 iterations.</p></li>
+are needed. Needs at least 2 imputations and 4 iterations; otherwise
+convergence is reported as <em>not assessable</em>, never as a pass.</p></li>
 <li><p><strong>Plausibility</strong>: for numeric variables, the share of imputed values
 outside the observed range and the standardized difference between
 imputed and observed means; for categorical variables, the largest
@@ -87,6 +90,7 @@ missing at random, so a flag means "look at the plot", not "wrong".</p></li>
 <span class="r-in"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_impute.html">mi_impute</a></span><span class="op">(</span><span class="va">miclin_cohort</span>, treatment <span class="op">=</span> <span class="st">"treated"</span>, time <span class="op">=</span> <span class="st">"time"</span>,</span></span>
 <span class="r-in"><span>                 event <span class="op">=</span> <span class="st">"event"</span>, id <span class="op">=</span> <span class="st">"id"</span>, m_rule <span class="op">=</span> <span class="st">"fixed"</span>, m <span class="op">=</span> <span class="fl">5</span>,</span></span>
 <span class="r-in"><span>                 seed <span class="op">=</span> <span class="fl">1</span>, check <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Creating m = 5 imputations with maxit = 10 (fixed by the user).</span>
 <span class="r-in"><span><span class="fu">mi_check</span><span class="op">(</span><span class="va">imp</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Imputation checks</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────────────</span></span>

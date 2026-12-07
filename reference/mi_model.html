@@ -173,6 +173,9 @@ global test p &lt; 0.05 is stored in the attribute <code>"ph_check"</code>.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Cox model</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Complete data; weighting (ATE).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Variance: robust (sandwich) standard errors.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Standard errors treat the estimated weights as fixed and ignore the</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   estimation of the propensity score; use mi_bootstrap() for a variance that</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   accounts for it.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Proportional hazards: global test p = 0.54.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     term    HR conf.low conf.high p.value</span>
@@ -181,6 +184,7 @@ global test p &lt; 0.05 is stored in the attribute <code>"ph_check"</code>.</p>
 <span class="r-in"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_impute.html">mi_impute</a></span><span class="op">(</span><span class="va">miclin_cohort</span>, treatment <span class="op">=</span> <span class="st">"treated"</span>, time <span class="op">=</span> <span class="st">"time"</span>,</span></span>
 <span class="r-in"><span>                 event <span class="op">=</span> <span class="st">"event"</span>, id <span class="op">=</span> <span class="st">"id"</span>, m_rule <span class="op">=</span> <span class="st">"fixed"</span>, m <span class="op">=</span> <span class="fl">3</span>,</span></span>
 <span class="r-in"><span>                 seed <span class="op">=</span> <span class="fl">1</span>, check <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Creating m = 3 imputations with maxit = 10 (fixed by the user).</span>
 <span class="r-in"><span><span class="va">crude</span> <span class="op">&lt;-</span> <span class="fu">mi_cox</span><span class="op">(</span><span class="va">imp</span>, <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">crude</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>

@@ -173,7 +173,12 @@ on <code>treatment</code> and the covariates, or a linear or logistic model of
 missing information. Without an outcome it falls back to <code>"white"</code>.</p></li>
 <li><p><code>"white"</code>: <code><a href="m_rule_white.html">m_rule_white()</a></code>, 100 times the share of incomplete rows.</p></li>
 <li><p><code>"fixed"</code>: uses <code>m</code> as given.</p></li>
-</ul></div>
+</ul><p>Run time and memory grow about linearly with <code>m</code> (and with <code>maxit</code> and
+the number of rows), and every later analysis (matching, weighting,
+models, tables) is repeated <code>m</code> times, so a large <code>m</code> (say over 50) on a
+large cohort can take long. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="mi_impute.html">mi_impute()</a></code> state the <code>m</code>
+chosen and why, and, after a pilot run, a rough run-time estimate.</p>
+    </div>
     <div class="section level2">
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
 

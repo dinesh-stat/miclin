@@ -124,6 +124,17 @@ time and check result are stored in the attributes <code>mi_plan</code>, <code>m
 <code>mi_runtime</code> and <code>mi_check</code>. For survival plans the imputed data include
 the helper column <code>.nelson_aalen</code>; <code><a href="mi_complete.html">mi_complete()</a></code> drops it.</p>
     </div>
+    <div class="section level2">
+    <h2 id="cost">Cost<a class="anchor" aria-label="anchor" href="#cost"></a></h2>
+
+
+<p>Each imputation runs <code>maxit</code> rounds of chained equations over all
+incomplete variables, so time grows with <code>m</code>, <code>maxit</code>, the number of
+rows and the number of predictors; memory holds the <code>m</code> sets of imputed
+values. Later steps call <code><a href="https://tidyr.tidyverse.org/reference/complete.html" class="external-link">mice::complete()</a></code> once per imputation, which
+copies the whole data set each time; with a large cohort and large <code>m</code>
+prefer <code>parallel = TRUE</code> and keep only the columns you need.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -132,6 +143,7 @@ the helper column <code>.nelson_aalen</code>; <code><a href="mi_complete.html">m
 <span class="r-in"><span>                     time <span class="op">=</span> <span class="st">"time"</span>, event <span class="op">=</span> <span class="st">"event"</span>, id <span class="op">=</span> <span class="st">"id"</span>,</span></span>
 <span class="r-in"><span>                     m_rule <span class="op">=</span> <span class="st">"fixed"</span>, m <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu">mi_impute</span><span class="op">(</span><span class="va">miclin_cohort</span>, <span class="va">plan</span>, seed <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Creating m = 5 imputations with maxit = 10 (fixed by the user).</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Possible non-convergence (R-hat &gt; 1.1) for <span style="color: #0000BB;">"bmi"</span> and <span style="color: #0000BB;">"smoking"</span>.</span>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Consider a larger `maxit` and look at `plot(imp)`.</span>
 <span class="r-in"><span><span class="va">imp</span></span></span>
@@ -139,7 +151,7 @@ the helper column <code>.nelson_aalen</code>; <code><a href="mi_complete.html">m
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Multiply imputed data</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> 5 imputations of 1000 rows, maxit = 10.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Imputed 4 variables: <span style="color: #0000BB;">"bmi"</span>, <span style="color: #0000BB;">"smoking"</span>, <span style="color: #0000BB;">"egfr"</span>, and <span style="color: #0000BB;">"crp"</span>.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Seed 2024; ran in 1.7 secs.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Seed 2024; ran in 1.9 secs.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #BBBB00;">!</span> 2 flags; run `mi_check(imp)` for details.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> m = 5 is below the White rule (49)</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="mi_complete.html">mi_complete</a></span><span class="op">(</span><span class="va">imp</span>, action <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>

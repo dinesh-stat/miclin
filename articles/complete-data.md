@@ -152,7 +152,7 @@ tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 
 ``` r
 
-plot_km(km)
+mi_plot_curve(km)
 ```
 
 ![](complete-data_files/figure-html/unnamed-chunk-10-1.png)
@@ -208,6 +208,9 @@ fg
 #> ── Fine-Gray model ─────────────────────────────────────────────────────────────
 #> • Complete data; weighting (ATE).
 #> • Variance: robust (sandwich) standard errors.
+#> ℹ Standard errors treat the estimated weights as fixed and ignore the
+#>   estimation of the propensity score; use mi_bootstrap() for a variance that
+#>   accounts for it.
 #> 
 #>     term  SHR conf.low conf.high p.value
 #>  treated 0.74    0.556     0.984  0.0381

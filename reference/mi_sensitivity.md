@@ -135,6 +135,7 @@ section 9.2. Chapman and Hall/CRC.
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 3 imputations with maxit = 10 (fixed by the user).
 s <- mi_sensitivity(imp, "egfr", delta = c(-20, -10, 0, 10),
                     formula = survival::Surv(time, event) ~ treated + egfr)
 s

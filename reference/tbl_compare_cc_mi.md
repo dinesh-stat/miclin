@@ -83,6 +83,7 @@ are not stored and so not repeated).
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 3 imputations with maxit = 10 (fixed by the user).
 tbl_compare_cc_mi(imp, survival::Surv(time, event) ~ treated + age + bmi)
 
 

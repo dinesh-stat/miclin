@@ -2,8 +2,8 @@
 
 `tbl_km()` and `tbl_cif()` make a gtsummary table with one row per
 group: the survival (or cumulative incidence) at chosen times with its
-confidence interval, and median (or other quantile) times. `plot_km()`
-draws the curves with ggplot2.
+confidence interval, and median (or other quantile) times.
+`mi_plot_curve()` draws the curves with ggplot2.
 
 ## Usage
 
@@ -12,7 +12,7 @@ tbl_km(x, times, probs = 0.5, add_p = TRUE, label = "**Time {time}**")
 
 tbl_cif(x, times, probs = NULL, label = "**Time {time}**")
 
-plot_km(x, conf.int = TRUE)
+mi_plot_curve(x, conf.int = TRUE)
 ```
 
 ## Arguments
@@ -43,12 +43,12 @@ plot_km(x, conf.int = TRUE)
 
 - conf.int:
 
-  For `plot_km()`: draw confidence bands?
+  For `mi_plot_curve()`: draw confidence bands?
 
 ## Value
 
 `tbl_km()`, `tbl_cif()`: a gtsummary object of class
-`c("tbl_curve", "gtsummary")`. `plot_km()`: a ggplot.
+`c("tbl_curve", "gtsummary")`. `mi_plot_curve()`: a ggplot.
 
 ## Details
 

@@ -118,7 +118,11 @@ observed.</p>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>A formula <code>treatment ~ covariates</code> for the propensity score.</p></dd>
+<dd><p>A formula <code>treatment ~ covariates</code> for the propensity score.
+Name the covariates: <code>treatment ~ .</code> is refused, because on imputed or
+survival data <code>.</code> would also pull in the outcome, the follow-up time,
+identifiers and helper columns such as <code>.nelson_aalen</code>, and conditioning
+the propensity score on the outcome biases the effect estimate.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -251,6 +255,7 @@ used? <em>Statistical Methods in Medical Research</em> 28, 3-19.</p>
 <span class="r-in"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_impute.html">mi_impute</a></span><span class="op">(</span><span class="va">miclin_cohort</span>, treatment <span class="op">=</span> <span class="st">"treated"</span>, time <span class="op">=</span> <span class="st">"time"</span>,</span></span>
 <span class="r-in"><span>                 event <span class="op">=</span> <span class="st">"event"</span>, id <span class="op">=</span> <span class="st">"id"</span>, m_rule <span class="op">=</span> <span class="st">"fixed"</span>, m <span class="op">=</span> <span class="fl">3</span>,</span></span>
 <span class="r-in"><span>                 seed <span class="op">=</span> <span class="fl">1</span>, check <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Creating m = 3 imputations with maxit = 10 (fixed by the user).</span>
 <span class="r-in"><span><span class="va">ps</span> <span class="op">&lt;-</span> <span class="va">treated</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span> <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span> <span class="op">+</span> <span class="va">smoking</span> <span class="op">+</span> <span class="va">egfr</span> <span class="op">+</span> <span class="va">crp</span></span></span>
 <span class="r-in"><span><span class="va">matched</span> <span class="op">&lt;-</span> <span class="fu">mi_match</span><span class="op">(</span><span class="va">imp</span>, <span class="va">ps</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">weighted</span> <span class="op">&lt;-</span> <span class="fu">mi_weight</span><span class="op">(</span><span class="va">imp</span>, <span class="va">ps</span>, restrict <span class="op">=</span> <span class="st">"crump"</span><span class="op">)</span></span></span>

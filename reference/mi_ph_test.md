@@ -99,6 +99,7 @@ mi_ph_test(mi_cox(cc, survival::Surv(time, event) ~ treated + age))
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 3 imputations with maxit = 10 (fixed by the user).
 fit <- mi_cox(imp, survival::Surv(time, event) ~ treated + age + bmi)
 mi_ph_test(fit)
 #> 

@@ -124,6 +124,7 @@ for p-values pooled over imputations.
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 5,
                  seed = 1, check = FALSE)
+#> ℹ Creating m = 5 imputations with maxit = 10 (fixed by the user).
 tbl <- tbl_summary_mi(imp, by = "treated",
                       include = c("age", "sex", "bmi", "smoking", "crp"))
 tbl

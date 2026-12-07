@@ -53,7 +53,7 @@
   [`tbl_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md),
   [`tbl_cif()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
   and
-  [`plot_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
+  [`mi_plot_curve()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
   report them.
 
 - [`ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md)

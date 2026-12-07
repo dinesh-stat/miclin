@@ -79,6 +79,7 @@ It is a starting point to edit, not a finished text.</p>
 <span class="r-in"><span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_impute.html">mi_impute</a></span><span class="op">(</span><span class="va">miclin_cohort</span>, treatment <span class="op">=</span> <span class="st">"treated"</span>, time <span class="op">=</span> <span class="st">"time"</span>,</span></span>
 <span class="r-in"><span>                 event <span class="op">=</span> <span class="st">"event"</span>, id <span class="op">=</span> <span class="st">"id"</span>, m_rule <span class="op">=</span> <span class="st">"fixed"</span>, m <span class="op">=</span> <span class="fl">3</span>,</span></span>
 <span class="r-in"><span>                 seed <span class="op">=</span> <span class="fl">1</span>, check <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Creating m = 3 imputations with maxit = 10 (fixed by the user).</span>
 <span class="r-in"><span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_match.html">mi_weight</a></span><span class="op">(</span><span class="va">imp</span>, <span class="va">treated</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span> <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>                 <span class="va">smoking</span> <span class="op">+</span> <span class="va">egfr</span> <span class="op">+</span> <span class="va">crp</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_model.html">mi_cox</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span></span></span>
@@ -98,10 +99,13 @@ It is a starting point to edit, not a finished text.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> MatchThem). After adjustment the largest absolute standardized mean difference</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> was 0.017 (all below 0.1). The outcome was analysed with a Cox proportional</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> hazards model with the estimated weights, using robust (sandwich) standard</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> errors. Estimates from the 3 imputed datasets were combined by Rubin's rules</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> with Barnard-Rubin degrees of freedom. The estimated HR for treated was 0.78</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> residuals; the global test had p &lt; 0.05 in 0% of imputations.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> errors. Standard errors treat the estimated weights as fixed and ignore the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> estimation of the propensity score; use mi_bootstrap() for a variance that</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> accounts for it. Estimates from the 3 imputed datasets were combined by Rubin's</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> rules with Barnard-Rubin degrees of freedom (Barnard and Rubin 1999). The</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> estimated HR for treated was 0.78 (95% CI 0.66 to 0.93). Proportional hazards</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> were assessed with Schoenfeld residuals; the global test had p &lt; 0.05 in 0% of</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> imputations.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

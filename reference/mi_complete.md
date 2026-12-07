@@ -38,6 +38,7 @@ A data frame (or a list of data frames for `action = "all"`).
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 2,
                  seed = 1)
+#> ℹ Creating m = 2 imputations with maxit = 10 (fixed by the user).
 long <- mi_complete(imp)
 table(long$.imp)
 #> 
