@@ -16,7 +16,8 @@ The NOTE (checking CRAN incoming feasibility) reports:
 
 * local Windows 11, R 4.6.2: 0 errors | 0 warnings | 1 note
 * win-builder, R-devel (2026-11-17 r90926 ucrt), x86_64-w64-mingw32:
-  0 errors | 0 warnings | 1 note (the NOTE above)
+  0 errors | 0 warnings | 1 note (the NOTE above), run on an earlier
+  commit of this version
 * GitHub Actions (ubuntu-latest, macos-latest, windows-latest; R release)
 
 ## Notes

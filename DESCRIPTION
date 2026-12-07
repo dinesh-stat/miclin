@@ -60,6 +60,6 @@ Suggests:
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 LazyData: true
-URL: https://github.com/dinesh-stat/miclin, https://dinesh-stat.github.io/miclin
+URL: https://github.com/dinesh-stat/miclin, https://dinesh-stat.github.io/miclin/
 BugReports: https://github.com/dinesh-stat/miclin/issues
 Config/roxygen2/version: 8.1.2
