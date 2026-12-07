@@ -3,13 +3,23 @@
 methods, measures the covariate balance each achieves (with cobalt) and
 the effective sample size it keeps, and ranks them. The recommended
 method has the best balance among the methods that keep at least
-min_ess of the sample (the effective sample size for weighting, the
-matched sample size for matching)."><meta property="og:description" content="ps_recommend() tries several propensity score weighting and/or matching
+min_ess of the reference sample size. The effective sample size (ESS)
+is Kish's \((\sum w)^2 / \sum w^2\) of the weighting or matching
+weights, summed over the two arms, so weighting and matching are compared
+on the same scale. The reference is the whole sample for the ATE, ATO and
+ATM, and twice the target group (treated for the ATT, controls for the
+ATC) for the ATT and ATC, so that a 1:1 match of every target patient
+counts as 100%."><meta property="og:description" content="ps_recommend() tries several propensity score weighting and/or matching
 methods, measures the covariate balance each achieves (with cobalt) and
 the effective sample size it keeps, and ranks them. The recommended
 method has the best balance among the methods that keep at least
-min_ess of the sample (the effective sample size for weighting, the
-matched sample size for matching)."><!-- dependencies from examples --></head><body>
+min_ess of the reference sample size. The effective sample size (ESS)
+is Kish's \((\sum w)^2 / \sum w^2\) of the weighting or matching
+weights, summed over the two arms, so weighting and matching are compared
+on the same scale. The reference is the whole sample for the ATE, ATO and
+ATM, and twice the target group (treated for the ATT, controls for the
+ATC) for the ATT and ATC, so that a 1:1 match of every target patient
+counts as 100%."><!-- dependencies from examples --></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -49,8 +59,13 @@ matched sample size for matching)."><!-- dependencies from examples --></head><b
 methods, measures the covariate balance each achieves (with cobalt) and
 the effective sample size it keeps, and ranks them. The recommended
 method has the best balance among the methods that keep at least
-<code>min_ess</code> of the sample (the effective sample size for weighting, the
-matched sample size for matching).</p>
+<code>min_ess</code> of the reference sample size. The effective sample size (ESS)
+is Kish's \((\sum w)^2 / \sum w^2\) of the weighting or matching
+weights, summed over the two arms, so weighting and matching are compared
+on the same scale. The reference is the whole sample for the ATE, ATO and
+ATM, and twice the target group (treated for the ATT, controls for the
+ATC) for the ATT and ATC, so that a 1:1 match of every target patient
+counts as 100%.</p>
     </div>
 
     <div class="section level2">
@@ -178,7 +193,7 @@ and <code>"full"</code> matching methods need 'optmatch'.</p>
 <td headers="max_ks" class="gt_row gt_center" style="border-style: none; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; text-align: center;" valign="middle" align="center">0.044</td>
 <td headers="ess" class="gt_row gt_center" style="border-style: none; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; text-align: center;" valign="middle" align="center">485</td>
 <td headers="ess_share" class="gt_row gt_center" style="border-style: none; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; text-align: center;" valign="middle" align="center">95%</td>
-<td headers="note" class="gt_row gt_center" style="border-style: none; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; text-align: center;" valign="middle" align="center"></td></tr></tbody><tfoot style="border-style: none;"><tr class="gt_sourcenotes" style="border-style: none; color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3;" bgcolor="#FFFFFF"><td class="gt_sourcenote" colspan="8" style="border-style: none; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px;"><span class="gt_from_md">Estimand ATE; balance after adjustment from cobalt. ESS = effective sample size (matched sample size for matching). Best balance (max |SMD| = 0.000) among methods keeping at least 50% of the sample (95% kept); all covariates have |SMD| &lt; 0.1.</span></td>
+<td headers="note" class="gt_row gt_center" style="border-style: none; padding-top: 8px; padding-bottom: 8px; padding-left: 5px; padding-right: 5px; margin: 10px; border-top-style: solid; border-top-width: 1px; border-top-color: #D3D3D3; border-left-style: none; border-left-width: 1px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 1px; border-right-color: #D3D3D3; vertical-align: middle; overflow-x: hidden; text-align: center;" valign="middle" align="center"></td></tr></tbody><tfoot style="border-style: none;"><tr class="gt_sourcenotes" style="border-style: none; color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3;" bgcolor="#FFFFFF"><td class="gt_sourcenote" colspan="8" style="border-style: none; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px;"><span class="gt_from_md">Estimand ATE; balance after adjustment from cobalt. ESS = effective sample size (Kish) of the weighting or matching weights; share kept relative to the whole sample. Best balance (max |SMD| = 0.000) among methods keeping at least 50% of the sample (95% kept); all covariates have |SMD| &lt; 0.1.</span></td>
     </tr></tfoot></table></div></div></code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

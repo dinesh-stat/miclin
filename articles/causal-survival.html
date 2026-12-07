@@ -128,19 +128,19 @@ effect (ATE), stabilized, estimated within each imputation (via
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_match.html">mi_weight</a></span><span class="op">(</span><span class="va">imp</span>, <span class="va">ps</span>, estimand <span class="op">=</span> <span class="st">"ATE"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/mi_ess.html">mi_ess</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    imputation arm   n      ess</span></span>
-<span><span class="co">#&gt; 1           1   0 544 507.7070</span></span>
-<span><span class="co">#&gt; 2           1   1 456 410.2700</span></span>
-<span><span class="co">#&gt; 3           2   0 544 508.8330</span></span>
-<span><span class="co">#&gt; 4           2   1 456 413.0662</span></span>
-<span><span class="co">#&gt; 5           3   0 544 507.5454</span></span>
-<span><span class="co">#&gt; 6           3   1 456 409.9496</span></span>
-<span><span class="co">#&gt; 7           4   0 544 506.9165</span></span>
-<span><span class="co">#&gt; 8           4   1 456 410.8724</span></span>
-<span><span class="co">#&gt; 9           5   0 544 508.4858</span></span>
-<span><span class="co">#&gt; 10          5   1 456 411.9482</span></span>
-<span><span class="co">#&gt; 11       mean   0 544 507.8975</span></span>
-<span><span class="co">#&gt; 12       mean   1 456 411.2213</span></span></code></pre></div>
+<span><span class="co">#&gt;    imputation arm   n n_kept      ess</span></span>
+<span><span class="co">#&gt; 1           1   0 544    544 507.7070</span></span>
+<span><span class="co">#&gt; 2           1   1 456    456 410.2700</span></span>
+<span><span class="co">#&gt; 3           2   0 544    544 508.8330</span></span>
+<span><span class="co">#&gt; 4           2   1 456    456 413.0662</span></span>
+<span><span class="co">#&gt; 5           3   0 544    544 507.5454</span></span>
+<span><span class="co">#&gt; 6           3   1 456    456 409.9496</span></span>
+<span><span class="co">#&gt; 7           4   0 544    544 506.9165</span></span>
+<span><span class="co">#&gt; 8           4   1 456    456 410.8724</span></span>
+<span><span class="co">#&gt; 9           5   0 544    544 508.4858</span></span>
+<span><span class="co">#&gt; 10          5   1 456    456 411.9482</span></span>
+<span><span class="co">#&gt; 11       mean   0 544    544 507.8975</span></span>
+<span><span class="co">#&gt; 12       mean   1 456    456 411.2213</span></span></code></pre></div>
 <p>Other estimands are a single argument away:
 <code>estimand = "ATO"</code> gives overlap weights, <code>"ATM"</code>
 matching weights, and <code>restrict = "crump"</code> drops patients

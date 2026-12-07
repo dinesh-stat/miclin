@@ -43,6 +43,20 @@
 <li><p><code><a href="../reference/ps_recommend.html">ps_recommend()</a></code> and <code><a href="../reference/ps_recommend.html">tbl_ps_recommend()</a></code> compare weighting and matching methods by balance and effective sample size and recommend one.</p></li>
 <li><p><code><a href="../reference/ip_weights.html">ipcw_weights()</a></code>, <code><a href="../reference/ip_weights.html">ipsw_weights()</a></code>, <code><a href="../reference/ip_weights.html">ipmw_weights()</a></code> and <code><a href="../reference/combine_weights.html">combine_weights()</a></code> build censoring, selection and missingness weights.</p></li>
 <li><p><code><a href="../reference/mi_report.html">mi_report()</a></code> drafts a methods paragraph.</p></li>
+<li>
+<p>Behaviour worth knowing:</p>
+<ul><li>
+<code><a href="../reference/mi_match.html">mi_match()</a></code> uses no caliper by default, so every treated patient is kept for the ATT; with a caliper, the label, table notes and <code><a href="../reference/mi_report.html">mi_report()</a></code> say how many treated patients had no match.</li>
+<li>With <code>restrict</code>, the estimand is labelled a partial ATE in the restricted population, with its bounds and the number excluded.</li>
+<li>
+<code><a href="../reference/mi_ess.html">mi_ess()</a></code> gives Kish effective sample sizes from the matching or weighting weights (allowing for ratio and replacement) and the number kept; <code><a href="../reference/ps_recommend.html">ps_recommend()</a></code> measures the ATT/ATC share against the target group.</li>
+<li>Propensity score formulas must name their covariates; <code>.</code> is refused so that time, event and identifiers cannot enter the model.</li>
+<li>Fine-Gray models after matching or weighting use one id per patient, multiply the censoring and treatment weights, and cluster on the matched set or patient.</li>
+<li>
+<code><a href="../reference/ip_weights.html">ipcw_weights()</a></code> uses 1 / G(T-) for events by the horizon and 1 / G(t) for patients still at risk; <code>method = "km"</code> warns that covariates are ignored, and <code>method = "cox"</code> no longer builds an n x n matrix.</li>
+<li>Curve tables label intervals with the requested <code>conf.level</code>; pooled curves fall back to Rubin’s rules on the probability scale when an imputation has a survival of 0 or 1.</li>
+<li>Single-dataset linear models use t intervals.</li>
+</ul></li>
 <li><p>Every verb also works on a complete data frame.</p></li>
 <li><p>Phase 2: <code><a href="../reference/tbl_summary_mi.html">tbl_summary_mi()</a></code> makes a baseline table from imputed data that is a real gtsummary <code>tbl_summary</code>, with statistics pooled over imputations, original missing counts and an optional observed-vs-imputed layout. <code><a href="../reference/add_p_mi.html">add_p_mi()</a></code> adds p-values pooled with Rubin’s rules (D1 or D2), and <code>add_overall()</code> and <code>add_n()</code> work on these tables.</p></li>
 <li><p>Phase 1: <code><a href="../reference/mi_diagnose.html">mi_diagnose()</a></code>, <code><a href="../reference/mi_recommend.html">mi_recommend()</a></code> (White and von Hippel rules for <code>m</code>, a method and reason per variable, survival-aware predictor matrix), <code><a href="../reference/mi_impute.html">mi_impute()</a></code>, <code><a href="../reference/mi_check.html">mi_check()</a></code>, <code><a href="../reference/mi_complete.html">mi_complete()</a></code> and the <code>miclin_cohort</code> dataset.</p></li>

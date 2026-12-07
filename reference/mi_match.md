@@ -18,7 +18,7 @@ mi_match(
   distance = "glm",
   estimand = "ATT",
   ratio = 1,
-  caliper = 0.2,
+  caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
   ...
@@ -32,7 +32,7 @@ mi_match(
   distance = "glm",
   estimand = "ATT",
   ratio = 1,
-  caliper = 0.2,
+  caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
   ...
@@ -107,8 +107,13 @@ mi_weight(
 
 - caliper, std.caliper:
 
-  Caliper width, by default in standard deviations of the distance
-  measure. Use `caliper = NULL` for no caliper.
+  Caliper width, in standard deviations of the distance measure when
+  `std.caliper = TRUE`. The default `NULL` uses no caliper, so every
+  treated patient is matched and the estimand stays the ATT. A caliper
+  such as `0.2` usually improves balance but can leave treated patients
+  unmatched; the estimand is then the ATT in the matched treated, and
+  the number left unmatched is reported in model notes and
+  [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md).
 
 - replace:
 
@@ -193,9 +198,9 @@ ps <- treated ~ age + sex + diabetes + stage
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 w <- mi_weight(cc, ps, estimand = "ATO")
 mi_ess(w)
-#>   imputation arm   n      ess
-#> 1          1   0 285 267.3992
-#> 2          1   1 228 217.6611
+#>   imputation arm   n n_kept      ess
+#> 1          1   0 285    285 267.3992
+#> 2          1   1 228    228 217.6611
 # \donttest{
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 3,
@@ -204,14 +209,14 @@ ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
 matched <- mi_match(imp, ps)
 weighted <- mi_weight(imp, ps, restrict = "crump")
 mi_ess(weighted)
-#>   imputation arm   n      ess
-#> 1          1   0 544 505.7081
-#> 2          1   1 456 412.2006
-#> 3          2   0 544 509.0973
-#> 4          2   1 456 413.4510
-#> 5          3   0 544 506.1380
-#> 6          3   1 456 411.7021
-#> 7       mean   0 544 506.9811
-#> 8       mean   1 456 412.4512
+#>   imputation arm   n   n_kept      ess
+#> 1          1   0 544 544.0000 505.7081
+#> 2          1   1 456 456.0000 412.2006
+#> 3          2   0 544 544.0000 509.0973
+#> 4          2   1 456 456.0000 413.4510
+#> 5          3   0 544 543.0000 506.1380
+#> 6          3   1 456 456.0000 411.7021
+#> 7       mean   0 544 543.6667 506.9811
+#> 8       mean   1 456 456.0000 412.4512
 # }
 ```

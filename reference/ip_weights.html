@@ -134,12 +134,13 @@ results to the target rows; with <code>target = "all"</code> they get
 \(1 / p_i\), which generalises to sample and target together. Rows
 not in the sample get 0.</p></li>
 <li><p><code>ipcw_weights()</code>: inverse probability of <strong>censoring</strong> weights at fixed
-horizons. For a horizon \(t\), a patient whose outcome status at
-\(t\) is known (event before \(t\), or followed beyond \(t\)) gets
-\(1 / G(\min(T_i, t)^-)\), where \(G\) is the probability of
-remaining uncensored, estimated by Kaplan-Meier (<code>method = "km"</code>) or by
-a Cox model of censoring on the covariates (<code>"cox"</code>); patients censored
-before \(t\) get 0. These weights give unbiased estimates for binary
+horizons. For a horizon \(t\), a patient with an event at
+\(T_i \le t\) gets \(1 / G(T_i^-)\), a patient still followed at
+\(t\) (\(T_i &gt; t\)) gets \(1 / G(t)\), and a patient censored at
+or before \(t\) gets 0. \(G\) is the probability of remaining
+uncensored, estimated by Kaplan-Meier (<code>method = "km"</code>, no covariates)
+or by a Cox model of censoring on the covariates in <code>formula</code>
+(<code>method = "cox"</code>). These weights give unbiased estimates for binary
 "event by \(t\)" outcomes, for example with
 <code>mi_model(..., family = "logistic", weights = ...)</code>. Time-varying
 weights for whole survival curves are not implemented.</p></li>
@@ -158,7 +159,7 @@ weights for whole survival curves are not implemented.</p></li>
 <span class="r-in"><span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="combine_weights.html">combine_weights</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">w_miss</span>, <span class="va">d</span><span class="op">$</span><span class="va">w_cens</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">w</span><span class="op">[</span><span class="va">w</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  0.8415  0.9760  1.0600  1.0767  1.1509  1.5008 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.8415  0.9777  1.0632  1.0792  1.1544  1.5060 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

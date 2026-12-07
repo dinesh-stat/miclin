@@ -72,6 +72,34 @@
 - [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
   drafts a methods paragraph.
 
+- Behaviour worth knowing:
+
+  - [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+    uses no caliper by default, so every treated patient is kept for the
+    ATT; with a caliper, the label, table notes and
+    [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
+    say how many treated patients had no match.
+  - With `restrict`, the estimand is labelled a partial ATE in the
+    restricted population, with its bounds and the number excluded.
+  - [`mi_ess()`](https://dinesh-stat.github.io/miclin/reference/mi_ess.md)
+    gives Kish effective sample sizes from the matching or weighting
+    weights (allowing for ratio and replacement) and the number kept;
+    [`ps_recommend()`](https://dinesh-stat.github.io/miclin/reference/ps_recommend.md)
+    measures the ATT/ATC share against the target group.
+  - Propensity score formulas must name their covariates; `.` is refused
+    so that time, event and identifiers cannot enter the model.
+  - Fine-Gray models after matching or weighting use one id per patient,
+    multiply the censoring and treatment weights, and cluster on the
+    matched set or patient.
+  - [`ipcw_weights()`](https://dinesh-stat.github.io/miclin/reference/ip_weights.md)
+    uses 1 / G(T-) for events by the horizon and 1 / G(t) for patients
+    still at risk; `method = "km"` warns that covariates are ignored,
+    and `method = "cox"` no longer builds an n x n matrix.
+  - Curve tables label intervals with the requested `conf.level`; pooled
+    curves fall back to Rubin’s rules on the probability scale when an
+    imputation has a survival of 0 or 1.
+  - Single-dataset linear models use t intervals.
+
 - Every verb also works on a complete data frame.
 
 - Phase 2:

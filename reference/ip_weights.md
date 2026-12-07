@@ -91,13 +91,14 @@ column per horizon.
   the sample get 0.
 
 - `ipcw_weights()`: inverse probability of **censoring** weights at
-  fixed horizons. For a horizon \\t\\, a patient whose outcome status at
-  \\t\\ is known (event before \\t\\, or followed beyond \\t\\) gets \\1
-  / G(\min(T_i, t)^-)\\, where \\G\\ is the probability of remaining
-  uncensored, estimated by Kaplan-Meier (`method = "km"`) or by a Cox
-  model of censoring on the covariates (`"cox"`); patients censored
-  before \\t\\ get 0. These weights give unbiased estimates for binary
-  "event by \\t\\" outcomes, for example with
+  fixed horizons. For a horizon \\t\\, a patient with an event at \\T_i
+  \le t\\ gets \\1 / G(T_i^-)\\, a patient still followed at \\t\\
+  (\\T_i \> t\\) gets \\1 / G(t)\\, and a patient censored at or before
+  \\t\\ gets 0. \\G\\ is the probability of remaining uncensored,
+  estimated by Kaplan-Meier (`method = "km"`, no covariates) or by a Cox
+  model of censoring on the covariates in `formula` (`method = "cox"`).
+  These weights give unbiased estimates for binary "event by \\t\\"
+  outcomes, for example with
   `mi_model(..., family = "logistic", weights = ...)`. Time-varying
   weights for whole survival curves are not implemented.
 
@@ -115,5 +116,5 @@ d$event3 <- as.integer(d$event == 1 & d$time <= 3)
 w <- combine_weights(d$w_miss, d$w_cens)
 summary(w[w > 0])
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>  0.8415  0.9760  1.0600  1.0767  1.1509  1.5008 
+#>  0.8415  0.9777  1.0632  1.0792  1.1544  1.5060 
 ```

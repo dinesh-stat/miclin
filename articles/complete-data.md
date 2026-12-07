@@ -51,9 +51,9 @@ w <- mi_weight(cc, ps)           # stabilized IPTW, ATE
 o <- mi_weight(cc, ps, estimand = "ATO")   # overlap weights
 mm <- mi_match(cc, ps, caliper = 0.2)      # 1:1 nearest neighbour, ATT
 mi_ess(w)
-#>   imputation arm   n      ess
-#> 1          1   0 285 270.4721
-#> 2          1   1 228 210.8339
+#>   imputation arm   n n_kept      ess
+#> 1          1   0 285    285 270.4721
+#> 2          1   1 228    228 210.8339
 ```
 
 ## Balance and Table 1
