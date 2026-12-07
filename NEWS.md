@@ -57,21 +57,80 @@
 
 * `mi_sensitivity()` runs a delta-adjustment (pattern-mixture) sensitivity
   analysis for data missing not at random: additive shifts for continuous
-  variables and log-odds shifts for binary ones, with `print()`, `tidy()`
-  and `plot()` methods.
+  variables and log-odds shifts for binary ones, applied inside the chained
+  equations (`mice(post =)`) so the other variables are imputed given the
+  shifted values and `delta = 0` is exactly the main analysis. An
+  `analysis` function can repeat a whole matching or weighting pipeline.
+  The session's random number stream is left unchanged. `print()`,
+  `tidy()` and `plot()` methods.
 
 * `mi_evalue()` computes E-values (VanderWeele and Ding) for hazard, odds
   and risk ratios from a model or from numbers, with the common-outcome
   conversions.
 
-* `mi_trim_weights()` truncates weights per imputation at percentiles
-  (default 1st and 99th) or fixed values, recording the effective sample
-  size, the largest weight and the number changed before and after;
-  `mi_report()` mentions the truncation.
+* `mi_trim_weights()` truncates weights per imputation and treatment arm:
+  by default only weights above the 99th percentile of their arm are
+  lowered; a lower bound or fixed values are optional. `mi_weight(trim =)`
+  uses the same rule and gives the same weights. The effective sample
+  size, largest weight and number changed are recorded, and `mi_report()`
+  mentions the truncation.
 
 * `mi_rmst()` estimates the restricted mean survival time by group and the
   differences between groups from (weighted) Kaplan-Meier curves, pooled
-  by Rubin's rules.
+  by Rubin's rules. `tau` may not exceed the follow-up of any arm in any
+  imputation; by default it is set to that limit.
+
+* `mi_surv_contrast()` gives differences or ratios of survival or
+  cumulative incidence between groups at fixed times, pooled over
+  imputations.
+
+* `mi_bootstrap()` refits an outcome model after matching or weighting with
+  a variance that accounts for estimating the propensity score:
+  M-estimation through 'WeightIt' when available, otherwise a bootstrap of
+  the propensity score and outcome steps within each imputation, pooled by
+  Rubin's rules. Tables and `mi_report()` state the variance method.
+
+* `mi_overlap()` reports the propensity score c-statistic pooled over
+  imputations (DeLong standard error, Rubin's rules on the logit scale),
+  the share of patients outside common support, weight percentiles and
+  maxima, and the effective sample size by arm.
+
+* Imputation model:
+  - `mi_recommend()` uses every non-excluded variable as a predictor of
+    every other by default, so the imputation model is congenial with the
+    analysis; `mice::quickpred()` is used only with more than 25 candidate
+    predictors or with `predictors = "quickpred"`. `covariates =` (also in
+    `mi_impute()`) forces the analysis covariates in.
+  - With competing risks (an event coded 0, 1, 2, ..., a factor, or a
+    `competing =` indicator) each cause gets an indicator and a
+    cause-specific Nelson-Aalen term (Bartlett and Taylor 2016).
+  - `mi_impute()` accepts `maxit` and states the `m` chosen, why, and a
+    run-time estimate after a pilot run. `mi_check()` reports convergence
+    as not assessable, never as a pass, when R-hat cannot be computed.
+
+* Treatment coding: `mi_match()`, `mi_weight()` and `ps_recommend()` take
+  `treated_level =`; 0/1 and logical treatments need none, factors and
+  characters must say which arm is treated. The treatment is recoded to
+  0/1, and the arms are messaged, stored and reported.
+
+* Safety checks: missing, negative or infinite weights are refused wherever
+  weights enter; models stop with a clear message when there are no events
+  (or none of the requested cause), and curves warn; `m = 1` gives a
+  single-imputation result that says it has no between-imputation
+  variance. `mi_evalue()` (and `mi_sensitivity()`, `mi_report()`) find the
+  treatment coefficient by name or prefix and never fall back to another
+  term.
+
+* Reporting: tables, printed models and `mi_report()` say that standard
+  errors after matching or weighting treat the weights as fixed. Curves,
+  RMST and survival contrasts pool with Barnard-Rubin degrees of freedom
+  using the group size. `tbl_summary_mi()` footnotes that missing counts
+  come from the original data.
+
+* `plot_km()` is renamed `mi_plot_curve()`.
+
+* A new article, `vignette("validation")`, lists the independent checks in
+  the test suite and the package versions they were run with.
 
 * Behaviour worth knowing:
   - `mi_match()` uses no caliper by default, so every treated patient is

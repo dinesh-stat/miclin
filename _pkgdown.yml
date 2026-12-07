@@ -11,11 +11,11 @@ reference:
   - title: Matching and weighting
     contents: [ps_recommend, mi_match, mi_weight, mi_ess, mi_trim_weights, crump_alpha]
   - title: Balance
-    contents: [mi_balance, mi_love_plot, mi_ps_plot]
+    contents: [mi_balance, mi_love_plot, mi_ps_plot, mi_overlap]
   - title: Outcome models
-    contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare, tbl_compare_cc_mi, mi_ph_test]
+    contents: [mi_model, mi_bootstrap, tbl_regression.mi_pooled, tbl_cox_compare, tbl_compare_cc_mi, mi_ph_test]
   - title: Survival and incidence curves
-    contents: [mi_km, tbl_km, mi_km_plot, mi_rmst]
+    contents: [mi_km, tbl_km, mi_km_plot, mi_rmst, mi_surv_contrast]
   - title: Sensitivity analysis
     contents: [mi_sensitivity, mi_evalue]
   - title: Other weights
@@ -26,4 +26,4 @@ reference:
     contents: [miclin_cohort]
 articles:
   - title: Articles
-    contents: [get-started, causal-survival, complete-data]
+    contents: [get-started, causal-survival, complete-data, validation]

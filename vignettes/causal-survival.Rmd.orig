@@ -72,6 +72,10 @@ w <- mi_weight(imp, ps, estimand = "ATE")
 mi_ess(w)
 ```
 
+The treatment here is coded 0/1, so 1 is the treated arm. For a factor or
+character treatment, say which arm is treated with
+`treated_level = "Yes"`; `mi_weight()` and `mi_match()` refuse to guess.
+
 Other estimands are a single argument away: `estimand = "ATO"` gives
 overlap weights, `"ATM"` matching weights, and `restrict = "crump"` drops
 patients with propensity scores outside the Crump et al. (2009) range.
@@ -100,6 +104,14 @@ imputations (`imputations = "facet"` shows each one):
 ```{r ps-overlap, fig.width = 7, fig.height = 3.5, eval = has_ggplot}
 mi_ps_plot(w)
 mi_ps_plot(mm, type = "mirror")
+```
+
+`mi_overlap()` puts numbers on the overlap: the propensity score
+c-statistic pooled over imputations, the share of patients outside common
+support, and the spread of the weights and effective sample size by arm:
+
+```{r}
+mi_overlap(w)
 ```
 
 The baseline table before and after weighting, with SMDs pooled over the
@@ -140,6 +152,17 @@ Any pooled model is also a gtsummary regression table:
 gtsummary::tbl_regression(iptw, show_fmi = TRUE) |> gtsummary::as_kable()
 ```
 
+These standard errors treat the weights as known, as the table notes say.
+`mi_bootstrap()` refits the model with a variance that also reflects the
+estimation of the propensity score: M-estimation (via 'WeightIt') for
+weighting, or a bootstrap of the matching or weighting and the outcome
+model in each imputation:
+
+```{r}
+iptw_m <- mi_bootstrap(w, Surv(time, event) ~ treated)
+tidy(iptw_m)
+```
+
 `mi_model()` fits logistic, linear and Poisson models the same way, and
 `mi_finegray()` a Fine-Gray model for competing risks.
 
@@ -176,10 +199,17 @@ mi_km_plot(km, times = 0:5)
 ```
 
 The restricted mean survival time up to 5 years needs no proportional
-hazards assumption:
+hazards assumption. `tau` must lie within the follow-up of every arm in
+every imputation; leave it out to use the largest such value.
 
 ```{r}
 mi_rmst(w, Surv(time, event) ~ treated, tau = 5)
+```
+
+Survival differences (or ratios) at fixed times:
+
+```{r}
+mi_surv_contrast(w, Surv(time, event) ~ treated, times = c(1, 3, 5))
 ```
 
 ## 7. Sensitivity analyses
@@ -194,8 +224,10 @@ tbl_compare_cc_mi(imp, Surv(time, event) ~ treated + age + sex + bmi +
 ```
 
 If patients with a missing eGFR had systematically lower values than the
-imputation model predicts (missing not at random), `mi_sensitivity()` shifts
-the imputed values and refits the model:
+imputation model predicts (missing not at random), `mi_sensitivity()`
+imputes again with the imputed values shifted inside the chained equations
+and refits the model; `delta = 0` is exactly the main analysis. An
+`analysis` function repeats a whole weighting pipeline instead.
 
 ```{r}
 sens <- mi_sensitivity(imp, "egfr", delta = c(-20, -10, 0, 10),
@@ -215,11 +247,12 @@ explain away the weighted hazard ratio:
 mi_evalue(iptw)
 ```
 
-Truncating the weights at the 1st and 99th percentiles, and the effective
-sample sizes before and after:
+Truncating the largest weights at the 99th percentile of each arm, and the
+effective sample sizes before and after (`mi_weight(trim = 0.99)` gives the
+same weights):
 
 ```{r}
-wt <- mi_trim_weights(w, at = c(0.01, 0.99))
+wt <- mi_trim_weights(w, upper = 0.99)
 head(attr(wt, "mi_trim"))
 ```
 
