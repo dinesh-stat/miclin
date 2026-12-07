@@ -7,15 +7,15 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/dinesh-stat/miclin/blob/main/DESCRIPTION)
+[`inst/CITATION`](https://github.com/dinesh-stat/miclin/blob/main/inst/CITATION)
 
-M D (2026). *miclin: Multiple Imputation for Causal Inference and
-Clinical Reporting*. R package version 0.1.0,
-<https://github.com/dinesh-stat/miclin>.
+Dineshkumar M (2026). miclin: Multiple Imputation for Causal Inference
+and Clinical Reporting. R package version 0.1.0,
+https://github.com/dinesh-stat/miclin.
 
     @Manual{,
-      title = {miclin: Multiple Imputation for Causal Inference and Clinical Reporting},
-      author = {Dineshkumar M},
+      title = {{miclin}: Multiple Imputation for Causal Inference and Clinical Reporting},
+      author = {{{Dineshkumar M}}},
       year = {2026},
       note = {R package version 0.1.0},
       url = {https://github.com/dinesh-stat/miclin},

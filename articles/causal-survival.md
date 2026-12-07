@@ -134,9 +134,9 @@ tbl_balance(bal) |> gtsummary::as_kable()
 mi_love_plot(w)
 ```
 
-![plot of chunk unnamed-chunk-8](causal-survival-unnamed-chunk-8-1.png)
+![plot of chunk love-plot](causal-survival-love-plot-1.png)
 
-plot of chunk unnamed-chunk-8
+plot of chunk love-plot
 
 Propensity score overlap before and after weighting, stacking the
 imputations (`imputations = "facet"` shows each one):
@@ -146,18 +146,18 @@ imputations (`imputations = "facet"` shows each one):
 mi_ps_plot(w)
 ```
 
-![plot of chunk unnamed-chunk-9](causal-survival-unnamed-chunk-9-1.png)
+![plot of chunk ps-overlap](causal-survival-ps-overlap-1.png)
 
-plot of chunk unnamed-chunk-9
+plot of chunk ps-overlap
 
 ``` r
 
 mi_ps_plot(mm, type = "mirror")
 ```
 
-![plot of chunk unnamed-chunk-9](causal-survival-unnamed-chunk-9-2.png)
+![plot of chunk ps-overlap](causal-survival-ps-overlap-2.png)
 
-plot of chunk unnamed-chunk-9
+plot of chunk ps-overlap
 
 The baseline table before and after weighting, with SMDs pooled over the
 imputations:
@@ -260,10 +260,9 @@ tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 plot_km(km)
 ```
 
-![plot of chunk
-unnamed-chunk-15](causal-survival-unnamed-chunk-15-1.png)
+![plot of chunk km-curves](causal-survival-km-curves-1.png)
 
-plot of chunk unnamed-chunk-15
+plot of chunk km-curves
 
 ## 7. Methods text
 

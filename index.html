@@ -49,6 +49,8 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="miclin">miclin<a class="anchor" aria-label="anchor" href="#miclin"></a>
 </h1></div>
+<!-- badges: start -->
+
 <p>miclin makes multiple imputation with ‘mice’ easy to get right in clinical studies, and carries the imputed data through a causal survival analysis. It recommends how many imputations to run and which method to use for each variable, says why, runs the imputation and checks it; matches or weights patients within each imputation, checks balance, fits Cox, Fine-Gray and generalized linear models and Kaplan-Meier and cumulative incidence curves, and pools everything with Rubin’s rules into ‘gtsummary’ tables. Every verb also works on a complete data frame.</p>
 <div class="section level2">
 <h2 id="what-miclin-is">What miclin is<a class="anchor" aria-label="anchor" href="#what-miclin-is"></a>
@@ -356,6 +358,16 @@
 </table>
 <p>See <code><a href="articles/get-started.html">vignette("get-started")</a></code>, <code><a href="articles/causal-survival.html">vignette("causal-survival")</a></code> and <code><a href="articles/complete-data.html">vignette("complete-data")</a></code>.</p>
 </div>
+<div class="section level2">
+<h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
+</h2>
+<p>Run <code>citation("miclin")</code> for the reference to use in manuscripts, and please also cite the packages listed above.</p>
+</div>
+<div class="section level2">
+<h2 id="code-of-conduct">Code of Conduct<a class="anchor" aria-label="anchor" href="#code-of-conduct"></a>
+</h2>
+<p>Please note that the miclin project is released with a <a href="https://github.com/dinesh-stat/miclin/blob/main/.github/CODE_OF_CONDUCT.md" class="external-link">Contributor Code of Conduct</a>. By contributing to this project, you agree to abide by its terms.</p>
+</div>
 </div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
@@ -373,6 +385,13 @@
 </ul>
 </div>
 
+<div class="community">
+<h2 data-toc-skip>Community</h2>
+<ul class="list-unstyled">
+<li><a href="CONTRIBUTING.html">Contributing guide</a></li>
+<li><a href="CODE_OF_CONDUCT.html">Code of conduct</a></li>
+</ul>
+</div>
 
 <div class="citation">
 <h2 data-toc-skip>Citation</h2>
@@ -388,7 +407,13 @@
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+<li><a href="https://app.codecov.io/gh/dinesh-stat/miclin" class="external-link"><img src="https://codecov.io/gh/dinesh-stat/miclin/graph/badge.svg" alt="Codecov test coverage"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>

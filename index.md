@@ -123,3 +123,15 @@ See
 [`vignette("causal-survival")`](https://dinesh-stat.github.io/miclin/articles/causal-survival.md)
 and
 [`vignette("complete-data")`](https://dinesh-stat.github.io/miclin/articles/complete-data.md).
+
+## Citation
+
+Run `citation("miclin")` for the reference to use in manuscripts, and
+please also cite the packages listed above.
+
+## Code of Conduct
+
+Please note that the miclin project is released with a [Contributor Code
+of
+Conduct](https://github.com/dinesh-stat/miclin/blob/main/.github/CODE_OF_CONDUCT.md).
+By contributing to this project, you agree to abide by its terms.
