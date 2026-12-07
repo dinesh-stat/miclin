@@ -43,12 +43,13 @@ the packages that do the work:
 |----|----|
 | Plan and impute | `mi_diagnose()`, `mi_recommend()`, `mi_impute()`, `mi_check()`, `mi_complete()` |
 | Baseline tables | `tbl_summary_mi()`, `add_p_mi()`, `add_smd_mi()` |
-| Match and weight | `ps_recommend()`, `mi_weight()`, `mi_match()`, `mi_ess()`, `crump_alpha()` |
+| Match and weight | `ps_recommend()`, `mi_weight()`, `mi_match()`, `mi_ess()`, `mi_trim_weights()`, `crump_alpha()` |
 | Balance | `mi_balance()`, `tbl_balance()`, `mi_love_plot()`, `mi_ps_plot()` |
-| Outcome models | `mi_cox()`, `mi_finegray()`, `mi_model()`, `tbl_regression()`, `tbl_cox_compare()` |
-| Curves | `mi_km()`, `mi_cif()`, `tbl_km()`, `tbl_cif()`, `plot_km()` |
+| Outcome models | `mi_cox()`, `mi_finegray()`, `mi_model()`, `tbl_regression()`, `tbl_cox_compare()`, `mi_ph_test()` |
+| Curves | `mi_km()`, `mi_cif()`, `tbl_km()`, `tbl_cif()`, `mi_km_plot()`, `mi_rmst()` |
+| Sensitivity analyses | `tbl_compare_cc_mi()`, `mi_sensitivity()`, `mi_evalue()` |
 | Other weights | `ipcw_weights()`, `ipsw_weights()`, `ipmw_weights()`, `combine_weights()` |
-| Reporting | `mi_report()` |
+| Reporting | `mi_report()`, `tidy()`, `glance()` |
 
 ## Installation
 

@@ -24,7 +24,9 @@ This vignette estimates the effect of treatment on survival in
 4. check balance;
 5. fit the outcome model in each imputed dataset and pool the estimates
    with Rubin's rules;
-6. report survival curves, the baseline table and a methods paragraph.
+6. report survival curves, the baseline table and a methods paragraph;
+7. check how sensitive the result is to missing data and unmeasured
+   confounding.
 
 The data were simulated with a true *conditional* hazard ratio of 0.7 for
 treatment. Matching and weighting estimate a *marginal* hazard ratio, which
@@ -141,6 +143,21 @@ gtsummary::tbl_regression(iptw, show_fmi = TRUE) |> gtsummary::as_kable()
 `mi_model()` fits logistic, linear and Poisson models the same way, and
 `mi_finegray()` a Fine-Gray model for competing risks.
 
+`tidy()` and `glance()` return plain data frames, for custom figures or
+Word tables:
+
+```{r}
+tidy(iptw)
+glance(iptw)
+```
+
+`mi_ph_test()` checks proportional hazards with Schoenfeld residuals in each
+imputation and pools the tests with the D2 rule:
+
+```{r}
+mi_ph_test(adjusted)
+```
+
 ## 6. Survival curves
 
 Weighted Kaplan-Meier curves are estimated in each imputation and pooled on
@@ -151,11 +168,62 @@ km <- mi_km(w, Surv(time, event) ~ treated)
 tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 ```
 
-```{r km-curves, fig.width = 6, fig.height = 4, eval = has_ggplot}
-plot_km(km)
+`mi_km_plot()` draws the pooled curves with their confidence bands and the
+numbers at risk (sums of weights, averaged over imputations):
+
+```{r km-curves, fig.width = 7, fig.height = 5, eval = has_ggplot}
+mi_km_plot(km, times = 0:5)
 ```
 
-## 7. Methods text
+The restricted mean survival time up to 5 years needs no proportional
+hazards assumption:
+
+```{r}
+mi_rmst(w, Surv(time, event) ~ treated, tau = 5)
+```
+
+## 7. Sensitivity analyses
+
+Complete-case and multiple-imputation estimates side by side:
+
+```{r}
+tbl_compare_cc_mi(imp, Surv(time, event) ~ treated + age + sex + bmi +
+                    diabetes + stage + smoking + egfr + crp,
+                  include = c("treated", "bmi", "egfr")) |>
+  gtsummary::as_kable()
+```
+
+If patients with a missing eGFR had systematically lower values than the
+imputation model predicts (missing not at random), `mi_sensitivity()` shifts
+the imputed values and refits the model:
+
+```{r}
+sens <- mi_sensitivity(imp, "egfr", delta = c(-20, -10, 0, 10),
+                       formula = Surv(time, event) ~ treated + age + sex + bmi +
+                         diabetes + stage + smoking + egfr + crp)
+sens
+```
+
+```{r sensitivity-plot, fig.width = 5, fig.height = 3.5, eval = has_ggplot}
+plot(sens)
+```
+
+The E-value says how strong unmeasured confounding would have to be to
+explain away the weighted hazard ratio:
+
+```{r}
+mi_evalue(iptw)
+```
+
+Truncating the weights at the 1st and 99th percentiles, and the effective
+sample sizes before and after:
+
+```{r}
+wt <- mi_trim_weights(w, at = c(0.01, 0.99))
+head(attr(wt, "mi_trim"))
+```
+
+## 8. Methods text
 
 ```{r}
 mi_report(imp, w, iptw)
