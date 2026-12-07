@@ -64,6 +64,15 @@
   and risk ratios from a model or from numbers, with the common-outcome
   conversions.
 
+* `mi_trim_weights()` truncates weights per imputation at percentiles
+  (default 1st and 99th) or fixed values, recording the effective sample
+  size, the largest weight and the number changed before and after;
+  `mi_report()` mentions the truncation.
+
+* `mi_rmst()` estimates the restricted mean survival time by group and the
+  differences between groups from (weighted) Kaplan-Meier curves, pooled
+  by Rubin's rules.
+
 * Behaviour worth knowing:
   - `mi_match()` uses no caliper by default, so every treated patient is
     kept for the ATT; with a caliper, the label, table notes and

@@ -106,7 +106,8 @@ report_causal <- function(x, threshold) {
     paste0("propensity score weighting (method \"", info$method, "\")",
            if (isTRUE(info$stabilize)) " with stabilized weights" else "",
            if (!is.null(info$trim)) paste0(", trimmed at the ", info$trim * 100, "th percentile") else "",
-           if (!is.null(info$restrict)) ", restricted to patients with adequate overlap" else "")
+           if (!is.null(info$restrict)) ", restricted to patients with adequate overlap" else "",
+           truncate_text(info$truncate))
   }
   rs <- restrict_summary(x)
   if (!is.null(rs)) {
@@ -176,4 +177,25 @@ report_model <- function(fit) {
   } else ""
   paste0("The outcome was analysed with a ", model, w, ", using ", fit$variance, ".",
          pooled, res, ph_text)
+}
+
+truncate_text <- function(tr) {
+  if (is.null(tr)) return("")
+  at <- tr$at
+  if (tr$type == "fixed") {
+    parts <- c(if (!is.na(at[1])) paste("below at", at[1]),
+               if (!is.na(at[2])) paste("above at", at[2]))
+    return(paste0(", with weights truncated ", paste(parts, collapse = " and ")))
+  }
+  pct <- function(a) {
+    v <- 100 * a
+    lab <- trimws(formatC(v, format = "fg", digits = 3))
+    if (v != round(v)) return(paste0(lab, "th"))
+    last <- v %% 10
+    teen <- v %% 100 %in% 11:13
+    paste0(lab, if (teen) "th" else switch(as.character(last), "1" = "st", "2" = "nd", "3" = "rd", "th"))
+  }
+  parts <- c(if (!is.na(at[1])) pct(at[1]), if (!is.na(at[2])) pct(at[2]))
+  paste0(", with weights truncated at the ", paste(parts, collapse = " and "),
+         " percentile", if (length(parts) > 1L) "s" else "", " in each imputation")
 }

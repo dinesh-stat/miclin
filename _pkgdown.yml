@@ -9,13 +9,13 @@ reference:
   - title: Baseline tables
     contents: [tbl_summary_mi, add_p_mi, add_smd_mi, tbl_summary_mi_methods]
   - title: Matching and weighting
-    contents: [ps_recommend, mi_match, mi_weight, mi_ess, crump_alpha]
+    contents: [ps_recommend, mi_match, mi_weight, mi_ess, mi_trim_weights, crump_alpha]
   - title: Balance
     contents: [mi_balance, mi_love_plot, mi_ps_plot]
   - title: Outcome models
     contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare, tbl_compare_cc_mi, mi_ph_test]
   - title: Survival and incidence curves
-    contents: [mi_km, tbl_km, mi_km_plot]
+    contents: [mi_km, tbl_km, mi_km_plot, mi_rmst]
   - title: Sensitivity analysis
     contents: [mi_sensitivity, mi_evalue]
   - title: Other weights
