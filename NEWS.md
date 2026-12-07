@@ -34,6 +34,18 @@
 
 * `mi_report()` drafts a methods paragraph.
 
+* `tidy()` and `glance()` methods (re-exported from 'generics') for pooled
+  and complete-data models, balance summaries and curves, so results flow
+  into ggplot2, gt, flextable or modelsummary.
+
+* `mi_love_plot()` now draws its own ggplot: the SMD before and after
+  adjustment, with the median and range over imputations and a threshold
+  line; `autoplot()` works on `mi_balance()` results.
+
+* `mi_ph_test()` tests proportional hazards with `cox.zph()` in each
+  imputation and pools the per-term and global statistics with the D2 rule,
+  reporting the share of imputations with p < 0.05.
+
 * Behaviour worth knowing:
   - `mi_match()` uses no caliper by default, so every treated patient is
     kept for the ATT; with a caliper, the label, table notes and

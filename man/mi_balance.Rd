@@ -3,7 +3,6 @@
 \name{mi_balance}
 \alias{mi_balance}
 \alias{tbl_balance}
-\alias{mi_love_plot}
 \title{Covariate balance across imputations}
 \usage{
 mi_balance(
@@ -16,8 +15,6 @@ mi_balance(
 )
 
 tbl_balance(x, threshold = NULL, ...)
-
-mi_love_plot(x, ...)
 }
 \arguments{
 \item{x}{A result of \code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}. \code{tbl_balance()} also
@@ -32,7 +29,7 @@ variance ratio (\code{v}).}
 
 \item{binary}{How to summarise binary covariates, \code{"std"} or \code{"raw"}.}
 
-\item{...}{Passed to \code{\link[cobalt:bal.tab]{cobalt::bal.tab()}} or \code{\link[cobalt:love.plot]{cobalt::love.plot()}}.}
+\item{...}{Passed to \code{\link[cobalt:bal.tab]{cobalt::bal.tab()}}.}
 
 \item{threshold}{Absolute SMD below which a covariate counts as balanced.
 Defaults to the \code{m} threshold used in \code{mi_balance()}, or 0.1.}
@@ -40,7 +37,7 @@ Defaults to the \code{m} threshold used in \code{mi_balance()}, or 0.1.}
 \value{
 \code{mi_balance()}: the \code{bal.tab} object with the extra class
 \code{"mi_balance"}. \code{tbl_balance()}: a gtsummary object of class
-\code{c("tbl_balance", "gtsummary")}. \code{mi_love_plot()}: a ggplot.
+\code{c("tbl_balance", "gtsummary")}.
 }
 \description{
 \code{mi_balance()} runs \code{\link[cobalt:bal.tab]{cobalt::bal.tab()}} on a matched or weighted object
@@ -57,7 +54,7 @@ adjustment in any imputation, the variance ratio after adjustment and
 whether the covariate is balanced (absolute SMD below the threshold in
 every imputation).
 
-\code{mi_love_plot()} draws a love plot with \code{\link[cobalt:love.plot]{cobalt::love.plot()}}.
+\code{\link[=mi_love_plot]{mi_love_plot()}} draws a love plot.
 }
 \examples{
 \donttest{

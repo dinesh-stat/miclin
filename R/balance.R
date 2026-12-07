@@ -13,7 +13,7 @@
 #' whether the covariate is balanced (absolute SMD below the threshold in
 #' every imputation).
 #'
-#' `mi_love_plot()` draws a love plot with [cobalt::love.plot()].
+#' [mi_love_plot()] draws a love plot.
 #'
 #' @param x A result of [mi_match()] or [mi_weight()]. `tbl_balance()` also
 #'   accepts the result of `mi_balance()`.
@@ -22,11 +22,11 @@
 #'   variance ratio (`v`).
 #' @param un Also show balance before adjustment?
 #' @param binary How to summarise binary covariates, `"std"` or `"raw"`.
-#' @param ... Passed to [cobalt::bal.tab()] or [cobalt::love.plot()].
+#' @param ... Passed to [cobalt::bal.tab()].
 #'
 #' @return `mi_balance()`: the `bal.tab` object with the extra class
 #'   `"mi_balance"`. `tbl_balance()`: a gtsummary object of class
-#'   `c("tbl_balance", "gtsummary")`. `mi_love_plot()`: a ggplot.
+#'   `c("tbl_balance", "gtsummary")`.
 #' @export
 #' @examples
 #' \donttest{
@@ -134,21 +134,81 @@ tbl_balance <- function(x, threshold = NULL, ...) {
   tbl
 }
 
-#' @rdname mi_balance
+#' Love plot of covariate balance across imputations
+#'
+#' `mi_love_plot()` plots the standardized mean difference (SMD) of each
+#' covariate before and after matching or weighting. For imputed data the
+#' point is the median over the imputations and the bar runs from the
+#' smallest to the largest value, so the spread due to imputation is visible;
+#' for complete data there is one value per covariate. A dashed line marks
+#' the balance threshold. `autoplot()` on an [mi_balance()] result draws the
+#' same plot.
+#'
+#' Binary covariates use the standardized difference in proportions (as in
+#' [mi_balance()]). For other statistics or layouts, use
+#' [cobalt::love.plot()] on the object directly.
+#'
+#' @param x A result of [mi_match()], [mi_weight()] or [mi_balance()].
+#'   For `autoplot()`, an `mi_balance` object.
+#' @param object An `mi_balance` object.
+#' @param threshold Balance threshold drawn as a dashed line; `NULL` for none.
+#' @param abs Plot absolute SMDs?
+#' @param order Order of the covariates: by the unadjusted SMD (largest at
+#'   the top), by the adjusted SMD, or alphabetical.
+#' @param ... Passed to [mi_balance()] when `x` is not already a balance.
+#' @return A ggplot.
 #' @export
-mi_love_plot <- function(x, ...) {
-  if (inherits(x, "mi_balance")) {
-    class(x) <- setdiff(class(x), "mi_balance")
-  } else {
+#' @examples
+#' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
+#' w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
+#' if (requireNamespace("ggplot2", quietly = TRUE)) mi_love_plot(w)
+mi_love_plot <- function(x, threshold = 0.1, abs = TRUE,
+                         order = c("unadjusted", "adjusted", "alphabetical"), ...) {
+  order <- rlang::arg_match(order)
+  rlang::check_installed("ggplot2", reason = "to draw a love plot.")
+  if (!inherits(x, "mi_balance")) {
     check_causal(x)
-    x <- strip_mi_causal(x)
+    x <- mi_balance(x, stats = "mean.diffs", ...)
   }
-  args <- utils::modifyList(
-    list(x = x, abs = TRUE, thresholds = c(m = 0.1), binary = "std",
-         var.order = "unadjusted", drop.distance = TRUE),
-    list(...)
-  )
-  do.call(cobalt::love.plot, args)
+  d <- balance_long(x, abs = abs)
+  key <- switch(order,
+                unadjusted = d$smd_median[d$sample == "Unadjusted"],
+                adjusted = d$smd_median[d$sample == "Adjusted"],
+                alphabetical = NULL)
+  vars <- d$variable[d$sample == "Unadjusted"]
+  levs <- if (is.null(key)) rev(sort(vars)) else vars[order(base::abs(key))]
+  d$variable <- factor(d$variable, levels = levs)
+  m <- length(balance_tables(x))
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$smd_median, y = .data$variable,
+                                       colour = .data$sample))
+  if (m > 1L) {
+    p <- p + ggplot2::geom_linerange(
+      ggplot2::aes(xmin = .data$smd_min, xmax = .data$smd_max),
+      position = ggplot2::position_dodge(width = 0.5), na.rm = TRUE
+    )
+  }
+  if (!is.null(threshold)) {
+    lines <- if (abs) threshold else c(-threshold, threshold)
+    p <- p + ggplot2::geom_vline(xintercept = lines, linetype = "dashed",
+                                 colour = "grey40")
+  }
+  p + ggplot2::geom_vline(xintercept = 0, colour = "grey70") +
+    ggplot2::geom_point(position = ggplot2::position_dodge(width = 0.5),
+                        size = 2, na.rm = TRUE) +
+    ggplot2::scale_colour_manual(values = c(Unadjusted = "#D55E00", Adjusted = "#0072B2")) +
+    ggplot2::labs(
+      x = if (abs) "Absolute standardized mean difference" else "Standardized mean difference",
+      y = NULL, colour = NULL,
+      caption = if (m > 1L) paste0("Median (point) and range (bar) over m = ", m, " imputations") else NULL
+    ) +
+    ggplot2::theme_minimal() +
+    ggplot2::theme(legend.position = "top")
+}
+
+#' @rdname mi_love_plot
+#' @exportS3Method ggplot2::autoplot
+autoplot.mi_balance <- function(object, ...) {
+  mi_love_plot(object, ...)
 }
 
 strip_mi_causal <- function(x) {

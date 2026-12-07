@@ -11,15 +11,15 @@ reference:
   - title: Matching and weighting
     contents: [ps_recommend, mi_match, mi_weight, mi_ess, crump_alpha]
   - title: Balance
-    contents: [mi_balance, mi_ps_plot]
+    contents: [mi_balance, mi_love_plot, mi_ps_plot]
   - title: Outcome models
-    contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare]
+    contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare, mi_ph_test]
   - title: Survival and incidence curves
     contents: [mi_km, tbl_km]
   - title: Other weights
     contents: [ip_weights, combine_weights]
   - title: Reporting
-    contents: [mi_report]
+    contents: [mi_report, miclin_tidiers, reexports]
   - title: Data
     contents: [miclin_cohort]
 articles:

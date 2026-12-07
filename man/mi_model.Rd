@@ -58,8 +58,9 @@ status factor.}
 \value{
 With imputed data, an object of class \code{"mi_pooled"}: a list with
 \code{fits} (a \code{mira}), \code{pooled} (a \code{mipo}), \code{variance} (a description),
-\code{m}, \code{approach}, \code{estimand}, \code{design}, \code{family}, \code{treatment} and
-\code{formula}. With complete data, an object of class \code{"mi_single"} with
+\code{m}, \code{approach}, \code{estimand}, \code{design}, \code{family}, \code{treatment},
+\code{formula}, \code{n} (patients used, averaged over imputations) and \code{method}.
+With complete data, an object of class \code{"mi_single"} with
 \code{fit} in place of \code{fits} and \code{pooled}. Both work with
 \code{\link[gtsummary:tbl_regression]{gtsummary::tbl_regression()}} and \code{\link[=tbl_cox_compare]{tbl_cox_compare()}}.
 }

@@ -56,8 +56,9 @@
 #'
 #' @return With imputed data, an object of class `"mi_pooled"`: a list with
 #'   `fits` (a `mira`), `pooled` (a `mipo`), `variance` (a description),
-#'   `m`, `approach`, `estimand`, `design`, `family`, `treatment` and
-#'   `formula`. With complete data, an object of class `"mi_single"` with
+#'   `m`, `approach`, `estimand`, `design`, `family`, `treatment`,
+#'   `formula`, `n` (patients used, averaged over imputations) and `method`.
+#'   With complete data, an object of class `"mi_single"` with
 #'   `fit` in place of `fits` and `pooled`. Both work with
 #'   [gtsummary::tbl_regression()] and [tbl_cox_compare()].
 #' @export
@@ -113,6 +114,7 @@ mi_model <- function(x, formula,
   variance <- describe_variance(robust, cluster)
 
   m <- n_imputations(x)
+  n_used <- numeric(m)
   fits <- lapply(seq_len(m), function(i) {
     d <- causal_data(x, i)
     d$.row <- seq_len(nrow(d))
@@ -123,6 +125,7 @@ mi_model <- function(x, formula,
     # Patients with weight 0 (outside a restricted range) do not contribute;
     # coxph() refuses zero weights.
     if (weighted) d <- d[d$weights > 0, , drop = FALSE]
+    n_used[i] <<- nrow(d)
     fit_model(d, formula, family = family, weighted = weighted,
               cluster = cluster, robust = robust, ties = ties, cause = cause, ...)
   })
@@ -133,7 +136,8 @@ mi_model <- function(x, formula,
               estimand = if (causal) info$estimand else NA_character_,
               estimand_label = if (causal) estimand_label(x) else NA_character_,
               design = design, family = family, treatment = treatment,
-              formula = formula, cause = cause)
+              formula = formula, cause = cause, n = mean(n_used),
+              method = if (causal) info$method else NA_character_)
   if (mice::is.mids(x) || is_mi_causal(x)) {
     out$fits <- mice::as.mira(fits)
     out$pooled <- mice::pool(out$fits)

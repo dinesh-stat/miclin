@@ -67,10 +67,25 @@ test_that("tbl_balance summarises imputations and applies the threshold", {
   expect_s3_class(tbl_balance(wi), "tbl_balance")
 })
 
-test_that("mi_love_plot returns a ggplot", {
+test_that("mi_love_plot returns a ggplot with median and range", {
   skip_if_not_installed("ggplot2")
   w <- mi_weight(cohort_cc(), ps_formula())
   expect_s3_class(mi_love_plot(w), "ggplot")
   expect_s3_class(mi_love_plot(mi_balance(w)), "ggplot")
-  expect_s3_class(mi_love_plot(cohort_wimp()), "ggplot")
+  p <- mi_love_plot(cohort_wimp(), threshold = 0.05, abs = FALSE, order = "alphabetical")
+  expect_s3_class(p, "ggplot")
+  geoms <- vapply(p$layers, function(l) class(l$geom)[1], character(1))
+  expect_true("GeomLinerange" %in% geoms)
+  vl <- p$layers[[which(geoms == "GeomVline")[1]]]$data$xintercept
+  expect_equal(sort(vl), c(-0.05, 0.05))
+  expect_match(p$labels$caption, "m = 2")
+  # Points are the median of the absolute SMD over imputations.
+  pa <- mi_love_plot(cohort_wimp())
+  b <- mi_balance(cohort_wimp(), stats = "mean.diffs")
+  per <- vapply(b$Imputation.Balance, function(x) abs(x$Balance["age", "Diff.Adj"]), numeric(1))
+  d <- pa$data
+  expect_equal(d$smd_median[d$variable == "age" & d$sample == "Adjusted"],
+               stats::median(per), tolerance = 1e-10)
+  expect_s3_class(ggplot2::autoplot(b), "ggplot")
+  expect_error(mi_love_plot(cohort_cc()), "mi_match|mi_weight")
 })

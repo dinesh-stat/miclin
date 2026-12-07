@@ -32,6 +32,7 @@ Imports:
     cli (>= 3.4.0),
     cobalt (>= 4.5.0),
     dplyr (>= 1.1.0),
+    generics (>= 0.1.0),
     gtsummary (>= 2.0.0),
     MatchIt (>= 4.5.0),
     MatchThem (>= 1.1.0),
