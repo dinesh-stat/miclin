@@ -1,0 +1,124 @@
+---
+title: "Get started with miclin"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with miclin}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+This vignette walks through planning and running a multiple imputation for a
+survival analysis with `miclin_cohort`, a simulated cohort of 1000 patients
+with four covariates missing at random.
+
+```{r}
+library(miclin)
+```
+
+## 1. Look at the missing data
+
+```{r}
+dx <- mi_diagnose(miclin_cohort, id = "id")
+dx
+```
+
+About half the rows have at least one missing value, so a complete-case
+analysis would discard half the cohort.
+
+## 2. Get a plan
+
+Name the treatment, the survival outcome and the identifier. `miclin` keeps
+the treatment and event indicator as predictors, adds the Nelson-Aalen
+cumulative hazard as a predictor (White and Royston 2009), and never imputes
+or uses the follow-up time directly.
+
+The default rule for `m` runs a short pilot imputation and fits the Cox model
+to estimate the fraction of missing information (von Hippel 2020).
+
+```{r}
+plan <- mi_recommend(
+  miclin_cohort,
+  treatment = "treated", time = "time", event = "event", id = "id",
+  pilot_m = 10, seed = 1
+)
+plan
+```
+
+Any part of the plan can be changed before imputing:
+
+```{r}
+plan$method["bmi"] <- "norm"
+```
+
+## 3. Impute and check
+
+To keep this vignette fast we use five imputations; use `plan$m` in practice.
+
+```{r}
+plan$m <- 5
+imp <- mi_impute(miclin_cohort, plan, seed = 2026)
+imp
+mi_check(imp)
+```
+
+`imp` is a regular `mids` object, so mice tools work on it:
+
+```{r, fig.width = 6, fig.height = 4}
+plot(imp, c("bmi", "crp"))
+```
+
+## 4. Baseline table for imputed data
+
+`tbl_summary_mi()` works like `gtsummary::tbl_summary()` but pools the
+statistics over the imputations: counts, percentages and means are averaged,
+standard deviations are pooled as the root mean variance, and medians and
+quartiles come from the stacked imputed data. The "Unknown" rows show how
+many values were missing before imputation.
+
+```{r}
+tbl <- tbl_summary_mi(
+  imp, by = "treated",
+  include = c("age", "sex", "bmi", "smoking", "egfr", "crp")
+)
+tbl
+```
+
+The result is a `tbl_summary`, so the usual gtsummary functions work.
+`add_p_mi()` adds p-values pooled with Rubin's rules, and `add_n()` reports
+the number of values observed before imputation:
+
+```{r}
+tbl |>
+  gtsummary::add_overall() |>
+  gtsummary::add_n() |>
+  add_p_mi() |>
+  gtsummary::bold_labels()
+```
+
+To see how imputation changed the distributions, put the observed and
+imputed summaries side by side:
+
+```{r}
+tbl_summary_mi(imp, by = "treated", include = c("bmi", "smoking", "crp"),
+               show = "both")
+```
+
+## 5. Use the completed data
+
+```{r}
+long <- mi_complete(imp)
+head(long)
+```
+
+## 6. Next steps
+
+The same imputed data feed the causal workflow: `mi_match()` and
+`mi_weight()` match or weight within each imputation, `mi_balance()` and
+`tbl_balance()` check balance, `mi_cox()`, `mi_finegray()` and `mi_model()`
+fit pooled outcome models, and `mi_km()` and `mi_cif()` pooled curves. See
+`vignette("causal-survival")`, and `vignette("complete-data")` for the same
+verbs on a data frame without imputation.

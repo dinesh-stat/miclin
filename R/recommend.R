@@ -1,0 +1,349 @@
+#' Recommend an imputation plan
+#'
+#' `mi_recommend()` proposes everything [mi_impute()] needs: the number of
+#' imputations `m`, a mice method for each variable, a predictor matrix and
+#' the number of iterations, and records the reason for each choice. Print
+#' the result to review it; change any element before imputing.
+#'
+#' @section Number of imputations:
+#' * `"von_hippel"` (default): runs a quick pilot imputation with `pilot_m`
+#'   imputations, fits the analysis model (a Cox model of `time` and `event`
+#'   on `treatment` and the covariates, or a linear or logistic model of
+#'   `outcome`), and applies [m_rule_von_hippel()] to the largest fraction of
+#'   missing information. Without an outcome it falls back to `"white"`.
+#' * `"white"`: [m_rule_white()], 100 times the share of incomplete rows.
+#' * `"fixed"`: uses `m` as given.
+#'
+#' @section Methods:
+#' Each incomplete variable gets `pmm` (continuous, counts and 0/1 numbers),
+#' `logreg` (binary factors), `polyreg` (unordered factors), or `polr`
+#' (ordered factors). Categorical variables with a level of under 10 cases,
+#' and all variables when there are more than n/10 candidate predictors, get
+#' `cart`. Complete variables, dates, `time`, `event` and `treatment` are not
+#' imputed. `method_overrides` wins over every rule.
+#'
+#' @section Predictor matrix:
+#' Starts from [mice::quickpred()] and then always includes `treatment`,
+#' `event`, `outcome`, `auxiliary` variables and the Nelson-Aalen cumulative
+#' hazard (stored in the helper column `.nelson_aalen`) as predictors, as
+#' White and Royston (2009) recommend for survival analyses. `time` itself,
+#' `id`, `exclude` and date columns are never used as predictors, but stay
+#' in the imputed data.
+#'
+#' @param data A data frame.
+#' @param treatment Name of the treatment column. Must be complete.
+#' @param time,event Names of the follow-up time and event indicator (0/1)
+#'   for a survival outcome. Must be complete.
+#' @param outcome Name of a non-survival outcome column (numeric or binary).
+#' @param auxiliary Names of extra columns used only as predictors.
+#' @param exclude Names of columns that are neither imputed nor used as
+#'   predictors (for example dates or free text). They stay in the data.
+#' @param id Name of an identifier column. It stays in the data but is
+#'   neither imputed nor used as a predictor.
+#' @param m_rule One of `"von_hippel"`, `"white"` or `"fixed"`.
+#' @param m Number of imputations when `m_rule = "fixed"`.
+#' @param target_cv Target coefficient of variation for the von Hippel rule.
+#' @param m_min,m_max Bounds on `m`.
+#' @param method_overrides Named character vector of mice methods, for
+#'   example `c(bmi = "norm", egfr = "~ I(...)")`.
+#' @param mincor,minpuc Passed to [mice::quickpred()].
+#' @param pilot_m Number of imputations in the von Hippel pilot run.
+#' @param seed Seed for the pilot run.
+#'
+#' @return An object of class `mi_plan`, a list with `m`, `method`,
+#'   `predictorMatrix`, `maxit`, `reasons` (a data frame with the variable,
+#'   type, percent missing, method and reason), `m_details`, `roles`,
+#'   `flags` and `diagnosis`.
+#' @references
+#' White IR, Royston P (2009). Imputing missing covariate values for the Cox
+#' model. *Statistics in Medicine*, 28(15), 1982-1998.
+#' @export
+#' @examples
+#' plan <- mi_recommend(
+#'   miclin_cohort,
+#'   treatment = "treated", time = "time", event = "event",
+#'   id = "id", m_rule = "white"
+#' )
+#' plan
+#'
+#' # Change a method before imputing
+#' plan$method["bmi"] <- "norm"
+mi_recommend <- function(data,
+                         treatment = NULL,
+                         time = NULL, event = NULL,
+                         outcome = NULL,
+                         auxiliary = NULL,
+                         exclude = NULL,
+                         id = NULL,
+                         m_rule = c("von_hippel", "white", "fixed"),
+                         m = NULL,
+                         target_cv = 0.05,
+                         m_min = 5L, m_max = 100L,
+                         method_overrides = NULL,
+                         mincor = 0.1, minpuc = 0.25,
+                         pilot_m = 20L,
+                         seed = NULL) {
+  check_data_frame(data)
+  m_rule <- match.arg(m_rule)
+  for (arg in c("treatment", "time", "event", "outcome")) {
+    val <- get(arg)
+    if (!is.null(val) && length(val) != 1L) {
+      cli::cli_abort("{.arg {arg}} must be a single column name.")
+    }
+    check_columns(val, data, arg)
+  }
+  check_columns(auxiliary, data, "auxiliary")
+  check_columns(exclude, data, "exclude")
+  check_columns(id, data, "id")
+  if (xor(is.null(time), is.null(event))) {
+    cli::cli_abort("Give both {.arg time} and {.arg event}, or neither.")
+  }
+  if (!is.null(outcome) && !is.null(time)) {
+    cli::cli_abort("Give either {.arg outcome} or {.arg time}/{.arg event}, not both.")
+  }
+  check_count(m_min, "m_min")
+  check_count(m_max, "m_max")
+  if (m_min > m_max) cli::cli_abort("{.arg m_min} must not exceed {.arg m_max}.")
+  if (m_rule == "fixed") {
+    if (is.null(m)) cli::cli_abort("{.arg m} is required when {.code m_rule = \"fixed\"}.")
+    check_count(m, "m")
+  }
+  if (!is.null(method_overrides)) {
+    if (!is.character(method_overrides) || is.null(names(method_overrides))) {
+      cli::cli_abort("{.arg method_overrides} must be a named character vector.")
+    }
+    check_columns(names(method_overrides), data, "method_overrides")
+  }
+
+  # Required complete columns
+  must_complete <- c(treatment, time, event)
+  n_bad <- vapply(must_complete, function(v) sum(is.na(data[[v]])), numeric(1))
+  if (any(n_bad > 0)) {
+    bad <- must_complete[n_bad > 0]
+    cli::cli_abort(c(
+      "Treatment and outcome timing must be complete before imputing.",
+      "x" = "Missing values in {.val {bad}} ({sum(n_bad)} value{?s}).",
+      "i" = "Decide how to handle these rows (usually exclude them) and rerun."
+    ))
+  }
+  if (!is.null(event)) {
+    check_event(data[[event]])
+    if (!is.numeric(data[[time]])) cli::cli_abort("{.arg time} must be numeric.")
+  }
+
+  keep_only <- unique(c(id, exclude))
+  prep <- prepare_data(data, skip = c(time, event, keep_only))
+  d <- prep$data
+  if (!is.null(event)) d[[.na_col]] <- nelson_aalen(d[[time]], d[[event]])
+
+  dx <- mi_diagnose(d)
+  vars <- names(d)
+  types <- stats::setNames(dx$variables$type, dx$variables$variable)
+  dates <- vars[types == "date"]
+
+  # Predictor matrix ---------------------------------------------------------
+  always <- intersect(c(treatment, event, .na_col, outcome, auxiliary), vars)
+  never <- unique(c(time, dates, keep_only))
+  pred <- mice::quickpred(d, mincor = mincor, minpuc = minpuc,
+                          include = always, exclude = never)
+  n_pred <- sum(colSums(pred) > 0)
+  # Count factor columns by their dummy columns.
+  dummies <- vapply(vars, function(v) {
+    if (is.factor(d[[v]])) max(nlevels(d[[v]]) - 1L, 1L) else 1L
+  }, integer(1))
+  p_candidates <- sum(dummies[setdiff(vars, never)])
+  high_dim <- p_candidates > nrow(d) / 10
+
+  # Methods ------------------------------------------------------------------
+  not_imputed <- c(treatment, time, event, .na_col, keep_only)
+  reasons <- lapply(vars, function(v) {
+    info <- dx$variables[dx$variables$variable == v, ]
+    if (v %in% not_imputed) {
+      res <- c(method = "",
+               reason = role_reason(v, treatment, time, event, id, exclude))
+    } else {
+      res <- choose_method(
+        info,
+        numeric_binary = types[[v]] == "binary" && is.numeric(d[[v]]),
+        high_dim = high_dim
+      )
+    }
+    if (!is.null(method_overrides) && v %in% names(method_overrides)) {
+      res <- c(method = unname(method_overrides[[v]]), reason = "user override")
+    }
+    data.frame(variable = v, type = info$type, pct_missing = info$pct_missing,
+               method = res[["method"]], reason = res[["reason"]],
+               stringsAsFactors = FALSE)
+  })
+  reasons <- do.call(rbind, reasons)
+  rownames(reasons) <- NULL
+  method <- stats::setNames(reasons$method, reasons$variable)
+
+  # Variables imputed but not predicted by anything would get no model.
+  pred[method == "", ] <- 0L
+  pred[, never] <- 0L
+
+  # maxit --------------------------------------------------------------------
+  imputed <- reasons$method != ""
+  max_miss <- if (any(imputed)) max(reasons$pct_missing[imputed]) else 0
+  maxit <- if (max_miss > 0.3) 20L else 10L
+
+  # m ------------------------------------------------------------------------
+  analysis_vars <- setdiff(vars, c(auxiliary, .na_col, dates, keep_only))
+  frac_incomplete <- mean(!complete.cases(d[analysis_vars]))
+  m_white <- m_rule_white(frac_incomplete, m_min, m_max)
+  m_details <- list(rule = m_rule, frac_incomplete = frac_incomplete,
+                    m_white = m_white, fmi = NA_real_, fmi_upper = NA_real_,
+                    pilot_m = NA_integer_, note = NULL)
+  if (frac_incomplete == 0) {
+    m_final <- m_min
+    m_details$note <- "no incomplete rows; imputation is not needed"
+  } else if (m_rule == "fixed") {
+    m_final <- as.integer(m)
+    if (m < m_white) {
+      m_details$note <- paste0("m = ", m, " is below the White rule (",
+                               m_white, ")")
+    }
+  } else if (m_rule == "white" || (is.null(event) && is.null(outcome))) {
+    m_final <- m_white
+    if (m_rule == "von_hippel") {
+      m_details$rule <- "white"
+      m_details$note <- "no outcome given, so the White rule was used"
+    }
+  } else {
+    pilot <- pilot_fmi(d, method, pred, maxit = 5L, pilot_m = pilot_m,
+                       treatment = treatment, time = time, event = event,
+                       outcome = outcome,
+                       covariates = setdiff(analysis_vars,
+                                            c(treatment, time, event, outcome)),
+                       seed = seed)
+    m_details$fmi <- pilot$fmi
+    m_details$pilot_m <- as.integer(pilot_m)
+    if (is.na(pilot$fmi)) {
+      m_final <- m_white
+      m_details$rule <- "white"
+      m_details$note <- paste0("pilot model failed (", pilot$error,
+                               "), so the White rule was used")
+    } else {
+      m_details$fmi_upper <- fmi_upper(pilot$fmi, pilot_m)
+      m_final <- m_rule_von_hippel(pilot$fmi, pilot_m, target_cv,
+                                   m_min = m_min, m_max = m_max)
+    }
+  }
+
+  flags <- list(
+    high_missing = reasons$variable[reasons$pct_missing > 0.5],
+    collinear = collinear_pairs(d[setdiff(vars, c(.na_col, keep_only))]),
+    converted_to_factor = prep$converted,
+    dates_ignored = dates,
+    high_dim = high_dim
+  )
+
+  structure(
+    list(
+      m = as.integer(m_final),
+      method = method,
+      predictorMatrix = pred,
+      maxit = maxit,
+      reasons = reasons,
+      m_details = m_details,
+      roles = list(treatment = treatment, time = time, event = event,
+                   outcome = outcome, auxiliary = auxiliary,
+                   exclude = exclude, id = id),
+      flags = flags,
+      diagnosis = dx,
+      n_predictors = n_pred
+    ),
+    class = "mi_plan"
+  )
+}
+
+role_reason <- function(v, treatment, time, event, id = NULL, exclude = NULL) {
+  if (identical(v, id)) return("identifier; kept in the data, not used")
+  if (v %in% exclude) return("excluded by the user; kept in the data, not used")
+  if (identical(v, .na_col)) return("helper: Nelson-Aalen cumulative hazard, predictor only")
+  if (identical(v, treatment)) return("treatment; complete, used as predictor")
+  if (identical(v, time)) return("follow-up time; not imputed, not a predictor")
+  if (identical(v, event)) return("event indicator; complete, used as predictor")
+  ""
+}
+
+# Pilot imputation and analysis model; returns the largest FMI.
+pilot_fmi <- function(d, method, pred, maxit, pilot_m, treatment, time, event,
+                      outcome, covariates, seed) {
+  rhs <- c(treatment, covariates)
+  rhs <- if (length(rhs) == 0L) "1" else paste0("`", rhs, "`", collapse = " + ")
+  if (!is.null(event)) {
+    f <- paste0("survival::Surv(`", time, "`, `", event, "`) ~ ", rhs)
+    fit_fun <- function(dd) survival::coxph(as.formula(f), data = dd)
+  } else if (is.numeric(d[[outcome]]) && length(unique(stats::na.omit(d[[outcome]]))) > 2L) {
+    f <- paste0("`", outcome, "` ~ ", rhs)
+    fit_fun <- function(dd) stats::lm(as.formula(f), data = dd)
+  } else {
+    f <- paste0("`", outcome, "` ~ ", rhs)
+    fit_fun <- function(dd) stats::glm(as.formula(f), data = dd,
+                                       family = stats::binomial())
+  }
+  res <- tryCatch({
+    imp <- mice::mice(d, m = pilot_m, method = method, predictorMatrix = pred,
+                      maxit = maxit, seed = seed, printFlag = FALSE)
+    fits <- lapply(seq_len(pilot_m), function(i) fit_fun(mice::complete(imp, i)))
+    pooled <- suppressWarnings(mice::pool(mice::as.mira(fits)))
+    fmi <- pooled$pooled$fmi
+    fmi <- fmi[is.finite(fmi)]
+    list(fmi = if (length(fmi)) max(fmi) else NA_real_, error = "no finite FMI")
+  }, error = function(e) list(fmi = NA_real_, error = conditionMessage(e)))
+  res
+}
+
+#' @export
+print.mi_plan <- function(x, ...) {
+  md <- x$m_details
+  cli::cli_h1("Imputation plan")
+  rule_txt <- switch(
+    md$rule,
+    von_hippel = paste0("von Hippel rule: pilot FMI ",
+                        formatC(md$fmi, format = "f", digits = 2),
+                        " (upper bound ",
+                        formatC(md$fmi_upper, format = "f", digits = 2),
+                        ") from ", md$pilot_m, " imputations"),
+    white = paste0("White rule: ", fmt_pct(md$frac_incomplete),
+                   " of rows incomplete"),
+    fixed = "fixed by the user"
+  )
+  cli::cli_bullets(c(
+    "*" = "m = {x$m} ({rule_txt}).",
+    "*" = "maxit = {x$maxit}."
+  ))
+  if (!is.null(md$note)) cli::cli_alert_info(md$note)
+  r <- x$reasons
+  complete_cov <- r$variable[r$reason == "no missing values"]
+  shown <- r[r$reason != "no missing values", , drop = FALSE]
+  cli::cli_h2("Methods")
+  for (i in seq_len(nrow(shown))) {
+    ri <- shown[i, ]
+    meth <- if (ri$method == "") "not imputed" else ri$method
+    cli::cli_bullets(c("*" = "{.field {ri$variable}} ({ri$type}, \\
+                       {fmt_pct(ri$pct_missing)} missing): {.strong {meth}}; \\
+                       {ri$reason}."))
+  }
+  if (length(complete_cov)) {
+    cli::cli_bullets(c("*" = "Complete, used as predictors: \\
+                       {.field {complete_cov}}."))
+  }
+  cli::cli_text("")
+  f <- x$flags
+  if (length(f$high_missing)) {
+    cli::cli_alert_warning("Over 50% missing: {.val {f$high_missing}}.")
+  }
+  if (length(f$collinear)) {
+    cli::cli_alert_warning("Nearly collinear (|r| > 0.95): {f$collinear}.")
+  }
+  if (length(f$converted_to_factor)) {
+    cli::cli_alert_info("Converted to factor: {.val {f$converted_to_factor}}.")
+  }
+  if (length(f$dates_ignored)) {
+    cli::cli_alert_info("Dates not imputed or used: {.val {f$dates_ignored}}.")
+  }
+  invisible(x)
+}

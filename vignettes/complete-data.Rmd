@@ -1,0 +1,125 @@
+---
+title: "Matching and weighting without imputation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Matching and weighting without imputation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_survey <- requireNamespace("survey", quietly = TRUE)
+has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+```
+
+Every verb in miclin also takes a plain data frame. With complete data the
+results are those of 'MatchIt', 'WeightIt', 'cobalt' and 'survival' and no
+pooling is involved. This vignette uses the complete cases of
+`miclin_cohort` for illustration only: with this much missing data a
+complete-case analysis is not recommended (see
+`vignette("causal-survival")`).
+
+```{r}
+library(miclin)
+library(survival)
+cc <- miclin_cohort[complete.cases(miclin_cohort), ]
+nrow(cc)
+ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
+```
+
+## Choose a method
+
+```{r}
+rec <- ps_recommend(cc, ps, methods = c("glm", "ebal"))
+rec
+tbl_ps_recommend(rec) |> gtsummary::as_kable()
+```
+
+`type = "matching"` or `"both"` compares matching methods too.
+
+## Weight and match
+
+```{r}
+w <- mi_weight(cc, ps)           # stabilized IPTW, ATE
+o <- mi_weight(cc, ps, estimand = "ATO")   # overlap weights
+mm <- mi_match(cc, ps, caliper = 0.2)      # 1:1 nearest neighbour, ATT
+mi_ess(w)
+```
+
+## Balance and Table 1
+
+```{r}
+tbl_balance(mi_balance(w)) |> gtsummary::as_kable()
+```
+
+```{r, eval = has_survey}
+tbl_summary_mi(w, by = "treated", include = c("age", "stage", "diabetes", "crp"),
+               show = "both") |>
+  add_smd_mi() |>
+  gtsummary::as_kable()
+```
+
+Without matching or weighting, `tbl_summary_mi()` on a data frame is
+`gtsummary::tbl_summary()`, and `gtsummary::add_p()` works on it:
+
+```{r}
+tbl_summary_mi(cc, by = "treated", include = c("age", "stage")) |>
+  gtsummary::add_p() |>
+  gtsummary::as_kable()
+```
+
+## Kaplan-Meier curves
+
+```{r}
+km <- mi_km(w, Surv(time, event) ~ treated)
+tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
+```
+
+```{r, fig.width = 6, fig.height = 4, eval = has_ggplot}
+plot_km(km)
+```
+
+## Cox models
+
+```{r}
+tbl_cox_compare(
+  Crude = mi_cox(cc, Surv(time, event) ~ treated),
+  `IPTW (ATE)` = mi_cox(w, Surv(time, event) ~ treated),
+  `Overlap (ATO)` = mi_cox(o, Surv(time, event) ~ treated),
+  `Matched (ATT)` = mi_cox(mm, Surv(time, event) ~ treated)
+) |>
+  gtsummary::as_kable()
+```
+
+## Competing risks
+
+`miclin_cohort` has a single event type. To illustrate, split the events
+into a relapse and a competing death at random:
+
+```{r}
+set.seed(1)
+cc$status <- factor(
+  ifelse(cc$event == 1, ifelse(runif(nrow(cc)) < 0.3, "death", "relapse"), "censor"),
+  levels = c("censor", "relapse", "death")
+)
+w2 <- mi_weight(cc, ps)
+ci <- mi_cif(w2, Surv(time, status) ~ treated, cause = "relapse")
+tbl_cif(ci, times = c(1, 3, 5)) |> gtsummary::as_kable()
+fg <- mi_finegray(w2, Surv(time, status) ~ treated, cause = "relapse")
+fg
+```
+
+```{r}
+gtsummary::tbl_regression(fg) |> gtsummary::as_kable()
+```
+
+## Other weights
+
+Censoring, selection and missingness weights can be multiplied with the
+treatment weights:
+
+```{r}
+cc$w_cens <- ipcw_weights(cc, "time", "event", times = 5)
+summary(combine_weights(w$weights, cc$w_cens)[cc$w_cens > 0])
+```

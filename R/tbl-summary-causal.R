@@ -1,0 +1,305 @@
+# tbl_summary_mi() for complete data -----------------------------------------
+
+tbl_summary_df <- function(data, by, include, statistic, digits, label, type,
+                           value, sort, percent, missing,
+                           call = rlang::caller_env()) {
+  check_data_frame(data, call = call)
+  check_columns(by, data, "by", call = call)
+  if (length(by) > 1L) {
+    cli::cli_abort("{.arg by} must be a single column name.", call = call)
+  }
+  include <- include %||% setdiff(names(data), by)
+  check_columns(include, data, "include", call = call)
+  include <- setdiff(include, by)
+  cols <- c(by, include)
+  args <- list(by = by, include = include, statistic = statistic,
+               digits = digits, label = label, type = type, value = value,
+               sort = sort, percent = percent)
+  args <- args[!vapply(args, is.null, logical(1))]
+  d <- data[, cols, drop = FALSE]
+  x <- summary_tbl(d, args, missing = if (missing == "original") "ifany" else "no")
+  x$inputs_mi <- list(data = d, observed = d, by = by, include = include,
+                      statistic = statistic, digits = digits, label = label,
+                      type = type, value = value, sort = sort,
+                      percent = percent, missing = missing)
+  x$call_list <- list(tbl_summary_mi = match.call())
+  class(x) <- c("tbl_summary_mi", class(x))
+  x
+}
+
+# tbl_summary_mi() for matched or weighted data --------------------------------
+
+tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
+                               value, sort, percent, show,
+                               call = rlang::caller_env()) {
+  rlang::check_installed("survey", reason = "for weighted summary tables.")
+  info <- causal_info(x)
+  if (is_mi_causal(x)) {
+    base <- x$object
+    if (!mice::is.mids(base)) {
+      cli::cli_abort("Cannot find the imputed data inside {.arg data}.", call = call)
+    }
+    obs <- base$data
+  } else {
+    base <- causal_base_data(x, call = call)
+    obs <- base
+  }
+  check_columns(by, obs, "by", call = call)
+  if (length(by) > 1L) {
+    cli::cli_abort("{.arg by} must be a single column name.", call = call)
+  }
+  include <- include %||% setdiff(all.vars(info$formula[[3]]), ".")
+  check_columns(include, obs, "include", call = call)
+  include <- setdiff(include, c(by, .na_col, "weights", "subclass", "distance"))
+  if (length(include) == 0L) {
+    cli::cli_abort("No variables left to summarise.", call = call)
+  }
+  cols <- c(by, include)
+  args <- list(by = by, include = include, statistic = statistic,
+               digits = digits, label = label, type = type, value = value,
+               sort = sort, percent = percent)
+  args <- args[!vapply(args, is.null, logical(1))]
+
+  if (show == "observed") {
+    return(summary_tbl(obs[, cols, drop = FALSE], args, missing = "ifany"))
+  }
+
+  m <- n_imputations(x)
+  completed <- lapply(seq_len(m), function(i) {
+    d <- causal_data(x, i)[, c(cols, "weights"), drop = FALSE]
+    for (v in cols) {
+      lab <- attr(obs[[v]], "label", exact = TRUE)
+      if (!is.null(lab)) attr(d[[v]], "label") <- lab
+    }
+    d
+  })
+
+  first <- svy_tbl(completed[[1]], args)
+  resolved <- first$inputs
+  resolved$data <- NULL
+  resolved$missing <- NULL
+  tbls <- c(list(first), lapply(completed[-1], svy_tbl, args = resolved))
+  pooled <- pool_ards(lapply(tbls, function(t) t$cards$tbl_svysummary))
+
+  rendered <- do.call(gtsummary::tbl_ard_summary, list(
+    cards = pooled, by = by, statistic = resolved$statistic,
+    type = resolved$type, missing = "no", include = include
+  ))
+  out <- splice_stats(first, rendered)
+  out$cards$tbl_svysummary <- pooled
+  out <- pool_header_n(out, tbls)
+  out$inputs$data <- x
+  out$inputs_mi <- list(data = x, observed = obs, by = by, include = include,
+                        statistic = statistic, digits = digits, label = label,
+                        type = type, value = value, sort = sort,
+                        percent = percent, missing = "no",
+                        pool_quantiles = "average", weighted = TRUE)
+  out$call_list <- list(tbl_summary_mi = match.call())
+  class(out) <- c("tbl_summary_mi", "tbl_svysummary", "tbl_summary", "gtsummary")
+
+  how <- if (info$type == "matching") {
+    paste0("matching (", info$method, ")")
+  } else {
+    paste0("weighting (", info$method, ")")
+  }
+  out <- gtsummary::modify_source_note(out, if (m > 1L) {
+    paste0("Weighted statistics averaged over m = ", m, " imputations; weights from ",
+           how, ", estimand ", info$estimand,
+           "; medians, percentiles and ranges averaged over imputations.")
+  } else {
+    paste0("Weighted statistics; weights from ", how, ", estimand ",
+           info$estimand, ".")
+  })
+
+  if (show == "both") {
+    before_data <- if (mice::is.mids(base)) as_plain_mids(base) else base[, cols, drop = FALSE]
+    before_args <- c(list(data = before_data), args,
+                     list(missing = "no", show = "imputed"))
+    before <- do.call(tbl_summary_mi, before_args)
+    before$inputs_mi$smd_source <- x
+    after <- if (info$type == "matching") "**After matching**" else "**After weighting**"
+    return(merge_parts(list(before, out), c("**Before**", after)))
+  }
+  out
+}
+
+svy_tbl <- function(d, args) {
+  design <- survey::svydesign(ids = ~1, weights = ~weights, data = d)
+  args$data <- design
+  args$missing <- "no"
+  do.call(gtsummary::tbl_svysummary, args)
+}
+
+# Average the weighted Ns shown in the column headers over imputations.
+pool_header_n <- function(x, tbls) {
+  stat_cols <- c("modify_stat_N", "modify_stat_n", "modify_stat_p")
+  hdr <- x$table_styling$header
+  for (sc in intersect(stat_cols, names(hdr))) {
+    vals <- vapply(tbls, function(t) as.numeric(t$table_styling$header[[sc]]),
+                   numeric(nrow(hdr)))
+    hdr[[sc]] <- rowMeans(matrix(vals, nrow = nrow(hdr)))
+  }
+  x$table_styling$header <- hdr
+  stat <- grep("^stat_[0-9]+$", hdr$column, value = TRUE)
+  if (identical(stat, "stat_0")) {
+    x <- gtsummary::modify_header(x, stat_0 = "**N = {style_number(N)}**")
+  } else {
+    labels <- stats::setNames(
+      as.list(rep("**{level}**  \nN = {style_number(n)}", length(stat))), stat
+    )
+    x <- do.call(gtsummary::modify_header, c(list(x), labels))
+  }
+  x
+}
+
+# tbl_merge() that remembers its parts, so add_smd_mi() can rebuild it.
+merge_parts <- function(parts, spanners) {
+  out <- gtsummary::tbl_merge(parts, tab_spanner = spanners)
+  out$mi_parts <- list(tbls = parts, spanners = spanners)
+  out
+}
+
+#' Add standardized mean differences to a summary table
+#'
+#' `add_smd_mi()` adds a column of standardized mean differences (SMDs)
+#' between the two groups of a [tbl_summary_mi()] table, averaged over the
+#' imputations.
+#'
+#' SMDs are computed with [cobalt::bal.tab()], so they match [mi_balance()]
+#' and [tbl_balance()]:
+#'
+#' * On imputed data (a `mids`): unadjusted SMDs, using the pooled standard
+#'   deviation, averaged over imputations.
+#' * After [mi_match()] or [mi_weight()]: the adjusted (matched or weighted)
+#'   SMDs; in the "Before" part of `show = "both"` the unadjusted SMDs of
+#'   the same balance table.
+#'
+#' Continuous variables use the standardized difference in means; binary
+#' variables the standardized difference in proportions, shown on the
+#' variable's row; variables with three or more levels get one SMD per
+#' level. Differences are treated minus control (second group minus first).
+#'
+#' On a table from `tbl_summary_mi(show = "both")` the SMD column is added to
+#' every imputed part.
+#'
+#' @param x A table from [tbl_summary_mi()] with a binary `by` variable.
+#' @return `x` with an `smd` column.
+#' @export
+#' @examples
+#' \donttest{
+#' imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
+#'                  event = "event", id = "id", m_rule = "fixed", m = 2,
+#'                  seed = 1, check = FALSE)
+#' w <- mi_weight(imp, treated ~ age + sex + bmi + stage + smoking)
+#' tbl_summary_mi(w, by = "treated", show = "both") |>
+#'   add_smd_mi()
+#' }
+add_smd_mi <- function(x) {
+  if (!is.null(x$mi_parts)) {
+    parts <- lapply(x$mi_parts$tbls, function(p) {
+      if (inherits(p, "tbl_summary_mi")) add_smd_mi(p) else p
+    })
+    return(merge_parts(parts, x$mi_parts$spanners))
+  }
+  if (!inherits(x, "tbl_summary_mi")) {
+    cli::cli_abort("{.arg x} must be a table from {.fn tbl_summary_mi}.")
+  }
+  if ("add_smd_mi" %in% names(x$call_list)) {
+    cli::cli_abort("{.fn add_smd_mi} has already been called on this table.")
+  }
+  a <- x$inputs_mi
+  by <- a$by
+  if (is.null(by)) {
+    cli::cli_abort("{.fn add_smd_mi} needs a table made with {.arg by}.")
+  }
+  src <- a$smd_source %||% a$data
+  vars <- a$include
+  if (is_causal(src)) {
+    info <- causal_info(src)
+    if (!identical(by, info$treatment)) {
+      cli::cli_abort("{.arg by} must be the treatment {.val {info$treatment}} to compute SMDs.")
+    }
+    ps_vars <- all.vars(info$formula[[3]])
+    extra <- setdiff(vars, ps_vars)
+    bal_args <- list(strip_mi_causal(src), stats = "mean.diffs",
+                     binary = "std", un = TRUE)
+    if (length(extra)) {
+      bal_args$addl <- stats::as.formula(paste("~", paste(extra, collapse = " + ")))
+    }
+    bal <- do.call(cobalt::bal.tab, bal_args)
+    which <- if (is.null(a$smd_source)) "Mean.Diff.Adj" else "Mean.Diff.Un"
+    what <- if (is.null(a$smd_source)) {
+      if (info$type == "matching") "after matching" else "after weighting"
+    } else {
+      "before adjustment"
+    }
+  } else {
+    obs <- if (mice::is.mids(src)) src$data[[by]] else src[[by]]
+    if (length(unique(obs[!is.na(obs)])) != 2L) {
+      cli::cli_abort("{.fn add_smd_mi} supports only a binary {.arg by} variable.")
+    }
+    f <- stats::as.formula(paste(by, "~", paste(vars, collapse = " + ")))
+    bal <- if (mice::is.mids(src)) {
+      cobalt::bal.tab(f, data = mice::complete(src, action = "long"), imp = ".imp",
+                      stats = "mean.diffs", binary = "std", s.d.denom = "pooled")
+    } else {
+      cobalt::bal.tab(f, data = src, stats = "mean.diffs", binary = "std",
+                      s.d.denom = "pooled")
+    }
+    which <- "Mean.Diff.Un"
+    what <- "unadjusted"
+  }
+  across <- bal$Balance.Across.Imputations
+  if (is.null(across)) {
+    across <- bal$Balance
+    which <- sub("^Mean\\.", "", which)
+  }
+  smd <- stats::setNames(across[[which]], rownames(across))
+
+  x <- gtsummary::modify_table_body(x, function(tb) {
+    tb$smd <- smd_for_rows(tb, smd)
+    tb
+  })
+  x <- gtsummary::modify_header(x, smd = "**SMD**")
+  x <- gtsummary::modify_fmt_fun(x, smd = gtsummary::label_style_number(digits = 3))
+  m <- n_imputations(src)
+  x <- gtsummary::modify_footnote_header(
+    x,
+    footnote = paste0("Standardized mean difference ", what, " (second group minus first), ",
+                      if (m > 1L) paste0("averaged over m = ", m, " imputations, "),
+                      "from cobalt::bal.tab(); ",
+                      "binary variables: standardized difference in proportions; ",
+                      "categorical variables: one per level"),
+    columns = "smd"
+  )
+  x$call_list$add_smd_mi <- match.call()
+  x
+}
+
+# Place cobalt's SMDs on table rows: the variable's own name on its label
+# row; "var_level" names on level rows, or on the label row when a binary
+# variable has a single cobalt row.
+smd_for_rows <- function(tb, smd) {
+  out <- rep(NA_real_, nrow(tb))
+  for (v in unique(tb$variable)) {
+    rows <- which(tb$variable == v)
+    label_row <- rows[tb$row_type[rows] == "label"]
+    level_rows <- rows[tb$row_type[rows] == "level"]
+    if (v %in% names(smd)) {
+      out[label_row] <- smd[[v]]
+      next
+    }
+    lvl_names <- paste0(v, "_", tb$label[level_rows])
+    hit <- lvl_names %in% names(smd)
+    if (sum(hit) == 1L && length(level_rows) == 2L) {
+      out[label_row] <- smd[[lvl_names[hit]]]
+    } else if (any(hit)) {
+      out[level_rows[hit]] <- smd[lvl_names[hit]]
+    } else if (length(label_row)) {
+      # A dichotomous row shows one level; cobalt names it var_level.
+      cand <- grep(paste0("^", v, "_"), names(smd), value = TRUE)
+      if (length(cand) == 1L) out[label_row] <- smd[[cand]]
+    }
+  }
+  unname(out)
+}

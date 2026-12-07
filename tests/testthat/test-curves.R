@@ -1,0 +1,95 @@
+km_f <- function() survival::Surv(time, event) ~ treated
+
+# Pooled curve values at `times`, ordered like summary.survfit(): by
+# stratum, then time (last step at or before each time).
+curve_at_times <- function(km, times) {
+  cv <- km$curves
+  out <- lapply(unique(cv$strata), function(s) {
+    d <- cv[cv$strata == s, ]
+    d <- d[order(d$time), ]
+    d[vapply(times, function(t) max(which(d$time <= t)), integer(1)), ]
+  })
+  do.call(rbind, out)
+}
+
+test_that("complete-data KM equals survfit", {
+  cc <- cohort_cc()
+  km <- mi_km(cc, km_f())
+  expect_s3_class(km, "mi_curve")
+  ref <- summary(survival::survfit(km_f(), data = cc), times = c(1, 3))
+  got <- curve_at_times(km, c(1, 3))
+  expect_equal(got$estimate, ref$surv, tolerance = 1e-8)
+  expect_message(print(km), "Kaplan-Meier")
+})
+
+test_that("weighted KM equals survfit with the same weights", {
+  cc <- cohort_cc()
+  w <- mi_weight(cc, ps_formula())
+  cc$w <- w$weights
+  km <- mi_km(cc, km_f(), weights = "w")
+  ref <- summary(survival::survfit(km_f(), data = cc, weights = w, robust = TRUE),
+                 times = c(1, 3, 5))
+  got <- curve_at_times(km, c(1, 3, 5))
+  expect_equal(got$estimate, ref$surv, tolerance = 1e-8)
+  kw <- mi_km(w, km_f())
+  expect_equal(curve_at_times(kw, c(1, 3, 5))$estimate, ref$surv, tolerance = 1e-8)
+  expect_true(kw$weighted)
+})
+
+test_that("pooled KM over identical copies equals the single KM", {
+  cc <- cohort_cc()[, c("time", "event", "treated", "age")]
+  imp <- suppressWarnings(mice::mice(cc, m = 2, printFlag = FALSE, seed = 1))
+  pooled <- mi_km(imp, km_f())
+  single <- mi_km(cc, km_f())
+  a <- curve_at_times(pooled, c(1, 3, 5))
+  b <- curve_at_times(single, c(1, 3, 5))
+  expect_equal(pooled$m, 2)
+  expect_equal(a$estimate, b$estimate, tolerance = 1e-8)
+  expect_equal(a$conf.low, b$conf.low, tolerance = 1e-6)
+  expect_equal(a$conf.high, b$conf.high, tolerance = 1e-6)
+})
+
+test_that("tbl_km shows survival at the requested times and a p-value", {
+  cc <- cohort_cc()
+  tb <- tbl_km(mi_km(cc, km_f()), times = c(1, 3, 5))
+  expect_s3_class(tb, "tbl_curve")
+  expect_s3_class(tb, "gtsummary")
+  expect_true(all(c("stat_1", "stat_2", "stat_3") %in% names(tb$table_body)))
+  expect_true("p.value" %in% names(tb$table_body))
+  lr <- survival::survdiff(km_f(), data = cc)
+  expect_equal(tb$table_body$p.value[1],
+               stats::pchisq(lr$chisq, 1, lower.tail = FALSE), tolerance = 1e-8)
+  expect_snapshot(gtsummary::as_kable(tb))
+
+  ti <- tbl_km(mi_km(cohort_wimp(), km_f()), times = c(1, 3))
+  expect_match(ti$table_styling$source_note$source_note, "m = 2")
+  expect_error(tbl_km(1, times = 1), "mi_km")
+})
+
+test_that("CIF equals the Aalen-Johansen estimate", {
+  cc <- add_status(cohort_cc())
+  ci <- mi_cif(cc, survival::Surv(time, status) ~ treated, cause = "relapse")
+  aj <- summary(survival::survfit(survival::Surv(time, status) ~ treated, data = cc),
+                times = 3)
+  k <- match("relapse", aj$states)
+  expect_equal(curve_at_times(ci, 3)$estimate, aj$pstate[, k], tolerance = 1e-8)
+  tb <- tbl_cif(ci, times = c(1, 3))
+  expect_s3_class(tb, "tbl_curve")
+  expect_error(mi_cif(cc, survival::Surv(time, status) ~ treated, cause = "x"),
+               "cause")
+  expect_error(mi_cif(cohort_cc(), km_f(), cause = "1"), "factor")
+  expect_error(tbl_km(ci, times = 1), "tbl_cif")
+})
+
+test_that("plot_km returns a ggplot", {
+  skip_if_not_installed("ggplot2")
+  p <- plot_km(mi_km(cohort_cc(), km_f()))
+  expect_s3_class(p, "ggplot")
+})
+
+test_that("curve functions check their inputs", {
+  expect_error(mi_km(1:3, km_f()), "data frame")
+  expect_error(mi_km(cohort_cc(), ~ treated), "formula")
+  w <- mi_weight(cohort_cc(), ps_formula())
+  expect_error(mi_km(w, km_f(), weights = "age"), "cannot be combined")
+})

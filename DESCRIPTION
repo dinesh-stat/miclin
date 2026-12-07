@@ -1,0 +1,56 @@
+Package: miclin
+Title: Multiple Imputation Workflows for Causal Inference and Clinical Reporting
+Version: 0.0.0.9000
+Authors@R:
+    person("Jagadeesh", "M", role = c("aut", "cre"),
+           email = "maintainer@example.com")
+Description: A thin, opinionated layer over 'mice' for clinical studies with
+    missing data. It diagnoses missingness, recommends the number of
+    imputations and an imputation method per variable with a stated reason,
+    runs and checks the imputation, and makes 'gtsummary' baseline tables
+    with statistics and p-values pooled over imputations. The same verbs
+    match or weight patients (with 'MatchIt', 'WeightIt' and 'MatchThem'),
+    check balance (with 'cobalt'), and fit Cox, Fine-Gray and generalized
+    linear outcome models, Kaplan-Meier and cumulative incidence curves, on
+    complete or multiply imputed data, with estimates pooled by Rubin's
+    rules and reported as 'gtsummary' tables.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.2)
+Imports:
+    broom.helpers (>= 1.20.0),
+    cli (>= 3.4.0),
+    cobalt (>= 4.5.0),
+    dplyr (>= 1.1.0),
+    gtsummary (>= 2.0.0),
+    MatchIt (>= 4.5.0),
+    MatchThem (>= 1.1.0),
+    mice (>= 3.16.0),
+    rlang (>= 1.1.0),
+    stats,
+    survival,
+    utils,
+    WeightIt (>= 1.0.0)
+Suggests:
+    CBPS,
+    covr,
+    furrr,
+    future,
+    gbm,
+    ggplot2,
+    knitr,
+    mitml,
+    optmatch,
+    osqp,
+    rmarkdown,
+    survey,
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+LazyData: true
+URL: https://github.com/dinesh-stat/miclin, https://dinesh-stat.github.io/miclin
+BugReports: https://github.com/dinesh-stat/miclin/issues
+Config/roxygen2/version: 8.1.2

@@ -1,0 +1,157 @@
+#' Covariate balance across imputations
+#'
+#' `mi_balance()` runs [cobalt::bal.tab()] on a matched or weighted object
+#' and reports balance in each imputation and summarised across them.
+#' Binary covariates are summarised by the standardized difference in
+#' proportions by default (`binary = "std"`), so one threshold applies to
+#' every covariate.
+#'
+#' `tbl_balance()` turns the result into a gtsummary table with one row per
+#' covariate: the standardized mean difference (SMD) before and after
+#' adjustment (averaged over imputations), the largest absolute SMD after
+#' adjustment in any imputation, the variance ratio after adjustment and
+#' whether the covariate is balanced (absolute SMD below the threshold in
+#' every imputation).
+#'
+#' `mi_love_plot()` draws a love plot with [cobalt::love.plot()].
+#'
+#' @param x A result of [mi_match()] or [mi_weight()]. `tbl_balance()` also
+#'   accepts the result of `mi_balance()`.
+#' @param stats Balance statistics, see [cobalt::bal.tab()].
+#' @param thresholds Balance thresholds for the mean difference (`m`) and
+#'   variance ratio (`v`).
+#' @param un Also show balance before adjustment?
+#' @param binary How to summarise binary covariates, `"std"` or `"raw"`.
+#' @param ... Passed to [cobalt::bal.tab()] or [cobalt::love.plot()].
+#'
+#' @return `mi_balance()`: the `bal.tab` object with the extra class
+#'   `"mi_balance"`. `tbl_balance()`: a gtsummary object of class
+#'   `c("tbl_balance", "gtsummary")`. `mi_love_plot()`: a ggplot.
+#' @export
+#' @examples
+#' \donttest{
+#' imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
+#'                  event = "event", id = "id", m_rule = "fixed", m = 2,
+#'                  seed = 1, check = FALSE)
+#' w <- mi_weight(imp, treated ~ age + sex + bmi + stage + smoking + crp)
+#' bal <- mi_balance(w)
+#' tbl_balance(bal)
+#' mi_love_plot(w)
+#' }
+mi_balance <- function(x, stats = c("mean.diffs", "variance.ratios", "ks.statistics"),
+                       thresholds = c(m = 0.1, v = 2), un = TRUE,
+                       binary = "std", ...) {
+  check_causal(x)
+  b <- cobalt::bal.tab(strip_mi_causal(x), stats = stats, thresholds = thresholds,
+                       un = un, binary = binary, ...)
+  attr(b, "mi_causal_info") <- causal_info(x)
+  attr(b, "mi_thresholds") <- thresholds
+  class(b) <- unique(c("mi_balance", class(b)))
+  b
+}
+
+#' @rdname mi_balance
+#' @param threshold Absolute SMD below which a covariate counts as balanced.
+#'   Defaults to the `m` threshold used in `mi_balance()`, or 0.1.
+#' @export
+tbl_balance <- function(x, threshold = NULL, ...) {
+  if (!inherits(x, "mi_balance")) x <- mi_balance(x, ...)
+  threshold <- threshold %||% attr(x, "mi_thresholds")[["m"]] %||% 0.1
+  multi <- !is.null(x$Balance.Across.Imputations)
+  bal <- if (multi) x$Balance.Across.Imputations else x$Balance
+  bal <- bal[bal$Type != "Distance", , drop = FALSE]
+  if (nrow(bal) == 0L) {
+    cli::cli_abort("No covariates found in the balance table.")
+  }
+  col <- function(name) if (name %in% names(bal)) bal[[name]] else rep(NA_real_, nrow(bal))
+  if (multi) {
+    max_abs <- pmax(abs(col("Min.Diff.Adj")), abs(col("Max.Diff.Adj")))
+    smd_un <- col("Mean.Diff.Un")
+    smd_adj <- col("Mean.Diff.Adj")
+    vr_adj <- col("Mean.V.Ratio.Adj")
+  } else {
+    max_abs <- abs(col("Diff.Adj"))
+    smd_un <- col("Diff.Un")
+    smd_adj <- col("Diff.Adj")
+    vr_adj <- col("V.Ratio.Adj")
+  }
+  body <- data.frame(
+    variable = rownames(bal),
+    label = rownames(bal),
+    smd_un = smd_un,
+    smd_adj = smd_adj,
+    smd_max = max_abs,
+    vr_adj = vr_adj,
+    balanced = ifelse(max_abs < threshold, "Yes", "No"),
+    stringsAsFactors = FALSE
+  )
+  body <- dplyr::as_tibble(body)
+  info <- attr(x, "mi_causal_info")
+  m <- info$m %||% length(x$Imputation.Balance) %||% 1L
+
+  tbl <- gtsummary::as_gtsummary(body)
+  tbl <- gtsummary::modify_column_hide(tbl, "variable")
+  tbl <- gtsummary::modify_header(
+    tbl,
+    label = "**Covariate**",
+    smd_un = "**SMD before**",
+    smd_adj = "**SMD after**",
+    smd_max = "**Max |SMD| after**",
+    vr_adj = "**Variance ratio after**",
+    balanced = "**Balanced**"
+  )
+  num <- gtsummary::label_style_number(digits = 3)
+  tbl <- gtsummary::modify_fmt_fun(tbl, smd_un = num, smd_adj = num,
+                                   smd_max = num,
+                                   vr_adj = gtsummary::label_style_number(digits = 2))
+  if (multi) {
+    tbl <- gtsummary::modify_footnote_header(
+      tbl, footnote = paste0("Mean over m = ", m, " imputations"),
+      columns = c("smd_un", "smd_adj", "vr_adj")
+    )
+    tbl <- gtsummary::modify_footnote_header(
+      tbl, footnote = "Largest absolute value in any imputation",
+      columns = "smd_max"
+    )
+    tbl <- gtsummary::modify_footnote_header(
+      tbl, footnote = paste0("|SMD| < ", threshold, " in every imputation"),
+      columns = "balanced"
+    )
+  } else {
+    tbl <- gtsummary::modify_column_hide(tbl, "smd_max")
+    tbl <- gtsummary::modify_footnote_header(
+      tbl, footnote = paste0("|SMD| < ", threshold), columns = "balanced"
+    )
+  }
+  if (all(is.na(body$vr_adj))) tbl <- gtsummary::modify_column_hide(tbl, "vr_adj")
+  if (all(is.na(body$smd_un))) tbl <- gtsummary::modify_column_hide(tbl, "smd_un")
+  design <- if (!is.null(info)) paste0(info$type, " (", info$estimand, ")") else "adjustment"
+  tbl <- gtsummary::modify_source_note(
+    tbl, paste0("SMD = standardized mean difference; binary covariates use the ",
+                "standardized difference in proportions. Balance after ", design, ".")
+  )
+  class(tbl) <- c("tbl_balance", "gtsummary")
+  tbl
+}
+
+#' @rdname mi_balance
+#' @export
+mi_love_plot <- function(x, ...) {
+  if (inherits(x, "mi_balance")) {
+    class(x) <- setdiff(class(x), "mi_balance")
+  } else {
+    check_causal(x)
+    x <- strip_mi_causal(x)
+  }
+  args <- utils::modifyList(
+    list(x = x, abs = TRUE, thresholds = c(m = 0.1), binary = "std",
+         var.order = "unadjusted", drop.distance = TRUE),
+    list(...)
+  )
+  do.call(cobalt::love.plot, args)
+}
+
+strip_mi_causal <- function(x) {
+  class(x) <- setdiff(class(x), "mi_causal")
+  x
+}

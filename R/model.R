@@ -1,0 +1,311 @@
+#' Outcome models after matching or weighting, pooled over imputations
+#'
+#' `mi_model()` fits an outcome model in each imputed dataset (after
+#' matching or weighting when `x` comes from [mi_match()] or [mi_weight()])
+#' and pools the estimates with Rubin's rules using [mice::pool()], with the
+#' Barnard-Rubin degrees of freedom. On complete data (a data frame, or a
+#' `matchit` or `weightit` object) it fits one model. `mi_cox()` and
+#' `mi_finegray()` are shortcuts for `family = "cox"` and `"finegray"`.
+#'
+#' Families:
+#'
+#' * `"cox"`: [survival::coxph()] with a [survival::Surv()] outcome.
+#' * `"finegray"`: Fine-Gray subdistribution hazards for competing risks,
+#'   with [survival::finegray()] and a weighted [survival::coxph()]. The
+#'   outcome is `Surv(time, status)` where `status` is a factor whose first
+#'   level is censoring; `cause` is the event of interest.
+#' * `"logistic"`, `"linear"`, `"poisson"`: generalized linear models; after
+#'   matching or weighting, or with `weights`, fitted with
+#'   [survey::svyglm()] for a robust (sandwich) variance.
+#'
+#' The variance follows the design:
+#'
+#' * **Matching without replacement**: matching weights and a robust variance
+#'   clustered on the matched set (`subclass`).
+#' * **Matching with replacement**: matching weights and a robust variance
+#'   clustered on the patient.
+#' * **Weighting** (or `weights` given): weights and a robust (sandwich)
+#'   variance. This ignores the estimation of the weights and is usually
+#'   conservative.
+#' * **No matching or weighting**: the model-based variance, unless
+#'   `robust = TRUE`. Fine-Gray models always use the robust variance.
+#'
+#' For Cox models the proportional hazards assumption is checked with
+#' [survival::cox.zph()] in each imputation; the share of imputations with a
+#' global test p < 0.05 is stored in the attribute `"ph_check"`.
+#'
+#' @param x A data frame, a `mids` or `mi_mids`, or a result of [mi_match()]
+#'   or [mi_weight()].
+#' @param formula Model formula. For `"cox"`, `Surv(time, event) ~ ...`.
+#' @param family One of `"cox"`, `"finegray"`, `"logistic"`, `"linear"`,
+#'   `"poisson"`.
+#' @param weights For a data frame or `mids`: optional name of a column of
+#'   weights, for example from [ipmw_weights()] or [combine_weights()].
+#' @param robust Use a robust variance? Defaults to `TRUE` with matching,
+#'   weighting or `weights`, and `FALSE` otherwise.
+#' @param cluster `"auto"` (cluster on `subclass` for matching without
+#'   replacement), `NULL` for no clustering, or the name of a column.
+#' @param cause For `"finegray"`: the event of interest, a level of the
+#'   status factor.
+#' @param ties Method for ties in Cox models.
+#' @param ... Passed to the model function.
+#'
+#' @return With imputed data, an object of class `"mi_pooled"`: a list with
+#'   `fits` (a `mira`), `pooled` (a `mipo`), `variance` (a description),
+#'   `m`, `approach`, `estimand`, `design`, `family`, `treatment` and
+#'   `formula`. With complete data, an object of class `"mi_single"` with
+#'   `fit` in place of `fits` and `pooled`. Both work with
+#'   [gtsummary::tbl_regression()] and [tbl_cox_compare()].
+#' @export
+#' @examples
+#' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
+#' w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
+#' mi_cox(w, survival::Surv(time, event) ~ treated)
+#' \donttest{
+#' imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
+#'                  event = "event", id = "id", m_rule = "fixed", m = 3,
+#'                  seed = 1, check = FALSE)
+#' crude <- mi_cox(imp, survival::Surv(time, event) ~ treated)
+#' crude
+#' wi <- mi_weight(imp, treated ~ age + sex + bmi + diabetes + stage +
+#'                   smoking + egfr + crp)
+#' summary(mi_cox(wi, survival::Surv(time, event) ~ treated))
+#' }
+mi_model <- function(x, formula,
+                     family = c("cox", "finegray", "logistic", "linear", "poisson"),
+                     weights = NULL, robust = NULL, cluster = "auto",
+                     cause = NULL, ties = c("efron", "breslow", "exact"), ...) {
+  family <- rlang::arg_match(family)
+  ties <- rlang::arg_match(ties)
+  if (!is.data.frame(x) && !mice::is.mids(x) && !is_causal(x)) {
+    cli::cli_abort(
+      "{.arg x} must be a data frame, a {.cls mids} object, or come from {.fn mi_match} or {.fn mi_weight}."
+    )
+  }
+  if (!inherits(formula, "formula") || length(formula) != 3L) {
+    cli::cli_abort("{.arg formula} must be a two-sided formula.")
+  }
+  causal <- is_causal(x)
+  if (causal && !is.null(weights)) {
+    cli::cli_abort("{.arg weights} cannot be combined with matching or weighting; use {.fn combine_weights}.")
+  }
+  if (family == "finegray" && is.null(cause)) {
+    cli::cli_abort("{.arg cause} is required for a Fine-Gray model.")
+  }
+  info <- if (causal) causal_info(x) else NULL
+  weighted <- causal || !is.null(weights)
+  robust <- robust %||% weighted
+  if (!is.logical(robust) || length(robust) != 1L || is.na(robust)) {
+    cli::cli_abort("{.arg robust} must be {.code TRUE}, {.code FALSE} or {.code NULL}.")
+  }
+  design <- if (causal) info$type else if (weighted) "weights" else "none"
+  if (identical(cluster, "auto")) {
+    cluster <- if (design == "matching" && !isTRUE(info$replace)) "subclass" else NULL
+  }
+  if (design == "matching" && isTRUE(info$replace) && is.null(cluster)) {
+    cluster <- ".row"
+  }
+  if (!is.null(cluster) || family == "finegray") robust <- TRUE
+  variance <- describe_variance(robust, cluster)
+
+  m <- n_imputations(x)
+  fits <- lapply(seq_len(m), function(i) {
+    d <- causal_data(x, i)
+    d$.row <- seq_len(nrow(d))
+    if (!is.null(weights)) {
+      check_columns(weights, d, "weights")
+      d$weights <- d[[weights]]
+    }
+    fit_model(d, formula, family = family, weighted = weighted,
+              cluster = cluster, robust = robust, ties = ties, cause = cause, ...)
+  })
+
+  treatment <- if (causal) info$treatment else all.vars(formula[[3]])[1]
+  out <- list(variance = variance, m = m,
+              approach = if (causal) info$approach else NA_character_,
+              estimand = if (causal) info$estimand else NA_character_,
+              design = design, family = family, treatment = treatment,
+              formula = formula, cause = cause)
+  if (mice::is.mids(x) || is_mi_causal(x)) {
+    out$fits <- mice::as.mira(fits)
+    out$pooled <- mice::pool(out$fits)
+    class(out) <- "mi_pooled"
+  } else {
+    out$fit <- fits[[1]]
+    class(out) <- "mi_single"
+  }
+  if (family == "cox") {
+    ph <- vapply(fits, function(f) {
+      p <- tryCatch(survival::cox.zph(f)$table["GLOBAL", "p"],
+                    error = function(e) NA_real_)
+      unname(p)
+    }, numeric(1))
+    attr(out, "ph_check") <- list(p = ph, share_p_below_05 = mean(ph < 0.05, na.rm = TRUE))
+  }
+  out
+}
+
+#' @rdname mi_model
+#' @export
+mi_cox <- function(x, formula, robust = NULL, cluster = "auto",
+                   ties = c("efron", "breslow", "exact"), weights = NULL, ...) {
+  mi_model(x, formula, family = "cox", weights = weights, robust = robust,
+           cluster = cluster, ties = ties, ...)
+}
+
+#' @rdname mi_model
+#' @export
+mi_finegray <- function(x, formula, cause, cluster = "auto", weights = NULL, ...) {
+  mi_model(x, formula, family = "finegray", weights = weights,
+           cluster = cluster, cause = cause, ...)
+}
+
+describe_variance <- function(robust, cluster) {
+  if (!robust) return("model-based standard errors")
+  if (is.null(cluster)) return("robust (sandwich) standard errors")
+  if (cluster == "subclass") return("robust standard errors clustered on matched sets")
+  if (cluster == ".row") return("robust (sandwich) standard errors clustered on patients")
+  paste0("robust standard errors clustered on ", cluster)
+}
+
+# Fit one model. The formula's environment is this function's frame, so the
+# data stay reachable for cox.zph(), broom and gtsummary.
+fit_model <- function(d, formula, family, weighted, cluster, robust, ties,
+                      cause, ...) {
+  if (!is.null(cluster)) {
+    check_columns(cluster, d, "cluster")
+    d$.cluster <- d[[cluster]]
+  }
+  if (family == "finegray") {
+    return(fit_finegray(d, formula, weighted, cluster, cause, ties, ...))
+  }
+  environment(formula) <- environment()
+  if (family == "cox") {
+    args <- list(formula, data = quote(d), ties = ties, robust = robust)
+    if (weighted) args$weights <- quote(weights)
+    if (!is.null(cluster)) args$cluster <- quote(.cluster)
+    return(eval(as.call(c(list(quote(survival::coxph)), args, list(...)))))
+  }
+  fam <- switch(family,
+                logistic = stats::quasibinomial(),
+                linear = stats::gaussian(),
+                poisson = stats::quasipoisson())
+  if (weighted || robust) {
+    rlang::check_installed("survey", reason = "for robust variances of weighted models.")
+    if (!weighted) d$weights <- 1
+    ids <- if (is.null(cluster)) ~1 else ~.cluster
+    design <- survey::svydesign(ids = ids, weights = ~weights, data = d)
+    return(survey::svyglm(formula, design = design, family = fam, ...))
+  }
+  fam <- switch(family,
+                logistic = stats::binomial(),
+                linear = stats::gaussian(),
+                poisson = stats::poisson())
+  eval(as.call(c(list(quote(stats::glm), formula, family = fam,
+                      data = quote(d)), list(...))))
+}
+
+fit_finegray <- function(d, formula, weighted, cluster, cause, ties, ...) {
+  lhs <- formula[[2]]
+  rhs <- formula[[3]]
+  status <- all.vars(lhs)[2]
+  if (!is.factor(d[[status]])) {
+    cli::cli_abort(c(
+      "For a Fine-Gray model the status {.val {status}} must be a factor.",
+      "i" = "Its first level is censoring; the others are the competing events."
+    ), call = rlang::caller_env(2))
+  }
+  if (!cause %in% levels(d[[status]])[-1]) {
+    cli::cli_abort("{.arg cause} must be one of {.val {levels(d[[status]])[-1]}}.",
+                   call = rlang::caller_env(2))
+  }
+  if (!weighted) d$weights <- 1
+  d$.id <- if (is.null(cluster)) d$.row else d$.cluster
+  fg_formula <- stats::as.formula(call("~", lhs, quote(.)))
+  environment(fg_formula) <- environment()
+  fg <- survival::finegray(fg_formula, data = d, etype = cause,
+                           weights = weights, id = .id)
+  cox_formula <- stats::as.formula(call("~", quote(survival::Surv(fgstart, fgstop, fgstatus)), rhs))
+  environment(cox_formula) <- environment()
+  survival::coxph(cox_formula, data = fg, weights = fgwt, cluster = .id,
+                  robust = TRUE, ties = ties, ...)
+}
+
+#' @export
+print.mi_pooled <- function(x, ...) {
+  print_model_header(x)
+  s <- summary(x)
+  s[] <- lapply(s, function(v) if (is.numeric(v)) signif(v, 3) else v)
+  cli::cli_text("")
+  print(s, row.names = FALSE)
+  invisible(x)
+}
+
+#' @export
+print.mi_single <- print.mi_pooled
+
+print_model_header <- function(x) {
+  title <- switch(x$family, cox = "Cox model", finegray = "Fine-Gray model",
+                  logistic = "Logistic model", linear = "Linear model",
+                  poisson = "Poisson model")
+  pooled <- inherits(x, "mi_pooled")
+  cli::cli_h1(if (pooled) paste("Pooled", title) else title)
+  design <- switch(x$design,
+                   matching = paste0("matching (", x$estimand, ")"),
+                   weighting = paste0("weighting (", x$estimand, ")"),
+                   weights = "user-supplied weights",
+                   "no matching or weighting")
+  bullets <- c(
+    "*" = if (pooled) "{x$m} imputation{?s}; {design}." else "Complete data; {design}.",
+    "*" = paste0("Variance: {x$variance}",
+                 if (pooled) "; pooled by Rubin's rules." else ".")
+  )
+  ph <- attr(x, "ph_check")
+  if (!is.null(ph) && pooled) {
+    bullets <- c(bullets, "*" = "Proportional hazards: global test p < 0.05 in \\
+                 {fmt_pct(ph$share_p_below_05, 0)} of imputations.")
+  } else if (!is.null(ph)) {
+    bullets <- c(bullets, "*" = "Proportional hazards: global test p = {signif(ph$p, 2)}.")
+  }
+  cli::cli_bullets(bullets)
+}
+
+effect_name <- function(family) {
+  switch(family, cox = "HR", finegray = "SHR", logistic = "OR",
+         linear = "Beta", poisson = "RR")
+}
+
+#' @export
+summary.mi_pooled <- function(object, conf.level = 0.95, ...) {
+  expo <- object$family != "linear"
+  s <- summary(object$pooled, conf.int = TRUE, conf.level = conf.level,
+               exponentiate = expo)
+  out <- data.frame(
+    term = as.character(s$term), estimate = s$estimate,
+    conf.low = s[["conf.low"]], conf.high = s[["conf.high"]],
+    p.value = s$p.value,
+    fmi = object$pooled$pooled$fmi[match(as.character(s$term),
+                                         as.character(object$pooled$pooled$term))],
+    stringsAsFactors = FALSE
+  )
+  names(out)[2] <- effect_name(object$family)
+  out
+}
+
+#' @export
+summary.mi_single <- function(object, conf.level = 0.95, ...) {
+  expo <- object$family != "linear"
+  fit <- object$fit
+  b <- stats::coef(fit)
+  if (object$family %in% c("cox", "finegray")) b <- b[!is.na(b)]
+  se <- sqrt(diag(stats::vcov(fit)))[names(b)]
+  z <- stats::qnorm(1 - (1 - conf.level) / 2)
+  p <- 2 * stats::pnorm(-abs(b / se))
+  tr <- if (expo) exp else identity
+  out <- data.frame(term = names(b), estimate = tr(b), conf.low = tr(b - z * se),
+                    conf.high = tr(b + z * se), p.value = p,
+                    stringsAsFactors = FALSE)
+  rownames(out) <- NULL
+  names(out)[2] <- effect_name(object$family)
+  out
+}

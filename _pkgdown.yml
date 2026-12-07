@@ -1,0 +1,27 @@
+url: https://dinesh-stat.github.io/miclin
+template:
+  bootstrap: 5
+reference:
+  - title: Plan the imputation
+    contents: [mi_diagnose, mi_recommend, m_rule_white]
+  - title: Impute and check
+    contents: [mi_impute, mi_check, mi_complete]
+  - title: Baseline tables
+    contents: [tbl_summary_mi, add_p_mi, add_smd_mi, tbl_summary_mi_methods]
+  - title: Matching and weighting
+    contents: [ps_recommend, mi_match, mi_weight, mi_ess, crump_alpha]
+  - title: Balance
+    contents: [mi_balance]
+  - title: Outcome models
+    contents: [mi_model, tbl_regression.mi_pooled, tbl_cox_compare]
+  - title: Survival and incidence curves
+    contents: [mi_km, tbl_km]
+  - title: Other weights
+    contents: [ip_weights, combine_weights]
+  - title: Reporting
+    contents: [mi_report]
+  - title: Data
+    contents: [miclin_cohort]
+articles:
+  - title: Articles
+    contents: [get-started, causal-survival, complete-data]

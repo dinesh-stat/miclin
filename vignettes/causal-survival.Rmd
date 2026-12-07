@@ -1,0 +1,152 @@
+---
+title: "Causal survival analysis with imputed data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Causal survival analysis with imputed data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_survey <- requireNamespace("survey", quietly = TRUE)
+has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+```
+
+This vignette estimates the effect of treatment on survival in
+`miclin_cohort` when covariates are missing. The steps are:
+
+1. impute the missing covariates;
+2. choose a propensity score method;
+3. match or weight *within* each imputed dataset;
+4. check balance;
+5. fit the outcome model in each imputed dataset and pool the estimates
+   with Rubin's rules;
+6. report survival curves, the baseline table and a methods paragraph.
+
+The data were simulated with a true *conditional* hazard ratio of 0.7 for
+treatment. Matching and weighting estimate a *marginal* hazard ratio, which
+for a Cox model is closer to 1 than the conditional one (the hazard ratio is
+not collapsible), so do not expect 0.7 exactly.
+
+```{r}
+library(miclin)
+library(survival)
+ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
+```
+
+## 1. Impute
+
+Five imputations keep this vignette fast; in practice use the number that
+`mi_recommend()` proposes.
+
+```{r}
+imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
+                 event = "event", id = "id", m_rule = "fixed", m = 5,
+                 seed = 2026, check = FALSE)
+imp
+```
+
+## 2. Choose a method
+
+`ps_recommend()` runs several weighting methods in every imputation and
+ranks them by the largest absolute standardized mean difference (SMD) they
+leave, among methods that keep enough of the sample.
+
+```{r}
+rec <- ps_recommend(imp, ps, methods = c("glm", "ebal"))
+rec
+```
+
+## 3. Weight and match
+
+Inverse probability of treatment weights for the average treatment effect
+(ATE), stabilized, estimated within each imputation (via 'MatchThem'):
+
+```{r}
+w <- mi_weight(imp, ps, estimand = "ATE")
+mi_ess(w)
+```
+
+Other estimands are a single argument away: `estimand = "ATO"` gives
+overlap weights, `"ATM"` matching weights, and `restrict = "crump"` drops
+patients with propensity scores outside the Crump et al. (2009) range.
+
+Nearest-neighbour matching for the effect in the treated (ATT), with a
+caliper of 0.2 standard deviations of the propensity score logit:
+
+```{r}
+mm <- mi_match(imp, ps, estimand = "ATT", caliper = 0.2)
+```
+
+## 4. Check balance
+
+```{r}
+bal <- mi_balance(w)
+tbl_balance(bal) |> gtsummary::as_kable()
+```
+
+```{r, fig.width = 6, fig.height = 4, eval = has_ggplot}
+mi_love_plot(w)
+```
+
+The baseline table before and after weighting, with SMDs pooled over the
+imputations:
+
+```{r, eval = has_survey}
+tbl_summary_mi(w, by = "treated", include = c("age", "stage", "diabetes", "crp"),
+               show = "both") |>
+  add_smd_mi() |>
+  gtsummary::as_kable()
+```
+
+## 5. Outcome models
+
+`mi_cox()` fits the Cox model in each imputed dataset, with the weights and
+a robust variance (clustered on matched sets after matching), and pools the
+results with Rubin's rules. `tbl_cox_compare()` puts several models side by
+side.
+
+```{r}
+crude <- mi_cox(imp, Surv(time, event) ~ treated)
+adjusted <- mi_cox(imp, Surv(time, event) ~ treated + age + sex + bmi +
+                     diabetes + stage + smoking + egfr + crp)
+iptw <- mi_cox(w, Surv(time, event) ~ treated)
+matched <- mi_cox(mm, Surv(time, event) ~ treated)
+iptw
+```
+
+```{r}
+tbl_cox_compare(Crude = crude, Adjusted = adjusted,
+                `IPTW (ATE)` = iptw, `Matched (ATT)` = matched) |>
+  gtsummary::as_kable()
+```
+
+Any pooled model is also a gtsummary regression table:
+
+```{r}
+gtsummary::tbl_regression(iptw, show_fmi = TRUE) |> gtsummary::as_kable()
+```
+
+`mi_model()` fits logistic, linear and Poisson models the same way, and
+`mi_finegray()` a Fine-Gray model for competing risks.
+
+## 6. Survival curves
+
+Weighted Kaplan-Meier curves are estimated in each imputation and pooled on
+the complementary log-log scale:
+
+```{r}
+km <- mi_km(w, Surv(time, event) ~ treated)
+tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
+```
+
+```{r, fig.width = 6, fig.height = 4, eval = has_ggplot}
+plot_km(km)
+```
+
+## 7. Methods text
+
+```{r}
+mi_report(imp, w, iptw)
+```
