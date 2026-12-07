@@ -1,4 +1,4 @@
-ver <- if (!is.null(meta$Version)) meta$Version else "0.1.0"
+ver <- if (!is.null(meta$Version)) meta$Version else "0.2.0"
 
 bibentry(
   bibtype = "Manual",

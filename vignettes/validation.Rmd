@@ -28,7 +28,7 @@ miclin's own code paths.
 | E-values in `mi_evalue()` | the published example of VanderWeele and Ding (2017); `EValue::evalues.HR()`, `evalues.RR()` and `evalues.OR()` |
 | SMDs and variance ratios in `tbl_balance()` | weighted means and variances by hand |
 | Propensity score c-statistic and DeLong SE in `mi_overlap()` | all pairwise comparisons by hand; `pROC::roc()` and `pROC::var()` |
-| M-estimation variances in `mi_bootstrap()` | `WeightIt::coxph_weightit()` and `glm_weightit()`, pooled by hand |
+| M-estimation variances in `mi_bootstrap()` | a bootstrap written by hand that re-estimates the propensity score in each resample (Cox and logistic models); the fixed-weight robust standard error, which they must differ from; Rubin's rules by hand over per-imputation `WeightIt` fits |
 | Truncated weights in `mi_trim_weights()` and `mi_weight(trim =)` | per-arm quantiles by hand; both functions give the same weights |
 | Survival differences and ratios in `mi_surv_contrast()` | `summary(survival::survfit())` by hand, pooled with `mice::pool.scalar()` |
 | `mi_sensitivity()` with `delta = 0` | identical to the standard pooled analysis |
@@ -69,7 +69,8 @@ which check moved.
   `mi_km()`, `mi_rmst()` and `mi_surv_contrast()` treat the weights as
   fixed and ignore the estimation of the propensity score. Tables and
   `mi_report()` say so. `mi_bootstrap()` gives a variance that accounts
-  for it.
+  for it. Cox models need 'WeightIt' 2.2.0 or later for M-estimation;
+  with an older version `mi_bootstrap()` uses the bootstrap instead.
 * RMST and survival differences treat the groups as independent.
 * The `maxit` rule of `mi_recommend()` (20 iterations when a variable is
   over 30% missing, otherwise 10) is a heuristic; check convergence with

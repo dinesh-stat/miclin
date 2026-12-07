@@ -1,6 +1,31 @@
-# miclin 0.1.0
+# miclin 0.2.0
 
 * Initial CRAN submission.
+
+## Breaking changes
+
+These change the behaviour of the 0.1.0 development version.
+
+* `mi_match()`, `mi_weight()` and `ps_recommend()` need `treated_level =`
+  for a factor or character treatment and stop without it; previously the
+  treated arm was guessed. 0/1 and logical treatments are unchanged.
+
+* `plot_km()` is renamed `mi_plot_curve()`.
+
+* `mi_trim_weights()` replaces `at =` with `upper =`, `lower =` and
+  `by_arm =`: by default only weights above the 99th percentile of their
+  own treatment arm are truncated (previously both tails, over all
+  patients), and `mi_weight(trim =)` uses the same rule.
+
+* `mi_recommend()` now uses every non-excluded variable as a predictor of
+  every other (previously `mice::quickpred()`), so imputations and results
+  can change; `predictors = "quickpred"` restores the old behaviour.
+
+* `mi_rmst()` stops when `tau` exceeds the follow-up of any arm, and
+  `mi_evalue()` stops when the requested term is not in the model, instead
+  of returning a result.
+
+## New features and fixes
 
 * Causal estimation (phase 3): `mi_match()` and `mi_weight()` match or
   weight within each imputation (via 'MatchThem') or on a data frame (via
@@ -61,7 +86,9 @@
   equations (`mice(post =)`) so the other variables are imputed given the
   shifted values and `delta = 0` is exactly the main analysis. An
   `analysis` function can repeat a whole matching or weighting pipeline.
-  The session's random number stream is left unchanged. `print()`,
+  The session's random number stream is left unchanged. The shift is
+  written into the `post` command, so it works with every supported
+  version of 'mice'. `print()`,
   `tidy()` and `plot()` methods.
 
 * `mi_evalue()` computes E-values (VanderWeele and Ding) for hazard, odds
@@ -89,6 +116,10 @@
   M-estimation through 'WeightIt' when available, otherwise a bootstrap of
   the propensity score and outcome steps within each imputation, pooled by
   Rubin's rules. Tables and `mi_report()` state the variance method.
+  Cox models use M-estimation only with 'WeightIt' 2.2.0 or later (older
+  versions treat the weights as fixed or get the Cox variance wrong) and
+  otherwise fall back to the bootstrap with a message; every M-estimation
+  fit is checked to have used the M-estimation variance.
 
 * `mi_overlap()` reports the propensity score c-statistic pooled over
   imputations (DeLong standard error, Rubin's rules on the logit scale),
