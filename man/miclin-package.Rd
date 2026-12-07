@@ -6,35 +6,58 @@
 \alias{miclin-package}
 \title{miclin: multiple imputation workflows for causal inference and clinical reporting}
 \description{
-The package wraps 'mice' in a small set of verbs:
+miclin is a wrapper. All imputation, matching, weighting, balance
+assessment and survival estimation are done by established packages;
+miclin adds a workflow with recommended defaults, pooling across
+imputations and 'gtsummary' reporting.
 }
 \details{
+The main verbs are:
 \itemize{
-\item \code{\link[=mi_diagnose]{mi_diagnose()}} summarises missingness and variable types.
-\item \code{\link[=mi_recommend]{mi_recommend()}} proposes the number of imputations \code{m}, a method per
-variable, a predictor matrix and \code{maxit}, each with a stated reason.
-\item \code{\link[=mi_impute]{mi_impute()}} runs the imputation from that plan.
-\item \code{\link[=mi_check]{mi_check()}} reports convergence and plausibility of the imputations.
-\item \code{\link[=mi_complete]{mi_complete()}} extracts completed data.
-\item \code{\link[=tbl_summary_mi]{tbl_summary_mi()}} and \code{\link[=add_p_mi]{add_p_mi()}} make a 'gtsummary' baseline table
-with statistics and p-values pooled over imputations.
+\item \code{\link[=mi_diagnose]{mi_diagnose()}}, \code{\link[=mi_recommend]{mi_recommend()}}, \code{\link[=mi_impute]{mi_impute()}}, \code{\link[=mi_check]{mi_check()}} and
+\code{\link[=mi_complete]{mi_complete()}} plan, run and check the imputation.
+\item \code{\link[=tbl_summary_mi]{tbl_summary_mi()}}, \code{\link[=add_p_mi]{add_p_mi()}} and \code{\link[=add_smd_mi]{add_smd_mi()}} make baseline
+tables pooled over imputations, before or after matching or weighting.
+\item \code{\link[=ps_recommend]{ps_recommend()}}, \code{\link[=mi_match]{mi_match()}}, \code{\link[=mi_weight]{mi_weight()}}, \code{\link[=mi_balance]{mi_balance()}} and
+\code{\link[=tbl_balance]{tbl_balance()}} match or weight patients and check balance.
+\item \code{\link[=mi_model]{mi_model()}}, \code{\link[=mi_cox]{mi_cox()}}, \code{\link[=mi_finegray]{mi_finegray()}}, \code{\link[=tbl_cox_compare]{tbl_cox_compare()}},
+\code{\link[=mi_km]{mi_km()}}, \code{\link[=mi_cif]{mi_cif()}}, \code{\link[=tbl_km]{tbl_km()}} and \code{\link[=tbl_cif]{tbl_cif()}} fit and report
+outcome models and curves.
+\item \code{\link[=ipcw_weights]{ipcw_weights()}}, \code{\link[=ipsw_weights]{ipsw_weights()}}, \code{\link[=ipmw_weights]{ipmw_weights()}} and
+\code{\link[=combine_weights]{combine_weights()}} build other inverse probability weights.
+\item \code{\link[=mi_report]{mi_report()}} drafts a methods paragraph.
 }
 }
-\seealso{
-Useful links:
+\section{Credits}{
+
+Please cite the packages that do the work, as well as miclin:
 \itemize{
-  \item \url{https://github.com/dinesh-stat/miclin}
-  \item \url{https://dinesh-stat.github.io/miclin}
-  \item Report bugs at \url{https://github.com/dinesh-stat/miclin/issues}
+\item 'mice' (van Buuren and Groothuis-Oudshoorn): multiple imputation and
+Rubin's rules (\code{\link[mice:mice]{mice::mice()}}, \code{\link[mice:pool]{mice::pool()}}).
+\item 'MatchIt' and 'WeightIt' (Greifer and colleagues): matching and
+weighting; 'MatchThem' (Pishgar and colleagues): matching and weighting
+within imputed datasets.
+\item 'cobalt' (Greifer): balance statistics and plots.
+\item 'survival' (Therneau): Cox models, Kaplan-Meier and Aalen-Johansen
+curves, and the Fine-Gray data setup.
+\item 'gtsummary' and 'cards' (Sjoberg and colleagues): tables.
+\item 'survey' (Lumley): weighted summaries and generalized linear models.
 }
 
+Use \code{citation("mice")} and so on for the references.
+}
+
+\seealso{
+\code{\link[mice:mice]{mice::mice()}}, \code{\link[MatchIt:matchit]{MatchIt::matchit()}}, \code{\link[WeightIt:weightit]{WeightIt::weightit()}},
+\code{\link[MatchThem:matchthem]{MatchThem::matchthem()}}, \code{\link[cobalt:bal.tab]{cobalt::bal.tab()}}, \code{\link[survival:coxph]{survival::coxph()}},
+\code{\link[gtsummary:tbl_summary]{gtsummary::tbl_summary()}}.
 }
 \author{
-\strong{Maintainer}: Jagadeesh M \email{maintainer@example.com}
+\strong{Maintainer}: Jagadeesh M \email{dineshkumarm740@gmail.com}
 
 Authors:
 \itemize{
-  \item Jagadeesh M \email{maintainer@example.com}
+  \item Jagadeesh M \email{dineshkumarm740@gmail.com}
 }
 
 }

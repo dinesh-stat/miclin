@@ -17,6 +17,28 @@ generalized linear models and Kaplan-Meier and cumulative incidence curves,
 and pools everything with Rubin's rules into 'gtsummary' tables. Every verb
 also works on a complete data frame.
 
+## What miclin is
+
+miclin is a wrapper: the statistical work is done by established packages,
+and miclin adds a workflow with recommended defaults, pooling across
+imputations and reporting. If you use miclin, please also cite the packages
+that do the work:
+
+- [mice](https://CRAN.R-project.org/package=mice): multiple imputation and
+  Rubin's rules.
+- [MatchIt](https://CRAN.R-project.org/package=MatchIt),
+  [WeightIt](https://CRAN.R-project.org/package=WeightIt) and
+  [MatchThem](https://CRAN.R-project.org/package=MatchThem): matching and
+  weighting, within imputed datasets for MatchThem.
+- [cobalt](https://CRAN.R-project.org/package=cobalt): balance statistics
+  and plots.
+- [survival](https://CRAN.R-project.org/package=survival): Cox models,
+  Kaplan-Meier and cumulative incidence curves, Fine-Gray setup.
+- [gtsummary](https://CRAN.R-project.org/package=gtsummary) and
+  [cards](https://CRAN.R-project.org/package=cards): tables.
+- [survey](https://CRAN.R-project.org/package=survey): weighted summaries
+  and weighted generalized linear models.
+
 | Step | Functions |
 |---|---|
 | Plan and impute | `mi_diagnose()`, `mi_recommend()`, `mi_impute()`, `mi_check()`, `mi_complete()` |

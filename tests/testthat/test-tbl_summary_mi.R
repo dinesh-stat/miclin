@@ -89,6 +89,7 @@ test_that("sd is pooled as the root mean variance; quantiles can be averaged", {
 })
 
 test_that("the result is a tbl_summary that gtsummary functions accept", {
+  skip_on_cran()
   imp <- two_imp_toy()
   tbl <- tbl_summary_mi(imp, by = "trt")
   expect_s3_class(tbl, c("tbl_summary_mi", "tbl_summary", "gtsummary"))
@@ -140,6 +141,7 @@ test_that("show = 'both' merges observed and imputed tables", {
 })
 
 test_that("add_p_mi() gives pooled p-values and needs a binary by", {
+  skip_on_cran()
   skip_if_not_installed("mitml")
   d <- make_toy()
   imp <- mi_impute(d, treatment = "trt", id = "id", m_rule = "fixed", m = 3,

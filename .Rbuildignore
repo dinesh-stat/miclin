@@ -10,3 +10,6 @@
 ^codecov\.yml$
 ^README\.html$
 ^\.gitattributes$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^vignettes/.*\.orig$

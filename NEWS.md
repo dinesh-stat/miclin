@@ -1,4 +1,6 @@
-# miclin 0.0.0.9000
+# miclin 0.1.0
+
+* Initial CRAN submission.
 
 * Causal estimation (phase 3): `mi_match()` and `mi_weight()` match or
   weight within each imputation (via 'MatchThem') or on a data frame (via

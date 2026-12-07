@@ -1,16 +1,44 @@
 #' miclin: multiple imputation workflows for causal inference and clinical reporting
 #'
-#' The package wraps 'mice' in a small set of verbs:
+#' miclin is a wrapper. All imputation, matching, weighting, balance
+#' assessment and survival estimation are done by established packages;
+#' miclin adds a workflow with recommended defaults, pooling across
+#' imputations and 'gtsummary' reporting.
 #'
-#' * [mi_diagnose()] summarises missingness and variable types.
-#' * [mi_recommend()] proposes the number of imputations `m`, a method per
-#'   variable, a predictor matrix and `maxit`, each with a stated reason.
-#' * [mi_impute()] runs the imputation from that plan.
-#' * [mi_check()] reports convergence and plausibility of the imputations.
-#' * [mi_complete()] extracts completed data.
-#' * [tbl_summary_mi()] and [add_p_mi()] make a 'gtsummary' baseline table
-#'   with statistics and p-values pooled over imputations.
+#' The main verbs are:
 #'
+#' * [mi_diagnose()], [mi_recommend()], [mi_impute()], [mi_check()] and
+#'   [mi_complete()] plan, run and check the imputation.
+#' * [tbl_summary_mi()], [add_p_mi()] and [add_smd_mi()] make baseline
+#'   tables pooled over imputations, before or after matching or weighting.
+#' * [ps_recommend()], [mi_match()], [mi_weight()], [mi_balance()] and
+#'   [tbl_balance()] match or weight patients and check balance.
+#' * [mi_model()], [mi_cox()], [mi_finegray()], [tbl_cox_compare()],
+#'   [mi_km()], [mi_cif()], [tbl_km()] and [tbl_cif()] fit and report
+#'   outcome models and curves.
+#' * [ipcw_weights()], [ipsw_weights()], [ipmw_weights()] and
+#'   [combine_weights()] build other inverse probability weights.
+#' * [mi_report()] drafts a methods paragraph.
+#'
+#' @section Credits:
+#' Please cite the packages that do the work, as well as miclin:
+#'
+#' * 'mice' (van Buuren and Groothuis-Oudshoorn): multiple imputation and
+#'   Rubin's rules ([mice::mice()], [mice::pool()]).
+#' * 'MatchIt' and 'WeightIt' (Greifer and colleagues): matching and
+#'   weighting; 'MatchThem' (Pishgar and colleagues): matching and weighting
+#'   within imputed datasets.
+#' * 'cobalt' (Greifer): balance statistics and plots.
+#' * 'survival' (Therneau): Cox models, Kaplan-Meier and Aalen-Johansen
+#'   curves, and the Fine-Gray data setup.
+#' * 'gtsummary' and 'cards' (Sjoberg and colleagues): tables.
+#' * 'survey' (Lumley): weighted summaries and generalized linear models.
+#'
+#' Use `citation("mice")` and so on for the references.
+#'
+#' @seealso [mice::mice()], [MatchIt::matchit()], [WeightIt::weightit()],
+#'   [MatchThem::matchthem()], [cobalt::bal.tab()], [survival::coxph()],
+#'   [gtsummary::tbl_summary()].
 #' @keywords internal
 "_PACKAGE"
 

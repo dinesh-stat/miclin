@@ -1,21 +1,29 @@
 Package: miclin
-Title: Multiple Imputation Workflows for Causal Inference and Clinical Reporting
-Version: 0.0.0.9000
+Title: Multiple Imputation for Causal Inference and Clinical Reporting
+Version: 0.1.0
 Authors@R:
     person("Jagadeesh", "M", role = c("aut", "cre"),
-           email = "maintainer@example.com")
-Description: A thin, opinionated layer over 'mice' for clinical studies with
-    missing data. It diagnoses missingness, recommends the number of
-    imputations and an imputation method per variable with a stated reason,
-    runs and checks the imputation, and makes 'gtsummary' baseline tables
-    with statistics and p-values pooled over imputations. The same verbs
-    match or weight patients (with 'MatchIt', 'WeightIt' and 'MatchThem'),
-    check balance (with 'cobalt'), and fit Cox, Fine-Gray and generalized
-    linear outcome models, Kaplan-Meier and cumulative incidence curves, on
-    complete or multiply imputed data, with estimates pooled by Rubin's
-    rules and reported as 'gtsummary' tables.
+           email = "dineshkumarm740@gmail.com")
+Description: A wrapper around 'mice', 'MatchIt', 'WeightIt', 'MatchThem',
+    'cobalt', 'survival' and 'gtsummary' for clinical studies with missing
+    data. All imputation, matching, weighting, balance assessment and
+    survival estimation are done by those packages; this layer adds a
+    workflow, pooling across imputations and reporting. It diagnoses
+    missingness, recommends the number of imputations (White, Royston and
+    Wood (2011) <doi:10.1002/sim.4067>; von Hippel (2020)
+    <doi:10.1177/0049124117747303>) and an imputation method per variable
+    with a stated reason, includes the Nelson-Aalen cumulative hazard in
+    survival imputation models (White and Royston (2009)
+    <doi:10.1002/sim.3618>), and checks the imputations. It matches or
+    weights patients within each imputation (Leyrat et al. (2019)
+    <doi:10.1177/0962280217713032>), summarises balance, fits Cox,
+    Fine-Gray and generalized linear models and Kaplan-Meier and cumulative
+    incidence curves on complete or multiply imputed data, pools estimates
+    by Rubin's rules (Rubin (1987) <doi:10.1002/9780470316696>) and reports
+    them as 'gtsummary' tables.
 License: MIT + file LICENSE
 Encoding: UTF-8
+Language: en-GB
 Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.2)
