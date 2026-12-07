@@ -37,11 +37,11 @@ imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  seed = 2026, check = FALSE)
 imp
 #> 
-#> ── Multiply imputed data ───────────────────────────────────────────────────────────────────────────────────────────────
-#> • 5 imputations of 1000 rows, maxit = 10.
-#> • Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> • Seed 2026; ran in 1.4 secs.
-#> ℹ m = 5 is below the White rule (49)
+#> -- Multiply imputed data -------------------------------------------------------
+#> * 5 imputations of 1000 rows, maxit = 10.
+#> * Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
+#> * Seed 2026; ran in 1.5 secs.
+#> i m = 5 is below the White rule (49)
 ```
 
 ## 2. Choose a method
@@ -56,11 +56,11 @@ methods that keep enough of the sample.
 rec <- ps_recommend(imp, ps, methods = c("glm", "ebal"))
 rec
 #> 
-#> ── Propensity score method comparison ──────────────────────────────────────────────────────────────────────────────────
-#> • Estimand ATE; ranked by max |SMD|, averaged over 5 imputations.
-#> ✔ Recommended: weighting: ebal.
-#> ℹ Best balance (max |SMD| = 0.000) among methods keeping at least 50% of the sample (92% kept); all covariates have
-#>   |SMD| < 0.1.
+#> -- Propensity score method comparison ------------------------------------------
+#> * Estimand ATE; ranked by max |SMD|, averaged over 5 imputations.
+#> v Recommended: weighting: ebal.
+#> i Best balance (max |SMD| = 0.000) among methods keeping at least 50% of the
+#>   sample (92% kept); all covariates have |SMD| < 0.1.
 #> 
 #>  rank      type method max_smd mean_smd max_ks     ess ess_share   ok error
 #>     1 weighting   ebal   0.000    0.000  0.052 919.922     0.920 TRUE  <NA>
@@ -199,10 +199,10 @@ iptw <- mi_cox(w, Surv(time, event) ~ treated)
 matched <- mi_cox(mm, Surv(time, event) ~ treated)
 iptw
 #> 
-#> ── Pooled Cox model ────────────────────────────────────────────────────────────────────────────────────────────────────
-#> • 5 imputations; weighting (ATE).
-#> • Variance: robust (sandwich) standard errors; pooled by Rubin's rules.
-#> • Proportional hazards: global test p < 0.05 in 0% of imputations.
+#> -- Pooled Cox model ------------------------------------------------------------
+#> * 5 imputations; weighting (ATE).
+#> * Variance: robust (sandwich) standard errors; pooled by Rubin's rules.
+#> * Proportional hazards: global test p < 0.05 in 0% of imputations.
 #> 
 #>     term    HR conf.low conf.high p.value     fmi
 #>  treated 0.781    0.658     0.928 0.00503 0.00598
