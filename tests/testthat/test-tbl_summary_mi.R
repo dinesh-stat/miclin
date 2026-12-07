@@ -182,3 +182,14 @@ test_that("default include drops the plan's roles and helper column", {
   expect_false(any(c("id", "time", "event", "treated", ".nelson_aalen") %in% vars))
   expect_true(all(c("age", "bmi", "crp") %in% vars))
 })
+
+test_that("add_p_mi tests a variable with three or more levels", {
+  skip_if_not_installed("mitml")
+  skip_on_cran()
+  d <- make_toy()[, c("trt", "x_nom", "x_cont")]
+  imp <- mice::mice(d, m = 2, maxit = 2, printFlag = FALSE, seed = 1)
+  tb <- add_p_mi(tbl_summary_mi(imp, by = "trt", include = "x_nom"))
+  p <- tb$table_body$p.value[tb$table_body$variable == "x_nom" &
+                               tb$table_body$row_type == "label"]
+  expect_true(is.finite(p) && p > 0 && p < 1)
+})

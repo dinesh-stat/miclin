@@ -12,6 +12,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "causal-survival-", dpi = 96)
 has_survey <- requireNamespace("survey", quietly = TRUE)
 has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+options(cli.unicode = FALSE, width = 80, cli.width = 80)
 ```
 
 This vignette estimates the effect of treatment on survival in

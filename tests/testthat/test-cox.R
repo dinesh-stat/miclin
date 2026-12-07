@@ -106,3 +106,45 @@ test_that("glm families match glm and svyglm", {
   expect_s3_class(pl, "mi_pooled")
   expect_s3_class(pl$fits$analyses[[1]], "svyglm")
 })
+
+test_that("matched Fine-Gray uses one id per patient and clusters on the set", {
+  cc <- add_status(cohort_cc())
+  mm <- mi_match(cc, ps_formula(), caliper = 0.2)
+  fit <- mi_finegray(mm, survival::Surv(time, status) ~ treated, cause = "relapse")
+  d <- MatchIt::match_data(mm)
+  d$.row <- seq_len(nrow(d))
+  fg <- survival::finegray(survival::Surv(time, status) ~ ., data = d,
+                           etype = "relapse", id = .row)
+  fg$fgwt <- fg$fgwt * fg$weights
+  ref <- survival::coxph(survival::Surv(fgstart, fgstop, fgstatus) ~ treated,
+                         data = fg, weights = fgwt, cluster = subclass)
+  expect_equal(unname(stats::coef(fit$fit)), unname(stats::coef(ref)), tolerance = 1e-8)
+  expect_equal(unname(stats::vcov(fit$fit)), unname(stats::vcov(ref)), tolerance = 1e-8)
+})
+
+test_that("weighted Fine-Gray multiplies the censoring and treatment weights", {
+  cc <- add_status(cohort_cc())
+  w <- mi_weight(cc, ps_formula())
+  fit <- mi_finegray(w, survival::Surv(time, status) ~ treated, cause = "relapse")
+  cc$weights <- w$weights
+  cc$.row <- seq_len(nrow(cc))
+  fg <- survival::finegray(survival::Surv(time, status) ~ ., data = cc,
+                           etype = "relapse", id = .row)
+  fg$fgwt <- fg$fgwt * fg$weights
+  ref <- survival::coxph(survival::Surv(fgstart, fgstop, fgstatus) ~ treated,
+                         data = fg, weights = fgwt, cluster = .row)
+  expect_equal(unname(stats::coef(fit$fit)), unname(stats::coef(ref)), tolerance = 1e-8)
+  expect_equal(unname(stats::vcov(fit$fit)), unname(stats::vcov(ref)), tolerance = 1e-8)
+  # Not the unweighted estimate.
+  unw <- mi_finegray(cc, survival::Surv(time, status) ~ treated, cause = "relapse")
+  expect_false(isTRUE(all.equal(stats::coef(fit$fit), stats::coef(unw$fit))))
+})
+
+test_that("summary of linear models uses t intervals like confint()", {
+  cc <- cohort_cc()
+  fit <- mi_model(cc, age ~ treated, family = "linear")
+  s <- summary(fit)
+  ci <- stats::confint(stats::lm(age ~ treated, data = cc))
+  expect_equal(s$conf.low, unname(ci[, 1]), tolerance = 1e-8)
+  expect_equal(s$conf.high, unname(ci[, 2]), tolerance = 1e-8)
+})

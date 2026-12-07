@@ -1,5 +1,7 @@
 ---
-output: github_document
+output:
+  github_document:
+    md_extensions: "-smart"
 ---
 
 ```{r, include = FALSE}

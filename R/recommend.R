@@ -284,7 +284,7 @@ pilot_fmi <- function(d, method, pred, maxit, pilot_m, treatment, time, event,
     fit_fun <- function(dd) stats::glm(as.formula(f), data = dd,
                                        family = stats::binomial())
   }
-  res <- tryCatch({
+  tryCatch({
     imp <- mice::mice(d, m = pilot_m, method = method, predictorMatrix = pred,
                       maxit = maxit, seed = seed, printFlag = FALSE)
     fits <- lapply(seq_len(pilot_m), function(i) fit_fun(mice::complete(imp, i)))
@@ -293,7 +293,6 @@ pilot_fmi <- function(d, method, pred, maxit, pilot_m, treatment, time, event,
     fmi <- fmi[is.finite(fmi)]
     list(fmi = if (length(fmi)) max(fmi) else NA_real_, error = "no finite FMI")
   }, error = function(e) list(fmi = NA_real_, error = conditionMessage(e)))
-  res
 }
 
 #' @export

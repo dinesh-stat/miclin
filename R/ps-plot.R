@@ -106,7 +106,7 @@ mi_ps_plot <- function(x, type = c("density", "mirror", "histogram"),
   d$stage <- factor(d$stage, levels = keep)
   d$imputation <- factor(d$imputation, levels = unique(d$imputation))
 
-  p <- ps_plot_layers(d, type, bins, info$treatment)
+  p <- ps_plot_layers(d, type, bins)
   if (isTRUE(restrict) && !is.null(bounds) && adjusted %in% keep) {
     bounds$stage <- factor(adjusted, levels = keep)
     bounds$imputation <- factor(bounds$imputation, levels = levels(d$imputation))
@@ -163,7 +163,7 @@ ps_plot_data <- function(x, i, info, causal) {
   out
 }
 
-ps_plot_layers <- function(d, type, bins, treatment) {
+ps_plot_layers <- function(d, type, bins) {
   base <- ggplot2::ggplot(d, ggplot2::aes(x = .data$ps, weight = .data$w,
                                           colour = .data$group, fill = .data$group))
   if (type == "density") {

@@ -381,8 +381,7 @@ curve_p <- function(x) {
   tryCatch({
     q <- t(vapply(fit$fits$analyses, stats::coef, numeric(k)))
     u <- lapply(fit$fits$analyses, stats::vcov)
-    d1 <- mitml_d1(q, u)
-    d1
+    mitml_d1(q, u)
   }, error = function(e) NA_real_)
 }
 

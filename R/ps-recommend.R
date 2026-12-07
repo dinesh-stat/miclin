@@ -102,7 +102,7 @@ ps_recommend <- function(data, formula, estimand = NULL,
       error = function(e) conditionMessage(e)
     )
     if (is.character(obj)) return(candidate_row(cd, error = obj))
-    candidate_stats(cd, obj, n, threshold)
+    candidate_stats(cd, obj, threshold)
   })
   out <- do.call(rbind, rows)
   out$ess_share <- pmin(out$ess / n_ref, 1)
@@ -149,7 +149,7 @@ candidate_row <- function(cd, error = NA_character_) {
              ess = NA_real_, error = error, stringsAsFactors = FALSE)
 }
 
-candidate_stats <- function(cd, obj, n, threshold) {
+candidate_stats <- function(cd, obj, threshold) {
   bal <- cobalt::bal.tab(strip_mi_causal(obj), stats = c("mean.diffs", "ks.statistics"),
                          binary = "std", un = FALSE, disp.v.ratio = FALSE)
   per_imp <- if (!is.null(bal$Imputation.Balance)) {

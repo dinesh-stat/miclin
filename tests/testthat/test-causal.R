@@ -46,3 +46,62 @@ test_that("matching on a data frame keeps matched rows and subclasses", {
   e <- mi_ess(mm)
   expect_true(all(e$ess <= e$n))
 })
+
+test_that("a `.` in the propensity score formula is refused", {
+  cc <- cohort_cc()[, c("treated", "age", "time", "event")]
+  expect_error(mi_weight(cc, treated ~ .), "not allowed")
+  expect_error(mi_match(cc, treated ~ .), "not allowed")
+  expect_error(mi_weight(cohort_imp(), treated ~ .), "not allowed")
+})
+
+test_that("matching keeps every treated patient by default and reports a caliper loss", {
+  cc <- cohort_cc()
+  mm <- mi_match(cc, ps_formula())
+  expect_null(attr(mm, "mi_causal_info")$caliper)
+  expect_equal(target_dropped(mm), 0)
+  expect_identical(estimand_label(mm), "ATT")
+  mc <- mi_match(cc, ps_formula(), caliper = 0.01)
+  k <- target_dropped(mc)
+  expect_gt(k, 0)
+  expect_match(estimand_label(mc), "ATT in the matched treated")
+  fit <- mi_cox(mc, survival::Surv(time, event) ~ treated)
+  expect_match(pooled_note(fit), "without a match within the caliper")
+  expect_match(mi_report(mc), "no match within the caliper")
+})
+
+test_that("restricted weighting is labelled a partial ATE with its bounds", {
+  cc <- cohort_cc()
+  w <- mi_weight(cc, ps_formula(), restrict = c(0.3, 0.7))
+  rs <- restrict_summary(w)
+  expect_equal(c(rs$lo, rs$hi), c(0.3, 0.7))
+  expect_equal(rs$n_excluded, sum(w$ps < 0.3 | w$ps > 0.7))
+  expect_match(estimand_label(w), "partial ATE")
+  fit <- mi_cox(w, survival::Surv(time, event) ~ treated)
+  expect_equal(fit$fit$n, sum(w$weights > 0))
+  expect_match(pooled_note(fit), "partial ATE")
+  expect_match(mi_report(w), "partial average treatment effect")
+  # Restriction survives trimming.
+  wt <- mi_weight(cc, ps_formula(), restrict = c(0.3, 0.7), trim = 0.99)
+  expect_false(is.null(restrict_summary(wt)))
+  km <- mi_km(w, survival::Surv(time, event) ~ treated)
+  expect_s3_class(km, "mi_curve")
+})
+
+test_that("imputed matching works through mi_model and mi_ess", {
+  mi <- mi_match(cohort_imp(), ps_formula())
+  e <- mi_ess(mi)
+  expect_true("mean" %in% e$imputation)
+  expect_true(all(e$ess <= e$n + 1e-8))
+  fit <- mi_cox(mi, survival::Surv(time, event) ~ treated)
+  expect_s3_class(fit, "mi_pooled")
+  expect_identical(fit$design, "matching")
+  expect_match(fit$variance, "matched sets")
+})
+
+test_that("ATO weighting runs end to end", {
+  wo <- mi_weight(cohort_imp(), ps_formula(), estimand = "ATO")
+  fit <- mi_cox(wo, survival::Surv(time, event) ~ treated)
+  expect_match(pooled_note(fit), "ATO")
+  km <- mi_km(wo, survival::Surv(time, event) ~ treated)
+  expect_s3_class(tbl_km(km, times = 3), "tbl_curve")
+})

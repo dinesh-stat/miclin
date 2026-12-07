@@ -8,14 +8,14 @@
 coverage](https://codecov.io/gh/dinesh-stat/miclin/graph/badge.svg)](https://app.codecov.io/gh/dinesh-stat/miclin)
 <!-- badges: end -->
 
-miclin makes multiple imputation with ‘mice’ easy to get right in
+miclin makes multiple imputation with 'mice' easy to get right in
 clinical studies, and carries the imputed data through a causal survival
 analysis. It recommends how many imputations to run and which method to
 use for each variable, says why, runs the imputation and checks it;
 matches or weights patients within each imputation, checks balance, fits
 Cox, Fine-Gray and generalized linear models and Kaplan-Meier and
-cumulative incidence curves, and pools everything with Rubin’s rules
-into ‘gtsummary’ tables. Every verb also works on a complete data frame.
+cumulative incidence curves, and pools everything with Rubin's rules
+into 'gtsummary' tables. Every verb also works on a complete data frame.
 
 ## What miclin is
 
@@ -25,7 +25,7 @@ across imputations and reporting. If you use miclin, please also cite
 the packages that do the work:
 
 - [mice](https://CRAN.R-project.org/package=mice): multiple imputation
-  and Rubin’s rules.
+  and Rubin's rules.
 - [MatchIt](https://CRAN.R-project.org/package=MatchIt),
   [WeightIt](https://CRAN.R-project.org/package=WeightIt) and
   [MatchThem](https://CRAN.R-project.org/package=MatchThem): matching
@@ -93,7 +93,7 @@ tbl_balance(mi_balance(w)) |> gtsummary::as_kable()
 | egfr | 0.093 | -0.008 | 0.014 | 0.98 | Yes |
 | crp | 0.140 | 0.003 | 0.005 | 1.02 | Yes |
 
-Crude and weighted hazard ratios, pooled with Rubin’s rules:
+Crude and weighted hazard ratios, pooled with Rubin's rules:
 
 ``` r
 tbl_cox_compare(

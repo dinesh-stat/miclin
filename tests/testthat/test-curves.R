@@ -93,3 +93,19 @@ test_that("curve functions check their inputs", {
   w <- mi_weight(cohort_cc(), ps_formula())
   expect_error(mi_km(w, km_f(), weights = "age"), "cannot be combined")
 })
+
+test_that("curve tables use the requested confidence level", {
+  km <- mi_km(cohort_cc(), survival::Surv(time, event) ~ treated, conf.level = 0.9)
+  tb <- tbl_km(km, times = 3)
+  hdr <- tb$table_styling$header$label
+  expect_true(any(grepl("90% CI", hdr)))
+  expect_false(any(grepl("95% CI", hdr)))
+})
+
+test_that("pooling a curve with a survival of 1 in some imputations keeps a CI", {
+  r <- pool_cloglog(c(1, 0.98, 0.99), c(0, 0.01, 0.008), 0.95, stats::qnorm(0.975))
+  expect_true(all(is.finite(r)))
+  expect_true(r[2] <= r[1] && r[1] <= r[3])
+  expect_true(r[2] >= 0 && r[3] <= 1)
+  expect_equal(pool_cloglog(c(1, 1), c(0, 0), 0.95, 1.96), c(1, 1, 1))
+})

@@ -59,3 +59,40 @@ test_that("combine_weights multiplies, trims and stabilizes", {
   expect_error(combine_weights("a"), "numeric")
   expect_error(combine_weights(1:3, trim = 2), "quantile")
 })
+
+test_that("IPCW weights match a hand calculation", {
+  x <- data.frame(time = c(1, 2, 3, 3, 4, 5), event = c(1, 0, 1, 0, 0, 1))
+  # Censoring Kaplan-Meier (survfit convention): censorings at 2 (5 at
+  # risk), 3 (4 at risk) and 4 (2 at risk).
+  g <- function(s) {
+    out <- 1
+    if (s >= 2) out <- out * (1 - 1 / 5)
+    if (s >= 3) out <- out * (1 - 1 / 4)
+    if (s >= 4) out <- out * (1 - 1 / 2)
+    out
+  }
+  w <- ipcw_weights(x, "time", "event", times = 3)
+  # Event at 1: 1/G(1-) = 1. Censored at 2: 0. Event at 3: 1/G(3-) = 1/0.8.
+  # Censored at 3: 0. Followed beyond 3: 1/G(3).
+  expect_equal(w, c(1, 0, 1 / g(2.999), 0, 1 / g(3), 1 / g(3)))
+  expect_warning(ipcw_weights(x, "time", "event", ~ time, times = 3), "ignores")
+})
+
+test_that("Cox IPCW equals survfit predictions for each patient", {
+  cc <- cohort_cc()
+  w <- ipcw_weights(cc, "time", "event", ~ age + stage, times = 3, method = "cox")
+  d <- cc
+  d$cens <- 1L - d$event
+  fit <- survival::coxph(survival::Surv(time, cens) ~ age + stage, data = d)
+  for (i in c(which(cc$time > 3)[1], which(cc$time <= 3 & cc$event == 1)[1])) {
+    sf <- survival::survfit(fit, newdata = d[i, ])
+    s <- if (cc$time[i] > 3) 3 else cc$time[i]
+    gi <- if (cc$time[i] > 3) {
+      stats::stepfun(sf$time, c(1, sf$surv), right = FALSE)(s)
+    } else {
+      stats::stepfun(sf$time, c(1, sf$surv), right = TRUE)(s)
+    }
+    expect_equal(w[i], 1 / gi, tolerance = 1e-6)
+  }
+  expect_true(all(w[cc$time <= 3 & cc$event == 0] == 0))
+})
