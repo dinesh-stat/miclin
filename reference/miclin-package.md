@@ -31,7 +31,7 @@ The main verbs are:
   and
   [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   match or weight patients and check balance;
-  [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
+  [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md)
   and
   [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md)
   plot balance and overlap.

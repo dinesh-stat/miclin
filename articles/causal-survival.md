@@ -9,7 +9,9 @@ This vignette estimates the effect of treatment on survival in
 4.  check balance;
 5.  fit the outcome model in each imputed dataset and pool the estimates
     with Rubin’s rules;
-6.  report survival curves, the baseline table and a methods paragraph.
+6.  report survival curves, the baseline table and a methods paragraph;
+7.  check how sensitive the result is to missing data and unmeasured
+    confounding.
 
 The data were simulated with a true *conditional* hazard ratio of 0.7
 for treatment. Matching and weighting estimate a *marginal* hazard
@@ -40,7 +42,7 @@ imp
 #> -- Multiply imputed data -------------------------------------------------------
 #> * 5 imputations of 1000 rows, maxit = 10.
 #> * Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> * Seed 2026; ran in 1.5 secs.
+#> * Seed 2026; ran in 2.7 secs.
 #> i m = 5 is below the White rule (49)
 ```
 
@@ -238,6 +240,49 @@ fits logistic, linear and Poisson models the same way, and
 [`mi_finegray()`](https://dinesh-stat.github.io/miclin/reference/mi_model.md)
 a Fine-Gray model for competing risks.
 
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+[`glance()`](https://generics.r-lib.org/reference/glance.html) return
+plain data frames, for custom figures or Word tables:
+
+``` r
+
+tidy(iptw)
+#> # A tibble: 1 x 9
+#>   term    estimate std.error statistic    df p.value conf.low conf.high     fmi
+#>   <chr>      <dbl>     <dbl>     <dbl> <dbl>   <dbl>    <dbl>     <dbl>   <dbl>
+#> 1 treated    0.781    0.0876     -2.82  568. 0.00503    0.658     0.928 0.00598
+glance(iptw)
+#> # A tibble: 1 x 9
+#>   family     m     n nevent design    estimand method approach variance         
+#>   <chr>  <int> <dbl>  <dbl> <chr>     <chr>    <chr>  <chr>    <chr>            
+#> 1 cox        5  1000    573 weighting ATE      glm    within   robust (sandwich~
+```
+
+[`mi_ph_test()`](https://dinesh-stat.github.io/miclin/reference/mi_ph_test.md)
+checks proportional hazards with Schoenfeld residuals in each imputation
+and pools the tests with the D2 rule:
+
+``` r
+
+mi_ph_test(adjusted)
+#> 
+#> -- Proportional hazards test (scaled Schoenfeld residuals) ---------------------
+#> * Pooled over 5 imputations with the D2 rule; statistic is F on (df1, df2).
+#> * Time transform: km.
+#> 
+#>      term statistic df1      df2 p.value share_p_below_05
+#>   treated    1.1500   1 384000.0  0.2850              0.0
+#>       age    3.3600   1 295000.0  0.0669              0.0
+#>       sex    0.0927   1  30400.0  0.7610              0.0
+#>       bmi    0.0000   1    357.0  1.0000              0.0
+#>  diabetes    1.3500   1 604000.0  0.2450              0.0
+#>     stage    1.6900   3  26000.0  0.1660              0.0
+#>   smoking    0.1550   2     55.2  0.8560              0.0
+#>      egfr    4.7100   1    161.0  0.0314              0.8
+#>       crp    1.9900   1     95.8  0.1620              0.4
+#>    GLOBAL    1.0100  12     35.9  0.4630              0.2
+```
+
 ## 6. Survival curves
 
 Weighted Kaplan-Meier curves are estimated in each imputation and pooled
@@ -255,16 +300,127 @@ tbl_km(km, times = c(1, 3, 5)) |> gtsummary::as_kable()
 | 0 | 85% (81%, 88%) | 61% (56%, 65%) | 44% (40%, 49%) | 4.3 (3.7, 4.8) |  |
 | 1 | 91% (88%, 94%) | 69% (64%, 73%) | 52% (47%, 57%) | 5.3 (4.6, 6.1) |  |
 
+[`mi_km_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md)
+draws the pooled curves with their confidence bands and the numbers at
+risk (sums of weights, averaged over imputations):
+
 ``` r
 
-plot_km(km)
+mi_km_plot(km, times = 0:5)
 ```
 
 ![plot of chunk km-curves](causal-survival-km-curves-1.png)
 
 plot of chunk km-curves
 
-## 7. Methods text
+The restricted mean survival time up to 5 years needs no proportional
+hazards assumption:
+
+``` r
+
+mi_rmst(w, Surv(time, event) ~ treated, tau = 5)
+#> 
+#> -- Restricted mean survival time up to 5 ---------------------------------------
+#> * 5 imputations pooled by Rubin's rules; weighting (ATE).
+#> * Differences are against the first group.
+#> 
+#>    term estimate std.error conf.low conf.high p.value
+#>  RMST 0    3.420    0.0763    3.270     3.570      NA
+#>  RMST 1    3.750    0.0762    3.600     3.900      NA
+#>  1 vs 0    0.333    0.1080    0.122     0.545 0.00202
+```
+
+## 7. Sensitivity analyses
+
+Complete-case and multiple-imputation estimates side by side:
+
+``` r
+
+tbl_compare_cc_mi(imp, Surv(time, event) ~ treated + age + sex + bmi +
+                    diabetes + stage + smoking + egfr + crp,
+                  include = c("treated", "bmi", "egfr")) |>
+  gtsummary::as_kable()
+```
+
+| **Characteristic** | **HR** | **95% CI** | **p-value** | **HR** | **95% CI** | **p-value** |
+|:-------------------|:------:|:----------:|:-----------:|:------:|:----------:|:-----------:|
+| treated            |  0.69  | 0.54, 0.88 |    0.003    |  0.74  | 0.62, 0.88 |   \<0.001   |
+| bmi                |  1.01  | 0.99, 1.04 |     0.3     |  1.01  | 0.99, 1.02 |     0.4     |
+| egfr               |  0.99  | 0.98, 1.00 |    0.002    |  0.99  | 0.99, 1.00 |    0.001    |
+
+If patients with a missing eGFR had systematically lower values than the
+imputation model predicts (missing not at random),
+[`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
+shifts the imputed values and refits the model:
+
+``` r
+
+sens <- mi_sensitivity(imp, "egfr", delta = c(-20, -10, 0, 10),
+                       formula = Surv(time, event) ~ treated + age + sex + bmi +
+                         diabetes + stage + smoking + egfr + crp)
+sens
+#> 
+#> -- Delta-adjustment sensitivity analysis ---------------------------------------
+#> * Variable "egfr"; delta is added to the imputed values.
+#> * 5 imputations; estimates pooled by Rubin's rules.
+#> 
+#>  delta    term estimate conf.low conf.high  p.value
+#>    -20 treated    0.735    0.617     0.876 0.000603
+#>    -10 treated    0.736    0.618     0.877 0.000620
+#>      0 treated    0.737    0.619     0.878 0.000641
+#>     10 treated    0.738    0.620     0.879 0.000667
+```
+
+``` r
+
+plot(sens)
+```
+
+![plot of chunk
+sensitivity-plot](causal-survival-sensitivity-plot-1.png)
+
+plot of chunk sensitivity-plot
+
+The E-value says how strong unmeasured confounding would have to be to
+explain away the weighted hazard ratio:
+
+``` r
+
+mi_evalue(iptw)
+#> 
+#> -- E-value ---------------------------------------------------------------------
+#> * HR 0.781 (0.658 to 0.928) (HR converted to the risk ratio scale for a common
+#>   outcome).
+#> * E-value for the estimate: 1.66; for the confidence limit: 1.29.
+#> i An unmeasured confounder associated with both treatment and outcome by a risk
+#>   ratio of 1.66 each could explain away the estimate; weaker confounding could
+#>   not.
+```
+
+Truncating the weights at the 1st and 99th percentiles, and the
+effective sample sizes before and after:
+
+``` r
+
+wt <- mi_trim_weights(w, at = c(0.01, 0.99))
+head(attr(wt, "mi_trim"))
+#>   imputation arm     lower    upper n_trimmed max_before max_after ess_before
+#> 1          1   0 0.6050494 1.998849         2   2.074828  1.998849   507.7070
+#> 2          1   1 0.6050494 1.998849        18   2.585935  1.998849   410.2700
+#> 3          2   0 0.6091982 1.914850         2   2.082996  1.914850   508.8330
+#> 4          2   1 0.6091982 1.914850        18   2.399002  1.914850   413.0662
+#> 5          3   0 0.6040206 1.930818         3   2.140996  1.930818   507.5454
+#> 6          3   1 0.6040206 1.930818        17   2.957894  1.930818   409.9496
+#>   ess_after
+#> 1  507.9248
+#> 2  413.7915
+#> 3  509.2996
+#> 4  416.2282
+#> 5  508.1726
+#> 6  415.2185
+```
+
+## 8. Methods text
 
 ``` r
 

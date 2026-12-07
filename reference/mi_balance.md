@@ -20,8 +20,6 @@ mi_balance(
 )
 
 tbl_balance(x, threshold = NULL, ...)
-
-mi_love_plot(x, ...)
 ```
 
 ## Arguments
@@ -55,9 +53,7 @@ mi_love_plot(x, ...)
 - ...:
 
   Passed to
-  [`cobalt::bal.tab()`](https://ngreifer.github.io/cobalt/reference/bal.tab.html)
-  or
-  [`cobalt::love.plot()`](https://ngreifer.github.io/cobalt/reference/love.plot.html).
+  [`cobalt::bal.tab()`](https://ngreifer.github.io/cobalt/reference/bal.tab.html).
 
 - threshold:
 
@@ -68,7 +64,7 @@ mi_love_plot(x, ...)
 
 `mi_balance()`: the `bal.tab` object with the extra class
 `"mi_balance"`. `tbl_balance()`: a gtsummary object of class
-`c("tbl_balance", "gtsummary")`. `mi_love_plot()`: a ggplot.
+`c("tbl_balance", "gtsummary")`.
 
 ## Details
 
@@ -79,8 +75,8 @@ adjustment in any imputation, the variance ratio after adjustment and
 whether the covariate is balanced (absolute SMD below the threshold in
 every imputation).
 
-`mi_love_plot()` draws a love plot with
-[`cobalt::love.plot()`](https://ngreifer.github.io/cobalt/reference/love.plot.html).
+[`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md)
+draws a love plot.
 
 ## Examples
 

@@ -130,8 +130,9 @@ status factor.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>With imputed data, an object of class <code>"mi_pooled"</code>: a list with
 <code>fits</code> (a <code>mira</code>), <code>pooled</code> (a <code>mipo</code>), <code>variance</code> (a description),
-<code>m</code>, <code>approach</code>, <code>estimand</code>, <code>design</code>, <code>family</code>, <code>treatment</code> and
-<code>formula</code>. With complete data, an object of class <code>"mi_single"</code> with
+<code>m</code>, <code>approach</code>, <code>estimand</code>, <code>design</code>, <code>family</code>, <code>treatment</code>,
+<code>formula</code>, <code>n</code> (patients used, averaged over imputations) and <code>method</code>.
+With complete data, an object of class <code>"mi_single"</code> with
 <code>fit</code> in place of <code>fits</code> and <code>pooled</code>. Both work with
 <code><a href="https://www.danieldsjoberg.com/gtsummary/reference/tbl_regression.html" class="external-link">gtsummary::tbl_regression()</a></code> and <code><a href="tbl_cox_compare.html">tbl_cox_compare()</a></code>.</p>
     </div>

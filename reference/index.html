@@ -162,6 +162,13 @@
 
         <dt>
 
+          <code><a href="mi_trim_weights.html">mi_trim_weights()</a></code>
+
+        </dt>
+        <dd>Truncate extreme weights</dd>
+
+        <dt>
+
           <code><a href="crump_alpha.html">crump_alpha()</a></code>
 
         </dt>
@@ -178,10 +185,17 @@
 
       <dl><dt>
 
-          <code><a href="mi_balance.html">mi_balance()</a></code> <code><a href="mi_balance.html">tbl_balance()</a></code> <code><a href="mi_balance.html">mi_love_plot()</a></code>
+          <code><a href="mi_balance.html">mi_balance()</a></code> <code><a href="mi_balance.html">tbl_balance()</a></code>
 
         </dt>
         <dd>Covariate balance across imputations</dd>
+
+        <dt>
+
+          <code><a href="mi_love_plot.html">mi_love_plot()</a></code> <code><a href="mi_love_plot.html">autoplot(<i>&lt;mi_balance&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Love plot of covariate balance across imputations</dd>
 
         <dt>
 
@@ -219,6 +233,20 @@
 
         </dt>
         <dd>Compare treatment effects across pooled Cox models</dd>
+
+        <dt>
+
+          <code><a href="tbl_compare_cc_mi.html">tbl_compare_cc_mi()</a></code>
+
+        </dt>
+        <dd>Compare complete-case and multiple-imputation estimates</dd>
+
+        <dt>
+
+          <code><a href="mi_ph_test.html">mi_ph_test()</a></code> <code><a href="mi_ph_test.html">print(<i>&lt;mi_ph_test&gt;</i>)</a></code> <code><a href="mi_ph_test.html">tidy(<i>&lt;mi_ph_test&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Test proportional hazards across imputations</dd>
       </dl></div><div class="section level2">
       <h2 id="survival-and-incidence-curves">Survival and incidence curves<a class="anchor" aria-label="anchor" href="#survival-and-incidence-curves"></a></h2>
 
@@ -242,6 +270,43 @@
 
         </dt>
         <dd>Tables and plots of survival and cumulative incidence curves</dd>
+
+        <dt>
+
+          <code><a href="mi_km_plot.html">mi_km_plot()</a></code> <code><a href="mi_km_plot.html">autoplot(<i>&lt;mi_curve&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot pooled survival curves with a risk table</dd>
+
+        <dt>
+
+          <code><a href="mi_rmst.html">mi_rmst()</a></code> <code><a href="mi_rmst.html">tidy(<i>&lt;mi_rmst&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Restricted mean survival time</dd>
+      </dl></div><div class="section level2">
+      <h2 id="sensitivity-analysis">Sensitivity analysis<a class="anchor" aria-label="anchor" href="#sensitivity-analysis"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="mi_sensitivity.html">mi_sensitivity()</a></code> <code><a href="mi_sensitivity.html">tidy(<i>&lt;mi_sensitivity&gt;</i>)</a></code> <code><a href="mi_sensitivity.html">plot(<i>&lt;mi_sensitivity&gt;</i>)</a></code> <code><a href="mi_sensitivity.html">autoplot(<i>&lt;mi_sensitivity&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Delta-adjustment sensitivity analysis for data missing not at random</dd>
+
+        <dt>
+
+          <code><a href="mi_evalue.html">mi_evalue()</a></code>
+
+        </dt>
+        <dd>E-values for unmeasured confounding</dd>
       </dl></div><div class="section level2">
       <h2 id="other-weights">Other weights<a class="anchor" aria-label="anchor" href="#other-weights"></a></h2>
 
@@ -281,6 +346,20 @@
 
         </dt>
         <dd>Write a methods paragraph</dd>
+
+        <dt>
+
+          <code><a href="miclin_tidiers.html">tidy(<i>&lt;mi_pooled&gt;</i>)</a></code> <code><a href="miclin_tidiers.html">tidy(<i>&lt;mi_single&gt;</i>)</a></code> <code><a href="miclin_tidiers.html">glance(<i>&lt;mi_pooled&gt;</i>)</a></code> <code><a href="miclin_tidiers.html">glance(<i>&lt;mi_single&gt;</i>)</a></code> <code><a href="miclin_tidiers.html">tidy(<i>&lt;mi_balance&gt;</i>)</a></code> <code><a href="miclin_tidiers.html">glance(<i>&lt;mi_balance&gt;</i>)</a></code> <code><a href="miclin_tidiers.html">tidy(<i>&lt;mi_curve&gt;</i>)</a></code> <code><a href="miclin_tidiers.html">glance(<i>&lt;mi_curve&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Tidy and glance methods for miclin objects</dd>
+
+        <dt>
+
+          <code><a href="reexports.html">reexports</a></code> <code><a href="reexports.html">tidy</a></code> <code><a href="reexports.html">glance</a></code>
+
+        </dt>
+        <dd>Objects exported from other packages</dd>
       </dl></div><div class="section level2">
       <h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a></h2>
 

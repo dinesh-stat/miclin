@@ -90,9 +90,10 @@ mi_finegray(x, formula, cause, cluster = "auto", weights = NULL, ...)
 
 With imputed data, an object of class `"mi_pooled"`: a list with `fits`
 (a `mira`), `pooled` (a `mipo`), `variance` (a description), `m`,
-`approach`, `estimand`, `design`, `family`, `treatment` and `formula`.
-With complete data, an object of class `"mi_single"` with `fit` in place
-of `fits` and `pooled`. Both work with
+`approach`, `estimand`, `design`, `family`, `treatment`, `formula`, `n`
+(patients used, averaged over imputations) and `method`. With complete
+data, an object of class `"mi_single"` with `fit` in place of `fits` and
+`pooled`. Both work with
 [`gtsummary::tbl_regression()`](https://www.danieldsjoberg.com/gtsummary/reference/tbl_regression.html)
 and
 [`tbl_cox_compare()`](https://dinesh-stat.github.io/miclin/reference/tbl_cox_compare.md).

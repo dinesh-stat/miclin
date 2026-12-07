@@ -20,7 +20,7 @@
   [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md),
   [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   and
-  [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
+  [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md)
   wrap ‘cobalt’ across imputations.
   [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md)
   plots propensity score overlap before and after matching or weighting
@@ -71,6 +71,63 @@
 
 - [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
   drafts a methods paragraph.
+
+- [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`glance()`](https://generics.r-lib.org/reference/glance.html) methods
+  (re-exported from ‘generics’) for pooled and complete-data models,
+  balance summaries and curves, so results flow into ggplot2, gt,
+  flextable or modelsummary.
+
+- [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md)
+  now draws its own ggplot: the SMD before and after adjustment, with
+  the median and range over imputations and a threshold line;
+  `autoplot()` works on
+  [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
+  results.
+
+- [`mi_ph_test()`](https://dinesh-stat.github.io/miclin/reference/mi_ph_test.md)
+  tests proportional hazards with
+  [`cox.zph()`](https://rdrr.io/pkg/survival/man/cox.zph.html) in each
+  imputation and pools the per-term and global statistics with the D2
+  rule, reporting the share of imputations with p \< 0.05.
+
+- [`tbl_compare_cc_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_compare_cc_mi.md)
+  puts complete-case and multiple-imputation estimates of the same model
+  side by side, repeating any matching or weighting on the complete
+  cases, with the n of each analysis.
+
+- [`mi_km_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md)
+  (and `autoplot()` on
+  [`mi_km()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md)/[`mi_cif()`](https://dinesh-stat.github.io/miclin/reference/mi_km.md)
+  results) draws pooled curves with confidence bands and a table of
+  numbers at risk averaged over imputations (sums of weights when
+  weighted); [`tidy()`](https://generics.r-lib.org/reference/tidy.html)
+  with `times` returns them.
+
+- [`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
+  runs a delta-adjustment (pattern-mixture) sensitivity analysis for
+  data missing not at random: additive shifts for continuous variables
+  and log-odds shifts for binary ones, with
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods.
+
+- [`mi_evalue()`](https://dinesh-stat.github.io/miclin/reference/mi_evalue.md)
+  computes E-values (VanderWeele and Ding) for hazard, odds and risk
+  ratios from a model or from numbers, with the common-outcome
+  conversions.
+
+- [`mi_trim_weights()`](https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.md)
+  truncates weights per imputation at percentiles (default 1st and 99th)
+  or fixed values, recording the effective sample size, the largest
+  weight and the number changed before and after;
+  [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
+  mentions the truncation.
+
+- [`mi_rmst()`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md)
+  estimates the restricted mean survival time by group and the
+  differences between groups from (weighted) Kaplan-Meier curves, pooled
+  by Rubin’s rules.
 
 - Behaviour worth knowing:
 

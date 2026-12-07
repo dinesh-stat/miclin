@@ -61,9 +61,7 @@ every covariate.</p>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">tbl_balance</span><span class="op">(</span><span class="va">x</span>, threshold <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">mi_love_plot</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">tbl_balance</span><span class="op">(</span><span class="va">x</span>, threshold <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -93,7 +91,7 @@ variance ratio (<code>v</code>).</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="https://ngreifer.github.io/cobalt/reference/bal.tab.html" class="external-link">cobalt::bal.tab()</a></code> or <code><a href="https://ngreifer.github.io/cobalt/reference/love.plot.html" class="external-link">cobalt::love.plot()</a></code>.</p></dd>
+<dd><p>Passed to <code><a href="https://ngreifer.github.io/cobalt/reference/bal.tab.html" class="external-link">cobalt::bal.tab()</a></code>.</p></dd>
 
 
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
@@ -105,7 +103,7 @@ Defaults to the <code>m</code> threshold used in <code>mi_balance()</code>, or 0
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>mi_balance()</code>: the <code>bal.tab</code> object with the extra class
 <code>"mi_balance"</code>. <code>tbl_balance()</code>: a gtsummary object of class
-<code>c("tbl_balance", "gtsummary")</code>. <code>mi_love_plot()</code>: a ggplot.</p>
+<code>c("tbl_balance", "gtsummary")</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -115,7 +113,7 @@ adjustment (averaged over imputations), the largest absolute SMD after
 adjustment in any imputation, the variance ratio after adjustment and
 whether the covariate is balanced (absolute SMD below the threshold in
 every imputation).</p>
-<p><code>mi_love_plot()</code> draws a love plot with <code><a href="https://ngreifer.github.io/cobalt/reference/love.plot.html" class="external-link">cobalt::love.plot()</a></code>.</p>
+<p><code><a href="mi_love_plot.html">mi_love_plot()</a></code> draws a love plot.</p>
     </div>
 
     <div class="section level2">
@@ -194,7 +192,7 @@ every imputation).</p>
     </tr><tr class="gt_footnotes" style="border-style: none; color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3;" bgcolor="#FFFFFF"><td class="gt_footnote" colspan="6" style="border-style: none; margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px;"><span class="gt_footnote_marks" style="font-size: 75%; vertical-align: 0.4em; position: initial; white-space: nowrap; font-style: italic; font-weight: normal; line-height: 0;"><sup>2</sup></span> <span class="gt_from_md">Largest absolute value in any imputation</span></td>
     </tr><tr class="gt_footnotes" style="border-style: none; color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3;" bgcolor="#FFFFFF"><td class="gt_footnote" colspan="6" style="border-style: none; margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px;"><span class="gt_footnote_marks" style="font-size: 75%; vertical-align: 0.4em; position: initial; white-space: nowrap; font-style: italic; font-weight: normal; line-height: 0;"><sup>3</sup></span> <span class="gt_from_md">|SMD| &lt; 0.1 in every imputation</span></td>
     </tr><tr class="gt_sourcenotes" style="border-style: none; color: #333333; background-color: #FFFFFF; border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3;" bgcolor="#FFFFFF"><td class="gt_sourcenote" colspan="6" style="border-style: none; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px;"><span class="gt_from_md">SMD = standardized mean difference; binary covariates use the standardized difference in proportions. Balance after weighting (ATE).</span></td>
-    </tr></tfoot></table></div></div><span class="r-in"><span><span class="fu">mi_love_plot</span><span class="op">(</span><span class="va">w</span><span class="op">)</span></span></span>
+    </tr></tfoot></table></div></div><span class="r-in"><span><span class="fu"><a href="mi_love_plot.html">mi_love_plot</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mi_balance-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

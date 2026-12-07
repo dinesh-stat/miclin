@@ -47,6 +47,8 @@
   : Match or weight, with or without multiple imputation
 - [`mi_ess()`](https://dinesh-stat.github.io/miclin/reference/mi_ess.md)
   : Effective sample size per arm
+- [`mi_trim_weights()`](https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.md)
+  : Truncate extreme weights
 - [`crump_alpha()`](https://dinesh-stat.github.io/miclin/reference/crump_alpha.md)
   : Optimal propensity score bounds of Crump et al. (2009)
 
@@ -54,8 +56,10 @@
 
 - [`mi_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   [`tbl_balance()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
-  [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_balance.md)
   : Covariate balance across imputations
+- [`mi_love_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md)
+  [`autoplot(`*`<mi_balance>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_love_plot.md)
+  : Love plot of covariate balance across imputations
 - [`mi_ps_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_ps_plot.md)
   : Plot propensity score overlap
 
@@ -70,6 +74,12 @@
   : Regression tables for models from mi_model()
 - [`tbl_cox_compare()`](https://dinesh-stat.github.io/miclin/reference/tbl_cox_compare.md)
   : Compare treatment effects across pooled Cox models
+- [`tbl_compare_cc_mi()`](https://dinesh-stat.github.io/miclin/reference/tbl_compare_cc_mi.md)
+  : Compare complete-case and multiple-imputation estimates
+- [`mi_ph_test()`](https://dinesh-stat.github.io/miclin/reference/mi_ph_test.md)
+  [`print(`*`<mi_ph_test>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_ph_test.md)
+  [`tidy(`*`<mi_ph_test>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_ph_test.md)
+  : Test proportional hazards across imputations
 
 ## Survival and incidence curves
 
@@ -80,6 +90,22 @@
   [`tbl_cif()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
   [`plot_km()`](https://dinesh-stat.github.io/miclin/reference/tbl_km.md)
   : Tables and plots of survival and cumulative incidence curves
+- [`mi_km_plot()`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md)
+  [`autoplot(`*`<mi_curve>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_km_plot.md)
+  : Plot pooled survival curves with a risk table
+- [`mi_rmst()`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md)
+  [`tidy(`*`<mi_rmst>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_rmst.md)
+  : Restricted mean survival time
+
+## Sensitivity analysis
+
+- [`mi_sensitivity()`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
+  [`tidy(`*`<mi_sensitivity>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
+  [`plot(`*`<mi_sensitivity>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
+  [`autoplot(`*`<mi_sensitivity>`*`)`](https://dinesh-stat.github.io/miclin/reference/mi_sensitivity.md)
+  : Delta-adjustment sensitivity analysis for data missing not at random
+- [`mi_evalue()`](https://dinesh-stat.github.io/miclin/reference/mi_evalue.md)
+  : E-values for unmeasured confounding
 
 ## Other weights
 
@@ -94,6 +120,19 @@
 
 - [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
   : Write a methods paragraph
+- [`tidy(`*`<mi_pooled>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  [`tidy(`*`<mi_single>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  [`glance(`*`<mi_pooled>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  [`glance(`*`<mi_single>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  [`tidy(`*`<mi_balance>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  [`glance(`*`<mi_balance>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  [`tidy(`*`<mi_curve>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  [`glance(`*`<mi_curve>`*`)`](https://dinesh-stat.github.io/miclin/reference/miclin_tidiers.md)
+  : Tidy and glance methods for miclin objects
+- [`reexports`](https://dinesh-stat.github.io/miclin/reference/reexports.md)
+  [`tidy`](https://dinesh-stat.github.io/miclin/reference/reexports.md)
+  [`glance`](https://dinesh-stat.github.io/miclin/reference/reexports.md)
+  : Objects exported from other packages
 
 ## Data
 
