@@ -40,7 +40,7 @@ imp
 #> ── Multiply imputed data ───────────────────────────────────────────────────────
 #> • 5 imputations of 1000 rows, maxit = 10.
 #> • Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> • Seed 2026; ran in 0.9 secs.
+#> • Seed 2026; ran in 1 secs.
 #> ℹ m = 5 is below the White rule (49)
 ```
 
