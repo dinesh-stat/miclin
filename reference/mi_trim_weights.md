@@ -1,16 +1,24 @@
 # Truncate extreme weights
 
-`mi_trim_weights()` truncates (winsorizes) weights: weights below the
-lower bound are raised to it and weights above the upper bound lowered
-to it. By default the bounds are the 1st and 99th percentiles of the
-non-zero weights, computed separately in each imputation; with
-`type = "fixed"` they are the values in `at`. Zero weights (patients
-outside a restricted range) stay zero.
+`mi_trim_weights()` truncates (winsorizes) weights. By default only the
+largest weights are lowered: weights above the 99th percentile of the
+non-zero weights of their treatment arm are set to that percentile,
+separately in each imputation. A lower bound is applied only when
+`lower` is given. With `type = "fixed"`, `upper` and `lower` are weight
+values instead of quantiles. Zero weights (patients outside a restricted
+range) stay zero.
 
 ## Usage
 
 ``` r
-mi_trim_weights(x, at = c(0.01, 0.99), type = c("quantile", "fixed"))
+mi_trim_weights(
+  x,
+  upper = 0.99,
+  lower = NULL,
+  type = c("quantile", "fixed"),
+  by_arm = TRUE,
+  arm = NULL
+)
 ```
 
 ## Arguments
@@ -21,15 +29,31 @@ mi_trim_weights(x, at = c(0.01, 0.99), type = c("quantile", "fixed"))
   [`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
   (on imputed or complete data), or a numeric vector of weights.
 
-- at:
+- upper:
 
-  Two bounds: quantiles between 0 and 1 for `type = "quantile"` (`NA`
-  for no lower or no upper bound), or weight values for
-  `type = "fixed"`.
+  Upper bound: a quantile between 0 and 1 for `type = "quantile"`
+  (default 0.99), or a weight value for `type = "fixed"`. `NULL` for
+  none.
+
+- lower:
+
+  Optional lower bound, on the same scale as `upper`. `NULL` (the
+  default) leaves small weights unchanged.
 
 - type:
 
   `"quantile"` or `"fixed"`.
+
+- by_arm:
+
+  Compute quantile bounds separately in each treatment arm (the
+  default)? Ignored for fixed bounds.
+
+- arm:
+
+  For a numeric `x`: optional treatment vector of the same length, for
+  bounds within arm. Without it the bounds are computed over all
+  weights.
 
 ## Value
 
@@ -40,19 +64,20 @@ and `ess_after`.
 
 ## Details
 
-The result records, per imputation and treatment group, the effective
+The `trim` argument of
+[`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
+uses this same rule (`trim = 0.99` is
+`mi_trim_weights(x, upper = 0.99)`), so both give the same weights.
+[`combine_weights()`](https://dinesh-stat.github.io/miclin/reference/combine_weights.md)
+caps a product of weights at one overall quantile, since it does not
+know the treatment arms.
+
+The result records, per imputation and treatment arm, the effective
 sample size (Kish), the largest weight and the number of weights
 changed, before and after truncation, in the attribute `"mi_trim"`;
 [`mi_ess()`](https://dinesh-stat.github.io/miclin/reference/mi_ess.md)
 on the result gives the new effective sample sizes.
 
-Related helpers: the `trim` argument of
-[`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
-caps only the largest weights at one quantile (with
-[`WeightIt::trim()`](https://ngreifer.github.io/WeightIt/reference/trim.html))
-when the weights are estimated;
-[`combine_weights()`](https://dinesh-stat.github.io/miclin/reference/combine_weights.md)
-can cap a product of weights;
 [`crump_alpha()`](https://dinesh-stat.github.io/miclin/reference/crump_alpha.md)
 and the `restrict` argument of
 [`mi_weight()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md)
@@ -64,7 +89,7 @@ changes the target population slightly; report it.
 
 ``` r
 w <- c(0.5, 1, 1.2, 2, 30)
-mi_trim_weights(w, at = c(NA, 0.75))
+mi_trim_weights(w, upper = 0.75)
 #> [1] 0.5 1.0 1.2 2.0 2.0
 #> attr(,"mi_trim")
 #>   imputation arm lower upper n_trimmed max_before max_after ess_before
@@ -73,12 +98,12 @@ mi_trim_weights(w, at = c(NA, 0.75))
 #> 1  4.199252
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 wt <- mi_weight(cc, treated ~ age + sex + diabetes + stage, estimand = "ATT")
-wt2 <- mi_trim_weights(wt, at = c(0.01, 0.99))
+wt2 <- mi_trim_weights(wt)
 attr(wt2, "mi_trim")
-#>   imputation arm     lower    upper n_trimmed max_before max_after ess_before
-#> 1          1   0 0.3513659 1.764161        12   1.999698  1.764161   229.4044
-#> 2          1   1 0.3513659 1.764161         0   1.000000  1.000000   228.0000
+#>   imputation arm lower    upper n_trimmed max_before max_after ess_before
+#> 1          1   0    NA 1.851799         3   1.999698  1.851799   229.4044
+#> 2          1   1    NA 1.000000         0   1.000000  1.000000   228.0000
 #>   ess_after
-#> 1   230.885
+#> 1   230.074
 #> 2   228.000
 ```

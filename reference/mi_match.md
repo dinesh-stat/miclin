@@ -21,6 +21,7 @@ mi_match(
   caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
+  treated_level = NULL,
   ...
 )
 
@@ -35,6 +36,7 @@ mi_match(
   caliper = NULL,
   std.caliper = TRUE,
   replace = FALSE,
+  treated_level = NULL,
   ...
 )
 
@@ -50,6 +52,7 @@ mi_weight(
   stabilize = NULL,
   trim = NULL,
   restrict = NULL,
+  treated_level = NULL,
   ...
 )
 
@@ -62,6 +65,7 @@ mi_weight(
   stabilize = NULL,
   trim = NULL,
   restrict = NULL,
+  treated_level = NULL,
   ...
 )
 ```
@@ -119,6 +123,17 @@ mi_weight(
 
   Match with replacement?
 
+- treated_level:
+
+  The value of the treatment that marks the treated arm. Not needed when
+  the treatment is 0/1 or logical (1 or `TRUE` is treated); required for
+  factors, characters and other codings, so the treated arm is never
+  guessed from the level order. The treatment is recoded to 0/1 (1 =
+  treated) in the data used for matching, weighting and later analyses,
+  a message names the treated arm, and the labels are stored in the
+  `mi_causal_info` attribute (`treated`, `control`) and reported by
+  [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md).
+
 - stabilize:
 
   Stabilize the weights? Defaults to `TRUE` for the ATE, the only
@@ -126,8 +141,12 @@ mi_weight(
 
 - trim:
 
-  Optional quantile, such as `0.99`, at which to trim the weights with
-  [`WeightIt::trim()`](https://ngreifer.github.io/WeightIt/reference/trim.html).
+  Optional upper quantile, such as `0.99`. Weights above this quantile
+  of the non-zero weights of their treatment arm are lowered to it, in
+  each imputation; small weights are not changed. This is
+  `mi_trim_weights(x, upper = trim)`; use
+  [`mi_trim_weights()`](https://dinesh-stat.github.io/miclin/reference/mi_trim_weights.md)
+  for a lower bound or fixed values.
 
 - restrict:
 
@@ -209,14 +228,14 @@ ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
 matched <- mi_match(imp, ps)
 weighted <- mi_weight(imp, ps, restrict = "crump")
 mi_ess(weighted)
-#>   imputation arm   n   n_kept      ess
-#> 1          1   0 544 544.0000 505.7081
-#> 2          1   1 456 456.0000 412.2006
-#> 3          2   0 544 544.0000 509.0973
-#> 4          2   1 456 456.0000 413.4510
-#> 5          3   0 544 543.0000 506.1380
-#> 6          3   1 456 456.0000 411.7021
-#> 7       mean   0 544 543.6667 506.9811
-#> 8       mean   1 456 456.0000 412.4512
+#>   imputation arm   n n_kept      ess
+#> 1          1   0 544    544 508.1412
+#> 2          1   1 456    456 413.0760
+#> 3          2   0 544    544 508.8532
+#> 4          2   1 456    456 413.2831
+#> 5          3   0 544    544 506.7815
+#> 6          3   1 456    456 412.2734
+#> 7       mean   0 544    544 507.9253
+#> 8       mean   1 456    456 412.8775
 # }
 ```

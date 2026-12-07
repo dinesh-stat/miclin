@@ -107,9 +107,9 @@ mi_ph_test(fit)
 #> • Time transform: km.
 #> 
 #>     term statistic df1      df2 p.value share_p_below_05
-#>  treated    1.1900   1 1.19e+09 0.27500                0
-#>      age    7.0300   1 1.44e+09 0.00801                1
-#>      bmi    0.0659   1 2.28e+02 0.79800                0
-#>   GLOBAL    2.7500   3 2.06e+04 0.04090                1
+#>  treated     1.200   1 1.62e+08 0.27300                0
+#>      age     7.010   1 3.42e+08 0.00809                1
+#>      bmi     0.438   1 1.17e+05 0.50800                0
+#>   GLOBAL     2.870   3 3.22e+05 0.03520                1
 # }
 ```

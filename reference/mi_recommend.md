@@ -17,6 +17,7 @@ mi_recommend(
   event = NULL,
   outcome = NULL,
   auxiliary = NULL,
+  covariates = NULL,
   exclude = NULL,
   id = NULL,
   m_rule = c("von_hippel", "white", "fixed"),
@@ -25,6 +26,7 @@ mi_recommend(
   m_min = 5L,
   m_max = 100L,
   method_overrides = NULL,
+  predictors = c("auto", "all", "quickpred"),
   mincor = 0.1,
   minpuc = 0.25,
   pilot_m = 20L,
@@ -54,6 +56,12 @@ mi_recommend(
 - auxiliary:
 
   Names of extra columns used only as predictors.
+
+- covariates:
+
+  Names of the covariates of the analysis (outcome or propensity score)
+  model. They are always used as predictors of every imputed variable,
+  so the imputation model stays congenial with the analysis.
 
 - exclude:
 
@@ -86,10 +94,18 @@ mi_recommend(
   Named character vector of mice methods, for example
   `c(bmi = "norm", egfr = "~ I(...)")`.
 
+- predictors:
+
+  How to build the predictor matrix: `"auto"` (the default; all
+  variables when there are at most 25 candidate predictors, otherwise
+  [`mice::quickpred()`](https://amices.org/mice/reference/quickpred.html)),
+  `"all"` or `"quickpred"`. See the section *Predictor matrix*.
+
 - mincor, minpuc:
 
   Passed to
-  [`mice::quickpred()`](https://amices.org/mice/reference/quickpred.html).
+  [`mice::quickpred()`](https://amices.org/mice/reference/quickpred.html)
+  when it is used.
 
 - pilot_m:
 
@@ -133,13 +149,28 @@ predictors, get `cart`. Complete variables, dates, `time`, `event` and
 
 ## Predictor matrix
 
-Starts from
+The imputation model should contain every variable of the analysis model
+(it should be *congenial* with it), or the imputations can bias the
+analysis towards the null. By default (`predictors = "auto"`) every
+variable that is not excluded therefore predicts every other, as long as
+there are at most 25 candidate predictors (factors counted by their
+dummy columns). With more, or with `predictors = "quickpred"`, the
+matrix starts from
 [`mice::quickpred()`](https://amices.org/mice/reference/quickpred.html)
-and then always includes `treatment`, `event`, `outcome`, `auxiliary`
-variables and the Nelson-Aalen cumulative hazard (stored in the helper
-column `.nelson_aalen`) as predictors, as White and Royston (2009)
-recommend for survival analyses. `time` itself, `id`, `exclude` and date
-columns are never used as predictors, but stay in the imputed data.
+instead, which keeps only predictors correlated with the variable or
+with its missingness. `predictors = "all"` forces the full matrix.
+
+Whatever the choice, `treatment`, `event`, `outcome`, `covariates`,
+`auxiliary` and the Nelson-Aalen cumulative hazard (the helper column
+`.nelson_aalen`) always predict every imputed variable, as White and
+Royston (2009) recommend for survival analyses. Name the covariates of
+the analysis or propensity score model in `covariates` so they are never
+dropped. `time` itself, `id`, `exclude` and date columns are never used
+as predictors, but stay in the imputed data.
+
+With more than two event levels (competing risks; see `competing`), a
+cause-specific Nelson-Aalen cumulative hazard and an indicator are added
+for each cause, following Bartlett and Taylor (2016).
 
 ## References
 
@@ -158,7 +189,9 @@ plan
 #> 
 #> ── Imputation plan ─────────────────────────────────────────────────────────────
 #> • m = 49 (White rule: 48.7% of rows incomplete).
-#> • maxit = 10.
+#> • maxit = 10 (heuristic: 20 when a variable is over 30% missing, otherwise 10;
+#>   check convergence with `mi_check()`).
+#> • Predictor matrix: all (14 candidate predictors (<= 25), so all are used).
 #> 
 #> ── Methods ──
 #> 

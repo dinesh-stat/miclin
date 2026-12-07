@@ -24,6 +24,7 @@ ps_recommend(
   criterion = c("max_smd", "mean_smd", "max_ks"),
   min_ess = 0.5,
   threshold = 0.1,
+  treated_level = NULL,
   ...
 )
 
@@ -68,6 +69,11 @@ tbl_ps_recommend(x)
 - threshold:
 
   Absolute SMD below which a covariate counts as balanced.
+
+- treated_level:
+
+  The value of the treatment that marks the treated arm; see
+  [`mi_match()`](https://dinesh-stat.github.io/miclin/reference/mi_match.md).
 
 - ...:
 

@@ -9,7 +9,7 @@ survival curves cross.
 ## Usage
 
 ``` r
-mi_rmst(x, formula, tau, weights = NULL, conf.level = 0.95)
+mi_rmst(x, formula, tau = NULL, weights = NULL, conf.level = 0.95)
 
 # S3 method for class 'mi_rmst'
 tidy(x, ...)
@@ -30,7 +30,11 @@ tidy(x, ...)
 
 - tau:
 
-  Restriction time. It should not exceed the follow-up of any group.
+  Restriction time. It must not exceed the largest follow-up time of any
+  group in any imputation: beyond that the Kaplan-Meier curve is
+  undefined and the RMST would be extrapolated, so `mi_rmst()` stops
+  with an error. If `NULL` (the default), `tau` is set to that limit and
+  a message says which value was used.
 
 - weights:
 

@@ -194,8 +194,8 @@ global test p &lt; 0.05 is stored in the attribute <code>"ph_check"</code>.</p>
 <span class="r-in"><span><span class="va">wi</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_match.html">mi_weight</a></span><span class="op">(</span><span class="va">imp</span>, <span class="va">treated</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">bmi</span> <span class="op">+</span> <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>                  <span class="va">smoking</span> <span class="op">+</span> <span class="va">egfr</span> <span class="op">+</span> <span class="va">crp</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu">mi_cox</span><span class="op">(</span><span class="va">wi</span>, <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      term       HR conf.low conf.high     p.value         fmi</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 treated 0.781497 0.657982  0.928198 0.005049972 0.008646486</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      term       HR  conf.low conf.high     p.value         fmi</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 treated 0.782565 0.6589762 0.9293323 0.005257967 0.003776217</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

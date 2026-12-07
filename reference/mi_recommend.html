@@ -56,6 +56,7 @@ the result to review it; change any element before imputing.</p>
 <span>  event <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  outcome <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  auxiliary <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  m_rule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"von_hippel"</span>, <span class="st">"white"</span>, <span class="st">"fixed"</span><span class="op">)</span>,</span>
@@ -64,6 +65,7 @@ the result to review it; change any element before imputing.</p>
 <span>  m_min <span class="op">=</span> <span class="fl">5L</span>,</span>
 <span>  m_max <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  method_overrides <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  predictors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"all"</span>, <span class="st">"quickpred"</span><span class="op">)</span>,</span>
 <span>  mincor <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  minpuc <span class="op">=</span> <span class="fl">0.25</span>,</span>
 <span>  pilot_m <span class="op">=</span> <span class="fl">20L</span>,</span>
@@ -94,6 +96,13 @@ for a survival outcome. Must be complete.</p></dd>
 
 <dt id="arg-auxiliary">auxiliary<a class="anchor" aria-label="anchor" href="#arg-auxiliary"></a></dt>
 <dd><p>Names of extra columns used only as predictors.</p></dd>
+
+
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p>Names of the covariates of the analysis (outcome or
+propensity score) model. They are always used as predictors of every
+imputed variable, so the imputation model stays congenial with the
+analysis.</p></dd>
 
 
 <dt id="arg-exclude">exclude<a class="anchor" aria-label="anchor" href="#arg-exclude"></a></dt>
@@ -127,8 +136,15 @@ neither imputed nor used as a predictor.</p></dd>
 example <code>c(bmi = "norm", egfr = "~ I(...)")</code>.</p></dd>
 
 
+<dt id="arg-predictors">predictors<a class="anchor" aria-label="anchor" href="#arg-predictors"></a></dt>
+<dd><p>How to build the predictor matrix: <code>"auto"</code> (the
+default; all variables when there are at most 25 candidate predictors,
+otherwise <code><a href="https://amices.org/mice/reference/quickpred.html" class="external-link">mice::quickpred()</a></code>), <code>"all"</code> or <code>"quickpred"</code>. See the
+section <em>Predictor matrix</em>.</p></dd>
+
+
 <dt id="arg-mincor-minpuc">mincor, minpuc<a class="anchor" aria-label="anchor" href="#arg-mincor-minpuc"></a></dt>
-<dd><p>Passed to <code><a href="https://amices.org/mice/reference/quickpred.html" class="external-link">mice::quickpred()</a></code>.</p></dd>
+<dd><p>Passed to <code><a href="https://amices.org/mice/reference/quickpred.html" class="external-link">mice::quickpred()</a></code> when it is used.</p></dd>
 
 
 <dt id="arg-pilot-m">pilot_m<a class="anchor" aria-label="anchor" href="#arg-pilot-m"></a></dt>
@@ -173,12 +189,24 @@ imputed. <code>method_overrides</code> wins over every rule.</p>
     <h2 id="predictor-matrix">Predictor matrix<a class="anchor" aria-label="anchor" href="#predictor-matrix"></a></h2>
 
 
-<p>Starts from <code><a href="https://amices.org/mice/reference/quickpred.html" class="external-link">mice::quickpred()</a></code> and then always includes <code>treatment</code>,
-<code>event</code>, <code>outcome</code>, <code>auxiliary</code> variables and the Nelson-Aalen cumulative
-hazard (stored in the helper column <code>.nelson_aalen</code>) as predictors, as
-White and Royston (2009) recommend for survival analyses. <code>time</code> itself,
-<code>id</code>, <code>exclude</code> and date columns are never used as predictors, but stay
-in the imputed data.</p>
+<p>The imputation model should contain every variable of the analysis model
+(it should be <em>congenial</em> with it), or the imputations can bias the
+analysis towards the null. By default (<code>predictors = "auto"</code>) every
+variable that is not excluded therefore predicts every other, as long as
+there are at most 25 candidate predictors (factors counted by their
+dummy columns). With more, or with <code>predictors = "quickpred"</code>, the matrix
+starts from <code><a href="https://amices.org/mice/reference/quickpred.html" class="external-link">mice::quickpred()</a></code> instead, which keeps only predictors
+correlated with the variable or with its missingness. <code>predictors = "all"</code> forces the full matrix.</p>
+<p>Whatever the choice, <code>treatment</code>, <code>event</code>, <code>outcome</code>, <code>covariates</code>,
+<code>auxiliary</code> and the Nelson-Aalen cumulative hazard (the helper column
+<code>.nelson_aalen</code>) always predict every imputed variable, as White and
+Royston (2009) recommend for survival analyses. Name the covariates of
+the analysis or propensity score model in <code>covariates</code> so they are never
+dropped. <code>time</code> itself, <code>id</code>, <code>exclude</code> and date columns are never used
+as predictors, but stay in the imputed data.</p>
+<p>With more than two event levels (competing risks; see <code>competing</code>), a
+cause-specific Nelson-Aalen cumulative hazard and an indicator are added
+for each cause, following Bartlett and Taylor (2016).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -197,7 +225,9 @@ model. <em>Statistics in Medicine</em>, 28(15), 1982-1998.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Imputation plan</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> m = 49 (White rule: 48.7% of rows incomplete).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> maxit = 10.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> maxit = 10 (heuristic: 20 when a variable is over 30% missing, otherwise 10;</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   check convergence with `mi_check()`).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Predictor matrix: all (14 candidate predictors (&lt;= 25), so all are used).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ── <span style="font-weight: bold;">Methods</span> ──</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>

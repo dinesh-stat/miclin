@@ -92,14 +92,15 @@ It is a starting point to edit, not a finished text.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Royston 2009); follow-up time was not used directly. To estimate the average</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> treatment effect (ATE), the propensity score was modelled from age, sex, bmi,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> diabetes, stage, smoking, egfr, crp and patients were balanced by propensity</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> score weighting (method "glm") with stabilized weights. Propensity scores were</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> estimated and matching or weighting performed within each imputed dataset (R</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> package MatchThem). After adjustment the largest absolute standardized mean</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> difference was 0.018 (all below 0.1). The outcome was analysed with a Cox</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> proportional hazards model with the estimated weights, using robust (sandwich)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> standard errors. Estimates from the 3 imputed datasets were combined by Rubin's</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> rules with Barnard-Rubin degrees of freedom. The estimated HR for treated was</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.78 (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> score weighting (method "glm") with stabilized weights. The treated arm was</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> treated = 1 and the control arm treated = 0. Propensity scores were estimated</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> and matching or weighting performed within each imputed dataset (R package</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> MatchThem). After adjustment the largest absolute standardized mean difference</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> was 0.017 (all below 0.1). The outcome was analysed with a Cox proportional</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> hazards model with the estimated weights, using robust (sandwich) standard</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> errors. Estimates from the 3 imputed datasets were combined by Rubin's rules</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> with Barnard-Rubin degrees of freedom. The estimated HR for treated was 0.78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> residuals; the global test had p &lt; 0.05 in 0% of imputations.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

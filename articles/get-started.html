@@ -106,9 +106,11 @@ Hippel 2020).</p>
 <span><span class="va">plan</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Imputation plan</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> m = 36 (von Hippel rule: pilot FMI 0.23 (upper bound 0.42) from 10</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> m = 37 (von Hippel rule: pilot FMI 0.23 (upper bound 0.42) from 10</span></span>
 <span><span class="co">#&gt;   imputations).</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> maxit = 10.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> maxit = 10 (heuristic: 20 when a variable is over 30% missing, otherwise 10;</span></span>
+<span><span class="co">#&gt;   check convergence with `mi_check()`).</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Predictor matrix: all (14 candidate predictors (&lt;= 25), so all are used).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Methods</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -143,13 +145,15 @@ Hippel 2020).</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fl">5</span></span>
 <span><span class="va">imp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_impute.html">mi_impute</a></span><span class="op">(</span><span class="va">miclin_cohort</span>, <span class="va">plan</span>, seed <span class="op">=</span> <span class="fl">2026</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: Possible non-convergence (R-hat &gt; 1.1) for <span style="color: #0000BB;">"bmi"</span>.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Consider a larger `maxit` and look at `plot(imp)`.</span></span>
 <span><span class="va">imp</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Multiply imputed data</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 5 imputations of 1000 rows, maxit = 10.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Imputed 4 variables: <span style="color: #0000BB;">"bmi"</span>, <span style="color: #0000BB;">"smoking"</span>, <span style="color: #0000BB;">"egfr"</span>, and <span style="color: #0000BB;">"crp"</span>.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Seed 2026; ran in 0.8 secs.</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> No convergence or plausibility flags.</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Seed 2026; ran in 1.8 secs.</span></span>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> 1 flag; run `mi_check(imp)` for details.</span></span>
 <span><span class="fu"><a href="../reference/mi_check.html">mi_check</a></span><span class="op">(</span><span class="va">imp</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Imputation checks</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────────────</span></span></span>
@@ -158,16 +162,16 @@ Hippel 2020).</p>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Convergence (R-hat, second half of iterations)</span> ──</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  variable rhat_mean rhat_var  flag</span></span>
-<span><span class="co">#&gt;       bmi     0.937    0.976 FALSE</span></span>
-<span><span class="co">#&gt;   smoking     1.018    1.045 FALSE</span></span>
-<span><span class="co">#&gt;      egfr     0.973    0.979 FALSE</span></span>
-<span><span class="co">#&gt;       crp     0.979    0.960 FALSE</span></span>
+<span><span class="co">#&gt;       bmi     1.016    1.210  TRUE</span></span>
+<span><span class="co">#&gt;   smoking     0.925    0.976 FALSE</span></span>
+<span><span class="co">#&gt;      egfr     0.912    0.991 FALSE</span></span>
+<span><span class="co">#&gt;       crp     0.935    0.947 FALSE</span></span>
 <span><span class="co">#&gt; ── <span style="font-weight: bold;">Plausibility (imputed vs observed)</span> ──</span></span>
 <span><span class="co">#&gt;  variable n_imputed out_of_range difference  flag</span></span>
-<span><span class="co">#&gt;       bmi       112            0     -0.096 FALSE</span></span>
-<span><span class="co">#&gt;   smoking       158           NA      0.023 FALSE</span></span>
-<span><span class="co">#&gt;      egfr       148            0      0.103 FALSE</span></span>
-<span><span class="co">#&gt;       crp       187            0     -0.045 FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt;       bmi       112            0     -0.068 FALSE</span></span>
+<span><span class="co">#&gt;   smoking       158           NA      0.017 FALSE</span></span>
+<span><span class="co">#&gt;      egfr       148            0      0.040 FALSE</span></span>
+<span><span class="co">#&gt;       crp       187            0      0.002 FALSE</span></span></code></pre></div>
 <p><code>imp</code> is a regular <code>mids</code> object, so mice tools
 work on it:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -189,23 +193,23 @@ how many values were missing before imputation.</p>
 <span>  include <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"sex"</span>, <span class="st">"bmi"</span>, <span class="st">"smoking"</span>, <span class="st">"egfr"</span>, <span class="st">"crp"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">tbl</span></span></code></pre></div>
-<div id="xfhphrubwd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#xfhphrubwd table {
+<div id="ybegjzsbzc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ybegjzsbzc table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#xfhphrubwd thead, #xfhphrubwd tbody, #xfhphrubwd tfoot, #xfhphrubwd tr, #xfhphrubwd td, #xfhphrubwd th {
+#ybegjzsbzc thead, #ybegjzsbzc tbody, #ybegjzsbzc tfoot, #ybegjzsbzc tr, #ybegjzsbzc td, #ybegjzsbzc th {
   border-style: none;
 }
 
-#xfhphrubwd p {
+#ybegjzsbzc p {
   margin: 0;
   padding: 0;
 }
 
-#xfhphrubwd .gt_table {
+#ybegjzsbzc .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -231,12 +235,12 @@ how many values were missing before imputation.</p>
   border-left-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_caption {
+#ybegjzsbzc .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#xfhphrubwd .gt_title {
+#ybegjzsbzc .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -248,7 +252,7 @@ how many values were missing before imputation.</p>
   border-bottom-width: 0;
 }
 
-#xfhphrubwd .gt_subtitle {
+#ybegjzsbzc .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -260,7 +264,7 @@ how many values were missing before imputation.</p>
   border-top-width: 0;
 }
 
-#xfhphrubwd .gt_heading {
+#ybegjzsbzc .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -272,13 +276,13 @@ how many values were missing before imputation.</p>
   border-right-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_bottom_border {
+#ybegjzsbzc .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_col_headings {
+#ybegjzsbzc .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -293,7 +297,7 @@ how many values were missing before imputation.</p>
   border-right-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_col_heading {
+#ybegjzsbzc .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -313,7 +317,7 @@ how many values were missing before imputation.</p>
   overflow-x: hidden;
 }
 
-#xfhphrubwd .gt_column_spanner_outer {
+#ybegjzsbzc .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -325,15 +329,15 @@ how many values were missing before imputation.</p>
   padding-right: 4px;
 }
 
-#xfhphrubwd .gt_column_spanner_outer:first-child {
+#ybegjzsbzc .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#xfhphrubwd .gt_column_spanner_outer:last-child {
+#ybegjzsbzc .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#xfhphrubwd .gt_column_spanner {
+#ybegjzsbzc .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -345,11 +349,11 @@ how many values were missing before imputation.</p>
   width: 100%;
 }
 
-#xfhphrubwd .gt_spanner_row {
+#ybegjzsbzc .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#xfhphrubwd .gt_group_heading {
+#ybegjzsbzc .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -375,7 +379,7 @@ how many values were missing before imputation.</p>
   text-align: left;
 }
 
-#xfhphrubwd .gt_empty_group_heading {
+#ybegjzsbzc .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -390,15 +394,15 @@ how many values were missing before imputation.</p>
   vertical-align: middle;
 }
 
-#xfhphrubwd .gt_from_md > :first-child {
+#ybegjzsbzc .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#xfhphrubwd .gt_from_md > :last-child {
+#ybegjzsbzc .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#xfhphrubwd .gt_row {
+#ybegjzsbzc .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -417,7 +421,7 @@ how many values were missing before imputation.</p>
   overflow-x: hidden;
 }
 
-#xfhphrubwd .gt_stub {
+#ybegjzsbzc .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -430,7 +434,7 @@ how many values were missing before imputation.</p>
   padding-right: 5px;
 }
 
-#xfhphrubwd .gt_stub_row_group {
+#ybegjzsbzc .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -444,15 +448,15 @@ how many values were missing before imputation.</p>
   vertical-align: top;
 }
 
-#xfhphrubwd .gt_row_group_first td {
+#ybegjzsbzc .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#xfhphrubwd .gt_row_group_first th {
+#ybegjzsbzc .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#xfhphrubwd .gt_summary_row {
+#ybegjzsbzc .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -462,16 +466,16 @@ how many values were missing before imputation.</p>
   padding-right: 5px;
 }
 
-#xfhphrubwd .gt_first_summary_row {
+#ybegjzsbzc .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_first_summary_row.thick {
+#ybegjzsbzc .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#xfhphrubwd .gt_last_summary_row {
+#ybegjzsbzc .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -481,7 +485,7 @@ how many values were missing before imputation.</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_grand_summary_row {
+#ybegjzsbzc .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -491,7 +495,7 @@ how many values were missing before imputation.</p>
   padding-right: 5px;
 }
 
-#xfhphrubwd .gt_first_grand_summary_row {
+#ybegjzsbzc .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -501,7 +505,7 @@ how many values were missing before imputation.</p>
   border-top-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_last_grand_summary_row_top {
+#ybegjzsbzc .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -511,11 +515,11 @@ how many values were missing before imputation.</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_striped {
+#ybegjzsbzc .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#xfhphrubwd .gt_table_body {
+#ybegjzsbzc .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -524,7 +528,7 @@ how many values were missing before imputation.</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_footnotes {
+#ybegjzsbzc .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -538,7 +542,7 @@ how many values were missing before imputation.</p>
   border-right-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_footnote {
+#ybegjzsbzc .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -547,7 +551,7 @@ how many values were missing before imputation.</p>
   padding-right: 5px;
 }
 
-#xfhphrubwd .gt_sourcenotes {
+#ybegjzsbzc .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -561,7 +565,7 @@ how many values were missing before imputation.</p>
   border-right-color: #D3D3D3;
 }
 
-#xfhphrubwd .gt_sourcenote {
+#ybegjzsbzc .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -569,72 +573,72 @@ how many values were missing before imputation.</p>
   padding-right: 5px;
 }
 
-#xfhphrubwd .gt_left {
+#ybegjzsbzc .gt_left {
   text-align: left;
 }
 
-#xfhphrubwd .gt_center {
+#ybegjzsbzc .gt_center {
   text-align: center;
 }
 
-#xfhphrubwd .gt_right {
+#ybegjzsbzc .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#xfhphrubwd .gt_font_normal {
+#ybegjzsbzc .gt_font_normal {
   font-weight: normal;
 }
 
-#xfhphrubwd .gt_font_bold {
+#ybegjzsbzc .gt_font_bold {
   font-weight: bold;
 }
 
-#xfhphrubwd .gt_font_italic {
+#ybegjzsbzc .gt_font_italic {
   font-style: italic;
 }
 
-#xfhphrubwd .gt_super {
+#ybegjzsbzc .gt_super {
   font-size: 65%;
 }
 
-#xfhphrubwd .gt_footnote_marks {
+#ybegjzsbzc .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#xfhphrubwd .gt_asterisk {
+#ybegjzsbzc .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#xfhphrubwd .gt_indent_1 {
+#ybegjzsbzc .gt_indent_1 {
   text-indent: 5px;
 }
 
-#xfhphrubwd .gt_indent_2 {
+#ybegjzsbzc .gt_indent_2 {
   text-indent: 10px;
 }
 
-#xfhphrubwd .gt_indent_3 {
+#ybegjzsbzc .gt_indent_3 {
   text-indent: 15px;
 }
 
-#xfhphrubwd .gt_indent_4 {
+#ybegjzsbzc .gt_indent_4 {
   text-indent: 20px;
 }
 
-#xfhphrubwd .gt_indent_5 {
+#ybegjzsbzc .gt_indent_5 {
   text-indent: 25px;
 }
 
-#xfhphrubwd .katex-display {
+#ybegjzsbzc .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#xfhphrubwd div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#ybegjzsbzc div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -674,7 +678,7 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <tr>
 <td headers="label" class="gt_row gt_left">bmi</td>
 <td headers="stat_1" class="gt_row gt_center">27.7 (23.9, 31.2)</td>
-<td headers="stat_2" class="gt_row gt_center">28.2 (24.4, 31.9)</td>
+<td headers="stat_2" class="gt_row gt_center">28.3 (24.4, 31.9)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Unknown</td>
@@ -688,18 +692,18 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Never</td>
-<td headers="stat_1" class="gt_row gt_center">288 (53%)</td>
-<td headers="stat_2" class="gt_row gt_center">236 (52%)</td>
+<td headers="stat_1" class="gt_row gt_center">289 (53%)</td>
+<td headers="stat_2" class="gt_row gt_center">239 (52%)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Former</td>
-<td headers="stat_1" class="gt_row gt_center">150 (28%)</td>
+<td headers="stat_1" class="gt_row gt_center">146 (27%)</td>
 <td headers="stat_2" class="gt_row gt_center">151 (33%)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Current</td>
-<td headers="stat_1" class="gt_row gt_center">106 (20%)</td>
-<td headers="stat_2" class="gt_row gt_center">69 (15%)</td>
+<td headers="stat_1" class="gt_row gt_center">109 (20%)</td>
+<td headers="stat_2" class="gt_row gt_center">66 (15%)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Unknown</td>
@@ -719,7 +723,7 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <tr>
 <td headers="label" class="gt_row gt_left">crp</td>
 <td headers="stat_1" class="gt_row gt_center">4.1 (2.3, 6.8)</td>
-<td headers="stat_2" class="gt_row gt_center">4.2 (2.3, 7.9)</td>
+<td headers="stat_2" class="gt_row gt_center">4.3 (2.4, 7.6)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Unknown</td>
@@ -749,23 +753,23 @@ observed before imputation:</p>
 <span>  <span class="fu">gtsummary</span><span class="fu">::</span><span class="fu"><a href="https://www.danieldsjoberg.com/gtsummary/reference/add_n.html" class="external-link">add_n</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_p_mi.html">add_p_mi</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">gtsummary</span><span class="fu">::</span><span class="fu"><a href="https://www.danieldsjoberg.com/gtsummary/reference/bold_italicize_labels_levels.html" class="external-link">bold_labels</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div id="xrkzlxtupp" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#xrkzlxtupp table {
+<div id="udywjbyhzt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#udywjbyhzt table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#xrkzlxtupp thead, #xrkzlxtupp tbody, #xrkzlxtupp tfoot, #xrkzlxtupp tr, #xrkzlxtupp td, #xrkzlxtupp th {
+#udywjbyhzt thead, #udywjbyhzt tbody, #udywjbyhzt tfoot, #udywjbyhzt tr, #udywjbyhzt td, #udywjbyhzt th {
   border-style: none;
 }
 
-#xrkzlxtupp p {
+#udywjbyhzt p {
   margin: 0;
   padding: 0;
 }
 
-#xrkzlxtupp .gt_table {
+#udywjbyhzt .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -791,12 +795,12 @@ observed before imputation:</p>
   border-left-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_caption {
+#udywjbyhzt .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#xrkzlxtupp .gt_title {
+#udywjbyhzt .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -808,7 +812,7 @@ observed before imputation:</p>
   border-bottom-width: 0;
 }
 
-#xrkzlxtupp .gt_subtitle {
+#udywjbyhzt .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -820,7 +824,7 @@ observed before imputation:</p>
   border-top-width: 0;
 }
 
-#xrkzlxtupp .gt_heading {
+#udywjbyhzt .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -832,13 +836,13 @@ observed before imputation:</p>
   border-right-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_bottom_border {
+#udywjbyhzt .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_col_headings {
+#udywjbyhzt .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -853,7 +857,7 @@ observed before imputation:</p>
   border-right-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_col_heading {
+#udywjbyhzt .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -873,7 +877,7 @@ observed before imputation:</p>
   overflow-x: hidden;
 }
 
-#xrkzlxtupp .gt_column_spanner_outer {
+#udywjbyhzt .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -885,15 +889,15 @@ observed before imputation:</p>
   padding-right: 4px;
 }
 
-#xrkzlxtupp .gt_column_spanner_outer:first-child {
+#udywjbyhzt .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#xrkzlxtupp .gt_column_spanner_outer:last-child {
+#udywjbyhzt .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#xrkzlxtupp .gt_column_spanner {
+#udywjbyhzt .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -905,11 +909,11 @@ observed before imputation:</p>
   width: 100%;
 }
 
-#xrkzlxtupp .gt_spanner_row {
+#udywjbyhzt .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#xrkzlxtupp .gt_group_heading {
+#udywjbyhzt .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -935,7 +939,7 @@ observed before imputation:</p>
   text-align: left;
 }
 
-#xrkzlxtupp .gt_empty_group_heading {
+#udywjbyhzt .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -950,15 +954,15 @@ observed before imputation:</p>
   vertical-align: middle;
 }
 
-#xrkzlxtupp .gt_from_md > :first-child {
+#udywjbyhzt .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#xrkzlxtupp .gt_from_md > :last-child {
+#udywjbyhzt .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#xrkzlxtupp .gt_row {
+#udywjbyhzt .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -977,7 +981,7 @@ observed before imputation:</p>
   overflow-x: hidden;
 }
 
-#xrkzlxtupp .gt_stub {
+#udywjbyhzt .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -990,7 +994,7 @@ observed before imputation:</p>
   padding-right: 5px;
 }
 
-#xrkzlxtupp .gt_stub_row_group {
+#udywjbyhzt .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1004,15 +1008,15 @@ observed before imputation:</p>
   vertical-align: top;
 }
 
-#xrkzlxtupp .gt_row_group_first td {
+#udywjbyhzt .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#xrkzlxtupp .gt_row_group_first th {
+#udywjbyhzt .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#xrkzlxtupp .gt_summary_row {
+#udywjbyhzt .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1022,16 +1026,16 @@ observed before imputation:</p>
   padding-right: 5px;
 }
 
-#xrkzlxtupp .gt_first_summary_row {
+#udywjbyhzt .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_first_summary_row.thick {
+#udywjbyhzt .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#xrkzlxtupp .gt_last_summary_row {
+#udywjbyhzt .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1041,7 +1045,7 @@ observed before imputation:</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_grand_summary_row {
+#udywjbyhzt .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1051,7 +1055,7 @@ observed before imputation:</p>
   padding-right: 5px;
 }
 
-#xrkzlxtupp .gt_first_grand_summary_row {
+#udywjbyhzt .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1061,7 +1065,7 @@ observed before imputation:</p>
   border-top-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_last_grand_summary_row_top {
+#udywjbyhzt .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1071,11 +1075,11 @@ observed before imputation:</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_striped {
+#udywjbyhzt .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#xrkzlxtupp .gt_table_body {
+#udywjbyhzt .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1084,7 +1088,7 @@ observed before imputation:</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_footnotes {
+#udywjbyhzt .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1098,7 +1102,7 @@ observed before imputation:</p>
   border-right-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_footnote {
+#udywjbyhzt .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1107,7 +1111,7 @@ observed before imputation:</p>
   padding-right: 5px;
 }
 
-#xrkzlxtupp .gt_sourcenotes {
+#udywjbyhzt .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1121,7 +1125,7 @@ observed before imputation:</p>
   border-right-color: #D3D3D3;
 }
 
-#xrkzlxtupp .gt_sourcenote {
+#udywjbyhzt .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1129,72 +1133,72 @@ observed before imputation:</p>
   padding-right: 5px;
 }
 
-#xrkzlxtupp .gt_left {
+#udywjbyhzt .gt_left {
   text-align: left;
 }
 
-#xrkzlxtupp .gt_center {
+#udywjbyhzt .gt_center {
   text-align: center;
 }
 
-#xrkzlxtupp .gt_right {
+#udywjbyhzt .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#xrkzlxtupp .gt_font_normal {
+#udywjbyhzt .gt_font_normal {
   font-weight: normal;
 }
 
-#xrkzlxtupp .gt_font_bold {
+#udywjbyhzt .gt_font_bold {
   font-weight: bold;
 }
 
-#xrkzlxtupp .gt_font_italic {
+#udywjbyhzt .gt_font_italic {
   font-style: italic;
 }
 
-#xrkzlxtupp .gt_super {
+#udywjbyhzt .gt_super {
   font-size: 65%;
 }
 
-#xrkzlxtupp .gt_footnote_marks {
+#udywjbyhzt .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#xrkzlxtupp .gt_asterisk {
+#udywjbyhzt .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#xrkzlxtupp .gt_indent_1 {
+#udywjbyhzt .gt_indent_1 {
   text-indent: 5px;
 }
 
-#xrkzlxtupp .gt_indent_2 {
+#udywjbyhzt .gt_indent_2 {
   text-indent: 10px;
 }
 
-#xrkzlxtupp .gt_indent_3 {
+#udywjbyhzt .gt_indent_3 {
   text-indent: 15px;
 }
 
-#xrkzlxtupp .gt_indent_4 {
+#udywjbyhzt .gt_indent_4 {
   text-indent: 20px;
 }
 
-#xrkzlxtupp .gt_indent_5 {
+#udywjbyhzt .gt_indent_5 {
   text-indent: 25px;
 }
 
-#xrkzlxtupp .katex-display {
+#udywjbyhzt .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#xrkzlxtupp div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#udywjbyhzt div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1254,9 +1258,9 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <tr>
 <td headers="label" class="gt_row gt_left" style="font-weight: bold;">bmi</td>
 <td headers="n" class="gt_row gt_center">888</td>
-<td headers="stat_0" class="gt_row gt_center">27.8 (24.1, 31.5)</td>
+<td headers="stat_0" class="gt_row gt_center">27.8 (24.1, 31.6)</td>
 <td headers="stat_1" class="gt_row gt_center">27.7 (23.9, 31.2)</td>
-<td headers="stat_2" class="gt_row gt_center">28.2 (24.4, 31.9)</td>
+<td headers="stat_2" class="gt_row gt_center">28.3 (24.4, 31.9)</td>
 <td headers="p.value" class="gt_row gt_center">0.3</td>
 </tr>
 <tr>
@@ -1273,30 +1277,30 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <td headers="stat_0" class="gt_row gt_center"><br></td>
 <td headers="stat_1" class="gt_row gt_center"><br></td>
 <td headers="stat_2" class="gt_row gt_center"><br></td>
-<td headers="p.value" class="gt_row gt_center">0.085</td>
+<td headers="p.value" class="gt_row gt_center">0.088</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Never</td>
 <td headers="n" class="gt_row gt_center"><br></td>
-<td headers="stat_0" class="gt_row gt_center">524 (52%)</td>
-<td headers="stat_1" class="gt_row gt_center">288 (53%)</td>
-<td headers="stat_2" class="gt_row gt_center">236 (52%)</td>
+<td headers="stat_0" class="gt_row gt_center">528 (53%)</td>
+<td headers="stat_1" class="gt_row gt_center">289 (53%)</td>
+<td headers="stat_2" class="gt_row gt_center">239 (52%)</td>
 <td headers="p.value" class="gt_row gt_center"><br></td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Former</td>
 <td headers="n" class="gt_row gt_center"><br></td>
-<td headers="stat_0" class="gt_row gt_center">301 (30%)</td>
-<td headers="stat_1" class="gt_row gt_center">150 (28%)</td>
+<td headers="stat_0" class="gt_row gt_center">297 (30%)</td>
+<td headers="stat_1" class="gt_row gt_center">146 (27%)</td>
 <td headers="stat_2" class="gt_row gt_center">151 (33%)</td>
 <td headers="p.value" class="gt_row gt_center"><br></td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Current</td>
 <td headers="n" class="gt_row gt_center"><br></td>
-<td headers="stat_0" class="gt_row gt_center">175 (18%)</td>
-<td headers="stat_1" class="gt_row gt_center">106 (20%)</td>
-<td headers="stat_2" class="gt_row gt_center">69 (15%)</td>
+<td headers="stat_0" class="gt_row gt_center">176 (18%)</td>
+<td headers="stat_1" class="gt_row gt_center">109 (20%)</td>
+<td headers="stat_2" class="gt_row gt_center">66 (15%)</td>
 <td headers="p.value" class="gt_row gt_center"><br></td>
 </tr>
 <tr>
@@ -1326,9 +1330,9 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <tr>
 <td headers="label" class="gt_row gt_left" style="font-weight: bold;">crp</td>
 <td headers="n" class="gt_row gt_center">813</td>
-<td headers="stat_0" class="gt_row gt_center">4.1 (2.3, 7.3)</td>
+<td headers="stat_0" class="gt_row gt_center">4.2 (2.3, 7.3)</td>
 <td headers="stat_1" class="gt_row gt_center">4.1 (2.3, 6.8)</td>
-<td headers="stat_2" class="gt_row gt_center">4.2 (2.3, 7.9)</td>
+<td headers="stat_2" class="gt_row gt_center">4.3 (2.4, 7.6)</td>
 <td headers="p.value" class="gt_row gt_center">0.2</td>
 </tr>
 <tr>
@@ -1362,23 +1366,23 @@ imputed summaries side by side:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/tbl_summary_mi.html">tbl_summary_mi</a></span><span class="op">(</span><span class="va">imp</span>, by <span class="op">=</span> <span class="st">"treated"</span>, include <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bmi"</span>, <span class="st">"smoking"</span>, <span class="st">"crp"</span><span class="op">)</span>,</span>
 <span>               show <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span></code></pre></div>
-<div id="xprqptdpqp" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#xprqptdpqp table {
+<div id="zkohmhbgik" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#zkohmhbgik table {
   font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-#xprqptdpqp thead, #xprqptdpqp tbody, #xprqptdpqp tfoot, #xprqptdpqp tr, #xprqptdpqp td, #xprqptdpqp th {
+#zkohmhbgik thead, #zkohmhbgik tbody, #zkohmhbgik tfoot, #zkohmhbgik tr, #zkohmhbgik td, #zkohmhbgik th {
   border-style: none;
 }
 
-#xprqptdpqp p {
+#zkohmhbgik p {
   margin: 0;
   padding: 0;
 }
 
-#xprqptdpqp .gt_table {
+#zkohmhbgik .gt_table {
   display: table;
   border-collapse: collapse;
   line-height: normal;
@@ -1404,12 +1408,12 @@ imputed summaries side by side:</p>
   border-left-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_caption {
+#zkohmhbgik .gt_caption {
   padding-top: 4px;
   padding-bottom: 4px;
 }
 
-#xprqptdpqp .gt_title {
+#zkohmhbgik .gt_title {
   color: #333333;
   font-size: 125%;
   font-weight: initial;
@@ -1421,7 +1425,7 @@ imputed summaries side by side:</p>
   border-bottom-width: 0;
 }
 
-#xprqptdpqp .gt_subtitle {
+#zkohmhbgik .gt_subtitle {
   color: #333333;
   font-size: 85%;
   font-weight: initial;
@@ -1433,7 +1437,7 @@ imputed summaries side by side:</p>
   border-top-width: 0;
 }
 
-#xprqptdpqp .gt_heading {
+#zkohmhbgik .gt_heading {
   background-color: #FFFFFF;
   text-align: center;
   border-bottom-color: #FFFFFF;
@@ -1445,13 +1449,13 @@ imputed summaries side by side:</p>
   border-right-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_bottom_border {
+#zkohmhbgik .gt_bottom_border {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_col_headings {
+#zkohmhbgik .gt_col_headings {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1466,7 +1470,7 @@ imputed summaries side by side:</p>
   border-right-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_col_heading {
+#zkohmhbgik .gt_col_heading {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1486,7 +1490,7 @@ imputed summaries side by side:</p>
   overflow-x: hidden;
 }
 
-#xprqptdpqp .gt_column_spanner_outer {
+#zkohmhbgik .gt_column_spanner_outer {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1498,15 +1502,15 @@ imputed summaries side by side:</p>
   padding-right: 4px;
 }
 
-#xprqptdpqp .gt_column_spanner_outer:first-child {
+#zkohmhbgik .gt_column_spanner_outer:first-child {
   padding-left: 0;
 }
 
-#xprqptdpqp .gt_column_spanner_outer:last-child {
+#zkohmhbgik .gt_column_spanner_outer:last-child {
   padding-right: 0;
 }
 
-#xprqptdpqp .gt_column_spanner {
+#zkohmhbgik .gt_column_spanner {
   border-bottom-style: solid;
   border-bottom-width: 2px;
   border-bottom-color: #D3D3D3;
@@ -1518,11 +1522,11 @@ imputed summaries side by side:</p>
   width: 100%;
 }
 
-#xprqptdpqp .gt_spanner_row {
+#zkohmhbgik .gt_spanner_row {
   border-bottom-style: hidden;
 }
 
-#xprqptdpqp .gt_group_heading {
+#zkohmhbgik .gt_group_heading {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1548,7 +1552,7 @@ imputed summaries side by side:</p>
   text-align: left;
 }
 
-#xprqptdpqp .gt_empty_group_heading {
+#zkohmhbgik .gt_empty_group_heading {
   padding: 0.5px;
   color: #333333;
   background-color: #FFFFFF;
@@ -1563,15 +1567,15 @@ imputed summaries side by side:</p>
   vertical-align: middle;
 }
 
-#xprqptdpqp .gt_from_md > :first-child {
+#zkohmhbgik .gt_from_md > :first-child {
   margin-top: 0;
 }
 
-#xprqptdpqp .gt_from_md > :last-child {
+#zkohmhbgik .gt_from_md > :last-child {
   margin-bottom: 0;
 }
 
-#xprqptdpqp .gt_row {
+#zkohmhbgik .gt_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1590,7 +1594,7 @@ imputed summaries side by side:</p>
   overflow-x: hidden;
 }
 
-#xprqptdpqp .gt_stub {
+#zkohmhbgik .gt_stub {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1603,7 +1607,7 @@ imputed summaries side by side:</p>
   padding-right: 5px;
 }
 
-#xprqptdpqp .gt_stub_row_group {
+#zkohmhbgik .gt_stub_row_group {
   color: #333333;
   background-color: #FFFFFF;
   font-size: 100%;
@@ -1617,15 +1621,15 @@ imputed summaries side by side:</p>
   vertical-align: top;
 }
 
-#xprqptdpqp .gt_row_group_first td {
+#zkohmhbgik .gt_row_group_first td {
   border-top-width: 2px;
 }
 
-#xprqptdpqp .gt_row_group_first th {
+#zkohmhbgik .gt_row_group_first th {
   border-top-width: 2px;
 }
 
-#xprqptdpqp .gt_summary_row {
+#zkohmhbgik .gt_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1635,16 +1639,16 @@ imputed summaries side by side:</p>
   padding-right: 5px;
 }
 
-#xprqptdpqp .gt_first_summary_row {
+#zkohmhbgik .gt_first_summary_row {
   border-top-style: solid;
   border-top-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_first_summary_row.thick {
+#zkohmhbgik .gt_first_summary_row.thick {
   border-top-width: 2px;
 }
 
-#xprqptdpqp .gt_last_summary_row {
+#zkohmhbgik .gt_last_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1654,7 +1658,7 @@ imputed summaries side by side:</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_grand_summary_row {
+#zkohmhbgik .gt_grand_summary_row {
   color: #333333;
   background-color: #FFFFFF;
   text-transform: inherit;
@@ -1664,7 +1668,7 @@ imputed summaries side by side:</p>
   padding-right: 5px;
 }
 
-#xprqptdpqp .gt_first_grand_summary_row {
+#zkohmhbgik .gt_first_grand_summary_row {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1674,7 +1678,7 @@ imputed summaries side by side:</p>
   border-top-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_last_grand_summary_row_top {
+#zkohmhbgik .gt_last_grand_summary_row_top {
   padding-top: 8px;
   padding-bottom: 8px;
   padding-left: 5px;
@@ -1684,11 +1688,11 @@ imputed summaries side by side:</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_striped {
+#zkohmhbgik .gt_striped {
   background-color: rgba(128, 128, 128, 0.05);
 }
 
-#xprqptdpqp .gt_table_body {
+#zkohmhbgik .gt_table_body {
   border-top-style: solid;
   border-top-width: 2px;
   border-top-color: #D3D3D3;
@@ -1697,7 +1701,7 @@ imputed summaries side by side:</p>
   border-bottom-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_footnotes {
+#zkohmhbgik .gt_footnotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1711,7 +1715,7 @@ imputed summaries side by side:</p>
   border-right-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_footnote {
+#zkohmhbgik .gt_footnote {
   margin: 0px;
   font-size: 90%;
   padding-top: 4px;
@@ -1720,7 +1724,7 @@ imputed summaries side by side:</p>
   padding-right: 5px;
 }
 
-#xprqptdpqp .gt_sourcenotes {
+#zkohmhbgik .gt_sourcenotes {
   color: #333333;
   background-color: #FFFFFF;
   border-bottom-style: none;
@@ -1734,7 +1738,7 @@ imputed summaries side by side:</p>
   border-right-color: #D3D3D3;
 }
 
-#xprqptdpqp .gt_sourcenote {
+#zkohmhbgik .gt_sourcenote {
   font-size: 90%;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -1742,72 +1746,72 @@ imputed summaries side by side:</p>
   padding-right: 5px;
 }
 
-#xprqptdpqp .gt_left {
+#zkohmhbgik .gt_left {
   text-align: left;
 }
 
-#xprqptdpqp .gt_center {
+#zkohmhbgik .gt_center {
   text-align: center;
 }
 
-#xprqptdpqp .gt_right {
+#zkohmhbgik .gt_right {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-#xprqptdpqp .gt_font_normal {
+#zkohmhbgik .gt_font_normal {
   font-weight: normal;
 }
 
-#xprqptdpqp .gt_font_bold {
+#zkohmhbgik .gt_font_bold {
   font-weight: bold;
 }
 
-#xprqptdpqp .gt_font_italic {
+#zkohmhbgik .gt_font_italic {
   font-style: italic;
 }
 
-#xprqptdpqp .gt_super {
+#zkohmhbgik .gt_super {
   font-size: 65%;
 }
 
-#xprqptdpqp .gt_footnote_marks {
+#zkohmhbgik .gt_footnote_marks {
   font-size: 75%;
   vertical-align: 0.4em;
   position: initial;
 }
 
-#xprqptdpqp .gt_asterisk {
+#zkohmhbgik .gt_asterisk {
   font-size: 100%;
   vertical-align: 0;
 }
 
-#xprqptdpqp .gt_indent_1 {
+#zkohmhbgik .gt_indent_1 {
   text-indent: 5px;
 }
 
-#xprqptdpqp .gt_indent_2 {
+#zkohmhbgik .gt_indent_2 {
   text-indent: 10px;
 }
 
-#xprqptdpqp .gt_indent_3 {
+#zkohmhbgik .gt_indent_3 {
   text-indent: 15px;
 }
 
-#xprqptdpqp .gt_indent_4 {
+#zkohmhbgik .gt_indent_4 {
   text-indent: 20px;
 }
 
-#xprqptdpqp .gt_indent_5 {
+#zkohmhbgik .gt_indent_5 {
   text-indent: 25px;
 }
 
-#xprqptdpqp .katex-display {
+#zkohmhbgik .katex-display {
   display: inline-flex !important;
   margin-bottom: 0.75em !important;
 }
 
-#xprqptdpqp div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#zkohmhbgik div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
   height: 0px !important;
 }
 </style>
@@ -1847,7 +1851,7 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <td headers="stat_1_1" class="gt_row gt_center">27.7 (23.9, 31.2)</td>
 <td headers="stat_2_1" class="gt_row gt_center">28.3 (24.4, 31.9)</td>
 <td headers="stat_1_2" class="gt_row gt_center">27.7 (23.9, 31.2)</td>
-<td headers="stat_2_2" class="gt_row gt_center">28.2 (24.4, 31.9)</td>
+<td headers="stat_2_2" class="gt_row gt_center">28.3 (24.4, 31.9)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Unknown</td>
@@ -1867,22 +1871,22 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <td headers="label" class="gt_row gt_left">    Never</td>
 <td headers="stat_1_1" class="gt_row gt_center">251 (53%)</td>
 <td headers="stat_2_1" class="gt_row gt_center">191 (52%)</td>
-<td headers="stat_1_2" class="gt_row gt_center">288 (53%)</td>
-<td headers="stat_2_2" class="gt_row gt_center">236 (52%)</td>
+<td headers="stat_1_2" class="gt_row gt_center">289 (53%)</td>
+<td headers="stat_2_2" class="gt_row gt_center">239 (52%)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Former</td>
 <td headers="stat_1_1" class="gt_row gt_center">128 (27%)</td>
 <td headers="stat_2_1" class="gt_row gt_center">122 (33%)</td>
-<td headers="stat_1_2" class="gt_row gt_center">150 (28%)</td>
+<td headers="stat_1_2" class="gt_row gt_center">146 (27%)</td>
 <td headers="stat_2_2" class="gt_row gt_center">151 (33%)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Current</td>
 <td headers="stat_1_1" class="gt_row gt_center">93 (20%)</td>
 <td headers="stat_2_1" class="gt_row gt_center">57 (15%)</td>
-<td headers="stat_1_2" class="gt_row gt_center">106 (20%)</td>
-<td headers="stat_2_2" class="gt_row gt_center">69 (15%)</td>
+<td headers="stat_1_2" class="gt_row gt_center">109 (20%)</td>
+<td headers="stat_2_2" class="gt_row gt_center">66 (15%)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Unknown</td>
@@ -1896,7 +1900,7 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <td headers="stat_1_1" class="gt_row gt_center">4.2 (2.3, 6.8)</td>
 <td headers="stat_2_1" class="gt_row gt_center">4.2 (2.3, 7.9)</td>
 <td headers="stat_1_2" class="gt_row gt_center">4.1 (2.3, 6.8)</td>
-<td headers="stat_2_2" class="gt_row gt_center">4.2 (2.3, 7.9)</td>
+<td headers="stat_2_2" class="gt_row gt_center">4.3 (2.4, 7.6)</td>
 </tr>
 <tr>
 <td headers="label" class="gt_row gt_left">    Unknown</td>
@@ -1925,20 +1929,20 @@ N = 456</span><span class="gt_footnote_marks" style="white-space:nowrap;font-sty
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">long</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_complete.html">mi_complete</a></span><span class="op">(</span><span class="va">imp</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">long</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      id age    sex  bmi diabetes stage smoking egfr  crp treated time event</span></span>
-<span><span class="co">#&gt; 1 P0001  71   Male 20.8       No    II  Former  100  3.2       1 5.60     0</span></span>
-<span><span class="co">#&gt; 2 P0002  64   Male 24.7      Yes    IV  Former  102  5.5       0 0.84     1</span></span>
-<span><span class="co">#&gt; 3 P0003  71 Female 30.6       No    IV   Never  110  5.9       1 3.88     1</span></span>
-<span><span class="co">#&gt; 4 P0004  68   Male 19.5      Yes    IV  Former   90 30.9       1 1.01     1</span></span>
-<span><span class="co">#&gt; 5 P0005  64 Female 22.6       No     I Current   90  2.1       0 0.94     1</span></span>
-<span><span class="co">#&gt; 6 P0006  68 Female 28.7       No     I   Never   66  2.9       0 7.68     0</span></span>
-<span><span class="co">#&gt;   .imp .id</span></span>
-<span><span class="co">#&gt; 1    1   1</span></span>
-<span><span class="co">#&gt; 2    1   2</span></span>
-<span><span class="co">#&gt; 3    1   3</span></span>
-<span><span class="co">#&gt; 4    1   4</span></span>
-<span><span class="co">#&gt; 5    1   5</span></span>
-<span><span class="co">#&gt; 6    1   6</span></span></code></pre></div>
+<span><span class="co">#&gt;      id age    sex  bmi diabetes stage smoking egfr crp treated time event .imp</span></span>
+<span><span class="co">#&gt; 1 P0001  71   Male 20.8       No    II  Former  100 3.2       1 5.60     0    1</span></span>
+<span><span class="co">#&gt; 2 P0002  64   Male 24.7      Yes    IV Current  102 5.5       0 0.84     1    1</span></span>
+<span><span class="co">#&gt; 3 P0003  71 Female 30.6       No    IV   Never  110 5.9       1 3.88     1    1</span></span>
+<span><span class="co">#&gt; 4 P0004  68   Male 19.5      Yes    IV  Former   90 3.5       1 1.01     1    1</span></span>
+<span><span class="co">#&gt; 5 P0005  64 Female 22.6       No     I Current   90 2.1       0 0.94     1    1</span></span>
+<span><span class="co">#&gt; 6 P0006  68 Female 28.7       No     I   Never   66 2.9       0 7.68     0    1</span></span>
+<span><span class="co">#&gt;   .id</span></span>
+<span><span class="co">#&gt; 1   1</span></span>
+<span><span class="co">#&gt; 2   2</span></span>
+<span><span class="co">#&gt; 3   3</span></span>
+<span><span class="co">#&gt; 4   4</span></span>
+<span><span class="co">#&gt; 5   5</span></span>
+<span><span class="co">#&gt; 6   6</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="next-steps">6. Next steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>

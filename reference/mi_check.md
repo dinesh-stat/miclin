@@ -59,16 +59,16 @@ mi_check(imp)
 #> ── Convergence (R-hat, second half of iterations) ──
 #> 
 #>  variable rhat_mean rhat_var  flag
-#>       bmi     1.067    1.058 FALSE
-#>   smoking     0.918    1.012 FALSE
-#>      egfr     1.081    1.031 FALSE
-#>       crp     1.031    1.031 FALSE
+#>       bmi     0.925    1.111  TRUE
+#>   smoking     0.947    0.946 FALSE
+#>      egfr     1.128    0.930  TRUE
+#>       crp     1.052    1.205  TRUE
 #> ── Plausibility (imputed vs observed) ──
 #> 
 #>  variable n_imputed out_of_range difference  flag
-#>       bmi       112            0     -0.053 FALSE
-#>   smoking       158           NA      0.036 FALSE
-#>      egfr       148            0      0.085 FALSE
-#>       crp       187            0     -0.081 FALSE
+#>       bmi       112            0     -0.095 FALSE
+#>   smoking       158           NA      0.029 FALSE
+#>      egfr       148            0     -0.066 FALSE
+#>       crp       187            0     -0.024 FALSE
 # }
 ```

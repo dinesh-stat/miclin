@@ -178,7 +178,7 @@ crude
 wi <- mi_weight(imp, treated ~ age + sex + bmi + diabetes + stage +
                   smoking + egfr + crp)
 summary(mi_cox(wi, survival::Surv(time, event) ~ treated))
-#>      term       HR conf.low conf.high     p.value         fmi
-#> 1 treated 0.781497 0.657982  0.928198 0.005049972 0.008646486
+#>      term       HR  conf.low conf.high     p.value         fmi
+#> 1 treated 0.782565 0.6589762 0.9293323 0.005257967 0.003776217
 # }
 ```

@@ -53,14 +53,15 @@ mi_report(imp, w, fit)
 #> Royston 2009); follow-up time was not used directly. To estimate the average
 #> treatment effect (ATE), the propensity score was modelled from age, sex, bmi,
 #> diabetes, stage, smoking, egfr, crp and patients were balanced by propensity
-#> score weighting (method "glm") with stabilized weights. Propensity scores were
-#> estimated and matching or weighting performed within each imputed dataset (R
-#> package MatchThem). After adjustment the largest absolute standardized mean
-#> difference was 0.018 (all below 0.1). The outcome was analysed with a Cox
-#> proportional hazards model with the estimated weights, using robust (sandwich)
-#> standard errors. Estimates from the 3 imputed datasets were combined by Rubin's
-#> rules with Barnard-Rubin degrees of freedom. The estimated HR for treated was
-#> 0.78 (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld
+#> score weighting (method "glm") with stabilized weights. The treated arm was
+#> treated = 1 and the control arm treated = 0. Propensity scores were estimated
+#> and matching or weighting performed within each imputed dataset (R package
+#> MatchThem). After adjustment the largest absolute standardized mean difference
+#> was 0.017 (all below 0.1). The outcome was analysed with a Cox proportional
+#> hazards model with the estimated weights, using robust (sandwich) standard
+#> errors. Estimates from the 3 imputed datasets were combined by Rubin's rules
+#> with Barnard-Rubin degrees of freedom. The estimated HR for treated was 0.78
+#> (95% CI 0.66 to 0.93). Proportional hazards were assessed with Schoenfeld
 #> residuals; the global test had p < 0.05 in 0% of imputations.
 # }
 ```

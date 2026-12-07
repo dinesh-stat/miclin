@@ -25,5 +25,5 @@ A number in \\\[0, 0.5)\\.
 
 ``` r
 crump_alpha(stats::plogis(stats::rnorm(500, sd = 2)))
-#> [1] 0.09258184
+#> [1] 0.09250948
 ```

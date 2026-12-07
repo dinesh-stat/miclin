@@ -52,9 +52,11 @@ plan <- mi_recommend(
 plan
 #> 
 #> ── Imputation plan ─────────────────────────────────────────────────────────────
-#> • m = 36 (von Hippel rule: pilot FMI 0.23 (upper bound 0.42) from 10
+#> • m = 37 (von Hippel rule: pilot FMI 0.23 (upper bound 0.42) from 10
 #>   imputations).
-#> • maxit = 10.
+#> • maxit = 10 (heuristic: 20 when a variable is over 30% missing, otherwise 10;
+#>   check convergence with `mi_check()`).
+#> • Predictor matrix: all (14 candidate predictors (<= 25), so all are used).
 #> 
 #> ── Methods ──
 #> 
@@ -95,13 +97,15 @@ practice.
 
 plan$m <- 5
 imp <- mi_impute(miclin_cohort, plan, seed = 2026)
+#> Warning: Possible non-convergence (R-hat > 1.1) for "bmi".
+#> ℹ Consider a larger `maxit` and look at `plot(imp)`.
 imp
 #> 
 #> ── Multiply imputed data ───────────────────────────────────────────────────────
 #> • 5 imputations of 1000 rows, maxit = 10.
 #> • Imputed 4 variables: "bmi", "smoking", "egfr", and "crp".
-#> • Seed 2026; ran in 0.8 secs.
-#> ✔ No convergence or plausibility flags.
+#> • Seed 2026; ran in 1.8 secs.
+#> ! 1 flag; run `mi_check(imp)` for details.
 mi_check(imp)
 #> 
 #> ── Imputation checks ───────────────────────────────────────────────────────────
@@ -110,16 +114,16 @@ mi_check(imp)
 #> ── Convergence (R-hat, second half of iterations) ──
 #> 
 #>  variable rhat_mean rhat_var  flag
-#>       bmi     0.937    0.976 FALSE
-#>   smoking     1.018    1.045 FALSE
-#>      egfr     0.973    0.979 FALSE
-#>       crp     0.979    0.960 FALSE
+#>       bmi     1.016    1.210  TRUE
+#>   smoking     0.925    0.976 FALSE
+#>      egfr     0.912    0.991 FALSE
+#>       crp     0.935    0.947 FALSE
 #> ── Plausibility (imputed vs observed) ──
 #>  variable n_imputed out_of_range difference  flag
-#>       bmi       112            0     -0.096 FALSE
-#>   smoking       158           NA      0.023 FALSE
-#>      egfr       148            0      0.103 FALSE
-#>       crp       187            0     -0.045 FALSE
+#>       bmi       112            0     -0.068 FALSE
+#>   smoking       158           NA      0.017 FALSE
+#>      egfr       148            0      0.040 FALSE
+#>       crp       187            0      0.002 FALSE
 ```
 
 `imp` is a regular `mids` object, so mice tools work on it:
@@ -185,20 +189,20 @@ tbl_summary_mi(imp, by = "treated", include = c("bmi", "smoking", "crp"),
 
 long <- mi_complete(imp)
 head(long)
-#>      id age    sex  bmi diabetes stage smoking egfr  crp treated time event
-#> 1 P0001  71   Male 20.8       No    II  Former  100  3.2       1 5.60     0
-#> 2 P0002  64   Male 24.7      Yes    IV  Former  102  5.5       0 0.84     1
-#> 3 P0003  71 Female 30.6       No    IV   Never  110  5.9       1 3.88     1
-#> 4 P0004  68   Male 19.5      Yes    IV  Former   90 30.9       1 1.01     1
-#> 5 P0005  64 Female 22.6       No     I Current   90  2.1       0 0.94     1
-#> 6 P0006  68 Female 28.7       No     I   Never   66  2.9       0 7.68     0
-#>   .imp .id
-#> 1    1   1
-#> 2    1   2
-#> 3    1   3
-#> 4    1   4
-#> 5    1   5
-#> 6    1   6
+#>      id age    sex  bmi diabetes stage smoking egfr crp treated time event .imp
+#> 1 P0001  71   Male 20.8       No    II  Former  100 3.2       1 5.60     0    1
+#> 2 P0002  64   Male 24.7      Yes    IV Current  102 5.5       0 0.84     1    1
+#> 3 P0003  71 Female 30.6       No    IV   Never  110 5.9       1 3.88     1    1
+#> 4 P0004  68   Male 19.5      Yes    IV  Former   90 3.5       1 1.01     1    1
+#> 5 P0005  64 Female 22.6       No     I Current   90 2.1       0 0.94     1    1
+#> 6 P0006  68 Female 28.7       No     I   Never   66 2.9       0 7.68     0    1
+#>   .id
+#> 1   1
+#> 2   2
+#> 3   3
+#> 4   4
+#> 5   5
+#> 6   6
 ```
 
 ## 6. Next steps
