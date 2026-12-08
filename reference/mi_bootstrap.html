@@ -54,7 +54,7 @@ one of two ways:</p>
 <span>  <span class="va">formula</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cox"</span>, <span class="st">"logistic"</span>, <span class="st">"linear"</span>, <span class="st">"poisson"</span><span class="op">)</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"mestimation"</span>, <span class="st">"bootstrap"</span><span class="op">)</span>,</span>
-<span>  R <span class="op">=</span> <span class="fl">200L</span>,</span>
+<span>  R <span class="op">=</span> <span class="fl">1000L</span>,</span>
 <span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -82,7 +82,8 @@ complete data.</p></dd>
 
 
 <dt id="arg-r">R<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>
-<dd><p>Number of bootstrap resamples per imputation.</p></dd>
+<dd><p>Number of bootstrap resamples per imputation (default 1000;
+see "Number of resamples").</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -124,7 +125,20 @@ caliper) and the outcome model refitted. The bootstrap variance replaces
 the within-imputation variance, and the estimates are pooled over
 imputations with Rubin's rules.</p></li>
 </ul><p><code>"auto"</code> (the default) uses M-estimation when available and the bootstrap
-otherwise (always for matching), with a message saying why.</p>
+otherwise, with a message saying why: always for matching, for truncated
+or restricted weights, for weighting methods without M-estimation, and
+whenever the installed 'WeightIt' is older than 2.2.0.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="number-of-resamples">Number of resamples<a class="anchor" aria-label="anchor" href="#number-of-resamples"></a></h2>
+
+
+<p>The bootstrap standard error has Monte Carlo error: its relative
+standard error is about \(1/\sqrt{2R}\), so about 2 percent
+with the default <code>R = 1000</code> but 5 percent with <code>R = 200</code>. Use at least
+1000 resamples for standard errors and confidence intervals that will be
+reported, and set <code>seed</code> so that they can be reproduced. Smaller values are fine for a
+quick look.</p>
     </div>
     <div class="section level2">
     <h2 id="impute-then-bootstrap">Impute, then bootstrap<a class="anchor" aria-label="anchor" href="#impute-then-bootstrap"></a></h2>
@@ -160,7 +174,8 @@ observational studies. R package.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">cc</span> <span class="op">&lt;-</span> <span class="va">miclin_cohort</span><span class="op">[</span><span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">miclin_cohort</span><span class="op">)</span>, <span class="op">]</span></span></span>
 <span class="r-in"><span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="mi_match.html">mi_weight</a></span><span class="op">(</span><span class="va">cc</span>, <span class="va">treated</span> <span class="op">~</span> <span class="va">age</span> <span class="op">+</span> <span class="va">sex</span> <span class="op">+</span> <span class="va">diabetes</span> <span class="op">+</span> <span class="va">stage</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">mi_bootstrap</span><span class="op">(</span><span class="va">w</span>, <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># R only matters if M-estimation is not available; it is kept small here.</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">mi_bootstrap</span><span class="op">(</span><span class="va">w</span>, <span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span>, R <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 9</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   term    estimate std.error statistic    df p.value conf.low conf.high   fmi</span>

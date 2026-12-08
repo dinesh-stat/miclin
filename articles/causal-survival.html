@@ -527,9 +527,12 @@ matching), and pools the results with Rubin’s rules.
 say. <code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code> refits the model with a variance that
 also reflects the estimation of the propensity score: M-estimation (via
 ‘WeightIt’) for weighting, or a bootstrap of the matching or weighting
-and the outcome model in each imputation:</p>
+and the outcome model in each imputation. M-estimation needs ‘WeightIt’
+2.2.0 or later; otherwise the bootstrap is used, with <code>R</code>
+resamples (1000 by default; use at least that many for reported
+results):</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">iptw_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_bootstrap.html">mi_bootstrap</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">iptw_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mi_bootstrap.html">mi_bootstrap</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">treated</span>, R <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">iptw_m</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 1 x 9</span></span>
 <span><span class="co">#&gt;   term    estimate std.error statistic    df p.value conf.low conf.high     fmi</span></span>

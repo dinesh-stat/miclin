@@ -14,7 +14,7 @@ mi_bootstrap(
   formula,
   family = c("cox", "logistic", "linear", "poisson"),
   method = c("auto", "mestimation", "bootstrap"),
-  R = 200L,
+  R = 1000L,
   seed = NULL,
   parallel = FALSE
 )
@@ -45,7 +45,8 @@ mi_bootstrap(
 
 - R:
 
-  Number of bootstrap resamples per imputation.
+  Number of bootstrap resamples per imputation (default 1000; see
+  "Number of resamples").
 
 - seed:
 
@@ -94,7 +95,18 @@ use it and say how the variance was obtained.
   over imputations with Rubin's rules.
 
 `"auto"` (the default) uses M-estimation when available and the
-bootstrap otherwise (always for matching), with a message saying why.
+bootstrap otherwise, with a message saying why: always for matching, for
+truncated or restricted weights, for weighting methods without
+M-estimation, and whenever the installed 'WeightIt' is older than 2.2.0.
+
+## Number of resamples
+
+The bootstrap standard error has Monte Carlo error: its relative
+standard error is about \\1/\sqrt{2R}\\, so about 2 percent with the
+default `R = 1000` but 5 percent with `R = 200`. Use at least 1000
+resamples for standard errors and confidence intervals that will be
+reported, and set `seed` so that they can be reproduced. Smaller values
+are fine for a quick look.
 
 ## Impute, then bootstrap
 
@@ -130,7 +142,8 @@ observational studies. R package.
 ``` r
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
-fit <- mi_bootstrap(w, survival::Surv(time, event) ~ treated)
+# R only matters if M-estimation is not available; it is kept small here.
+fit <- mi_bootstrap(w, survival::Surv(time, event) ~ treated, R = 50, seed = 1)
 tidy(fit)
 #> # A tibble: 1 × 9
 #>   term    estimate std.error statistic    df p.value conf.low conf.high   fmi

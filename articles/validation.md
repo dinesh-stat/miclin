@@ -65,10 +65,12 @@ which check moved.
   [`mi_report()`](https://dinesh-stat.github.io/miclin/reference/mi_report.md)
   say so.
   [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
-  gives a variance that accounts for it. M-estimation needs ‘WeightIt’
-  2.2.0 or later; with an older version
+  gives a variance that accounts for it. Its M-estimation needs
+  ‘WeightIt’ 2.2.0 or later (earlier versions treat Cox weights as fixed
+  or compute some variances incorrectly); with an older version
   [`mi_bootstrap()`](https://dinesh-stat.github.io/miclin/reference/mi_bootstrap.md)
-  uses the bootstrap instead.
+  uses the bootstrap instead, by default with 1000 resamples. Tests that
+  need M-estimation are skipped on older ‘WeightIt’ versions.
 - RMST and survival differences treat the groups as independent.
 - The `maxit` rule of
   [`mi_recommend()`](https://dinesh-stat.github.io/miclin/reference/mi_recommend.md)

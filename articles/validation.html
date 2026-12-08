@@ -248,9 +248,12 @@ updating one of these packages, rerun the test suite
 and <code><a href="../reference/mi_surv_contrast.html">mi_surv_contrast()</a></code> treat the weights as fixed and
 ignore the estimation of the propensity score. Tables and
 <code><a href="../reference/mi_report.html">mi_report()</a></code> say so. <code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code> gives a
-variance that accounts for it. M-estimation needs ‘WeightIt’ 2.2.0 or
-later; with an older version <code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code> uses the
-bootstrap instead.</li>
+variance that accounts for it. Its M-estimation needs ‘WeightIt’ 2.2.0
+or later (earlier versions treat Cox weights as fixed or compute some
+variances incorrectly); with an older version
+<code><a href="../reference/mi_bootstrap.html">mi_bootstrap()</a></code> uses the bootstrap instead, by default with
+1000 resamples. Tests that need M-estimation are skipped on older
+‘WeightIt’ versions.</li>
 <li>RMST and survival differences treat the groups as independent.</li>
 <li>The <code>maxit</code> rule of <code><a href="../reference/mi_recommend.html">mi_recommend()</a></code> (20
 iterations when a variable is over 30% missing, otherwise 10) is a
