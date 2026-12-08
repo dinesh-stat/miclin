@@ -9,7 +9,7 @@ mi_bootstrap(
   formula,
   family = c("cox", "logistic", "linear", "poisson"),
   method = c("auto", "mestimation", "bootstrap"),
-  R = 200L,
+  R = 1000L,
   seed = NULL,
   parallel = FALSE
 )
@@ -24,7 +24,8 @@ complete data.}
 
 \item{method}{\code{"auto"}, \code{"mestimation"} or \code{"bootstrap"}.}
 
-\item{R}{Number of bootstrap resamples per imputation.}
+\item{R}{Number of bootstrap resamples per imputation (default 1000;
+see "Number of resamples").}
 
 \item{seed}{Seed for the resamples.}
 
@@ -67,8 +68,20 @@ imputations with Rubin's rules.
 }
 
 \code{"auto"} (the default) uses M-estimation when available and the bootstrap
-otherwise (always for matching), with a message saying why.
+otherwise, with a message saying why: always for matching, for truncated
+or restricted weights, for weighting methods without M-estimation, and
+whenever the installed 'WeightIt' is older than 2.2.0.
 }
+\section{Number of resamples}{
+
+The bootstrap standard error has Monte Carlo error: its relative
+standard error is about \eqn{1/\sqrt{2R}}{1/sqrt(2R)}, so about 2 percent
+with the default \code{R = 1000} but 5 percent with \code{R = 200}. Use at least
+1000 resamples for standard errors and confidence intervals that will be
+reported, and set \code{seed} so that they can be reproduced. Smaller values are fine for a
+quick look.
+}
+
 \section{Impute, then bootstrap}{
 
 The bootstrap resamples within each completed dataset and combines with
@@ -92,7 +105,8 @@ without. The random number stream of the session is saved and restored.
 \examples{
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
-fit <- mi_bootstrap(w, survival::Surv(time, event) ~ treated)
+# R only matters if M-estimation is not available; it is kept small here.
+fit <- mi_bootstrap(w, survival::Surv(time, event) ~ treated, R = 50, seed = 1)
 tidy(fit)
 \donttest{
 m <- mi_match(cc, treated ~ age + sex + diabetes + stage)

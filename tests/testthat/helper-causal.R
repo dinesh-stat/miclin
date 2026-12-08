@@ -55,3 +55,9 @@ curve_at_times <- function(km, times) {
   })
   do.call(rbind, out)
 }
+
+# M-estimation in mi_bootstrap() needs WeightIt 2.2.0 or later.
+skip_if_old_weightit <- function() {
+  skip_if(utils::packageVersion("WeightIt") < "2.2.0",
+          "M-estimation needs WeightIt 2.2.0 or later")
+}

@@ -122,8 +122,11 @@ that development.
   Rubin's rules. Tables and `mi_report()` state the variance method.
   M-estimation is used only with 'WeightIt' 2.2.0 or later (older
   versions treat Cox weights as fixed or get some variances wrong);
-  otherwise `"auto"` falls back to the bootstrap with a message; every M-estimation
-  fit is checked to have used the M-estimation variance.
+  otherwise `"auto"` falls back to the bootstrap with a message ('WeightIt'
+  stays at its current minimum version for everything else). The bootstrap
+  uses `R = 1000` resamples by default, the recommended minimum for
+  reported results. Every M-estimation fit is checked to have used the
+  M-estimation variance.
 
 * `mi_overlap()` reports the propensity score c-statistic pooled over
   imputations (DeLong standard error, Rubin's rules on the logit scale),

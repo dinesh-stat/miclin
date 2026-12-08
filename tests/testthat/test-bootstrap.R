@@ -1,4 +1,5 @@
 test_that("M-estimation reproduces WeightIt's coxph_weightit on complete data", {
+  skip_if_old_weightit()
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   fit <- mi_bootstrap(w, surv_f())
@@ -23,6 +24,7 @@ test_that("M-estimation reproduces WeightIt's coxph_weightit on complete data", 
 })
 
 test_that("M-estimation results are pooled over imputations by Rubin's rules", {
+  skip_if_old_weightit()
   wi <- cohort_wimp()
   fit <- mi_bootstrap(wi, surv_f())
   per <- lapply(1:2, function(i) {
@@ -103,7 +105,7 @@ test_that("bootstrap on imputed weighting pools bootstrap variances", {
 
 test_that("M-estimation standard errors are not the fixed-weight ones and match a bootstrap", {
   skip_on_cran()
-  skip_if(utils::packageVersion("WeightIt") < "2.2.0")
+  skip_if_old_weightit()
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   d <- causal_data(w, 1, all = TRUE)
@@ -147,6 +149,7 @@ test_that("M-estimation needs WeightIt 2.2.0; auto falls back to the bootstrap",
 })
 
 test_that("a WeightIt fit without the M-estimation variance is refused", {
+  skip_if_old_weightit()
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   real <- WeightIt::coxph_weightit

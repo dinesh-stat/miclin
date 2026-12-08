@@ -25,7 +25,17 @@
 #'   imputations with Rubin's rules.
 #'
 #' `"auto"` (the default) uses M-estimation when available and the bootstrap
-#' otherwise (always for matching), with a message saying why.
+#' otherwise, with a message saying why: always for matching, for truncated
+#' or restricted weights, for weighting methods without M-estimation, and
+#' whenever the installed 'WeightIt' is older than 2.2.0.
+#'
+#' @section Number of resamples:
+#' The bootstrap standard error has Monte Carlo error: its relative
+#' standard error is about \eqn{1/\sqrt{2R}}{1/sqrt(2R)}, so about 2 percent
+#' with the default `R = 1000` but 5 percent with `R = 200`. Use at least
+#' 1000 resamples for standard errors and confidence intervals that will be
+#' reported, and set `seed` so that they can be reproduced. Smaller values are fine for a
+#' quick look.
 #'
 #' @section Impute, then bootstrap:
 #' The bootstrap resamples within each completed dataset and combines with
@@ -48,7 +58,8 @@
 #' @param formula Outcome model formula, as in [mi_model()].
 #' @param family `"cox"`, `"logistic"`, `"linear"` or `"poisson"`.
 #' @param method `"auto"`, `"mestimation"` or `"bootstrap"`.
-#' @param R Number of bootstrap resamples per imputation.
+#' @param R Number of bootstrap resamples per imputation (default 1000;
+#'   see "Number of resamples").
 #' @param seed Seed for the resamples.
 #' @param parallel Run the resamples with `future.apply`?
 #' @return An `mi_pooled` object (also for complete data, with `m = 1`), as
@@ -66,7 +77,8 @@
 #' @examples
 #' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 #' w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
-#' fit <- mi_bootstrap(w, survival::Surv(time, event) ~ treated)
+#' # R only matters if M-estimation is not available; it is kept small here.
+#' fit <- mi_bootstrap(w, survival::Surv(time, event) ~ treated, R = 50, seed = 1)
 #' tidy(fit)
 #' \donttest{
 #' m <- mi_match(cc, treated ~ age + sex + diabetes + stage)
@@ -74,7 +86,7 @@
 #' }
 mi_bootstrap <- function(x, formula, family = c("cox", "logistic", "linear", "poisson"),
                          method = c("auto", "mestimation", "bootstrap"),
-                         R = 200L, seed = NULL, parallel = FALSE) {
+                         R = 1000L, seed = NULL, parallel = FALSE) {
   check_causal(x)
   family <- rlang::arg_match(family)
   method <- rlang::arg_match(method)
@@ -145,17 +157,17 @@ mi_bootstrap <- function(x, formula, family = c("cox", "logistic", "linear", "po
 # Why M-estimation cannot be used, or NULL.
 mestimation_blocker <- function(info, models, family = "cox") {
   if (info$type != "weighting") return("it needs weighting, not matching")
+  if (!all(vapply(models, function(w) !is.null(attr(w, "Mparts")), logical(1)))) {
+    return(paste0("the weighting method \"", info$method, "\" does not support it"))
+  }
+  if (!is.null(info$truncate) || !is.null(info$trim)) return("the weights were truncated")
+  if (!is.null(info$restrict)) return("the propensity score range was restricted")
   if (weightit_version() < "2.2.0") {
     return(paste0("it needs 'WeightIt' 2.2.0 or later (installed: ",
                   weightit_version(), "); earlier versions treat the weights ",
                   "of Cox models as fixed or compute some M-estimation ",
                   "variances incorrectly"))
   }
-  if (!all(vapply(models, function(w) !is.null(attr(w, "Mparts")), logical(1)))) {
-    return(paste0("the weighting method \"", info$method, "\" does not support it"))
-  }
-  if (!is.null(info$truncate) || !is.null(info$trim)) return("the weights were truncated")
-  if (!is.null(info$restrict)) return("the propensity score range was restricted")
   NULL
 }
 

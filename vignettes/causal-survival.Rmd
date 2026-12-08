@@ -278,11 +278,13 @@ These standard errors treat the weights as known, as the table notes say.
 `mi_bootstrap()` refits the model with a variance that also reflects the
 estimation of the propensity score: M-estimation (via 'WeightIt') for
 weighting, or a bootstrap of the matching or weighting and the outcome
-model in each imputation:
+model in each imputation. M-estimation needs 'WeightIt' 2.2.0 or later;
+otherwise the bootstrap is used, with `R` resamples (1000 by default; use
+at least that many for reported results):
 
 
 ``` r
-iptw_m <- mi_bootstrap(w, Surv(time, event) ~ treated)
+iptw_m <- mi_bootstrap(w, Surv(time, event) ~ treated, R = 200, seed = 1)
 tidy(iptw_m)
 #> # A tibble: 1 x 9
 #>   term    estimate std.error statistic    df p.value conf.low conf.high     fmi
