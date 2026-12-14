@@ -47,6 +47,11 @@
   the estimate crosses it. `mi_sensitivity()` gains `shift_where` to shift
   the imputed values of a subset of patients.
 
+* `mi_negative_control()` repeats the primary analysis (same imputations,
+  matching or weighting) for negative control outcomes, flags associations
+  that suggest residual confounding and, with three or more, estimates an
+  empirical null distribution and calibrates the primary estimate.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.
