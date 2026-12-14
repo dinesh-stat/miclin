@@ -75,6 +75,12 @@ mi_sensitivity <- function(x, variable, delta, formula = NULL, family = "cox",
       "i" = "Run the sensitivity analysis on the imputation, before matching or weighting."
     ))
   }
+  if (identical(attr(x, "mi_engine"), "smcfcs")) {
+    cli::cli_abort(c(
+      "{.fn mi_sensitivity} re-runs mice, so it cannot be used on imputations made with smcfcs.",
+      "i" = "Impute with {.code engine = \"mice\"} for the sensitivity analysis."
+    ))
+  }
   if (!is.character(variable) || length(variable) != 1L || !variable %in% names(x$data)) {
     cli::cli_abort("{.arg variable} must be the name of one column of the imputed data.")
   }

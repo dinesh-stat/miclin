@@ -64,7 +64,7 @@ mi_check <- function(imp, rhat_threshold = 1.1, smd_threshold = 0.5) {
   structure(
     list(convergence = conv, assessable = assessable, plausibility = plaus,
          rhat_threshold = rhat_threshold, smd_threshold = smd_threshold,
-         m = imp$m, maxit = imp$iteration),
+         m = imp$m, maxit = imp$iteration, chains = !is.null(imp$chainMean)),
     class = "mi_check"
   )
 }
@@ -108,8 +108,7 @@ warn_check <- function(chk) {
   bad_c <- chk$convergence$variable[chk$convergence$flag]
   bad_p <- chk$plausibility$variable[chk$plausibility$flag]
   if (!isTRUE(chk$assessable)) {
-    cli::cli_inform(c("i" = "Convergence not assessable: R-hat needs at least \\
-                       2 imputations and 4 iterations (m = {chk$m}, maxit = {chk$maxit})."))
+    cli::cli_inform(c("i" = not_assessable_text(chk)))
   }
   if (length(bad_c)) {
     cli::cli_warn(c(
@@ -126,6 +125,15 @@ warn_check <- function(chk) {
   invisible(chk)
 }
 
+not_assessable_text <- function(chk) {
+  if (isFALSE(chk$chains)) {
+    return("Convergence not assessable: these imputations have no chain statistics \\
+            (for example, made with smcfcs).")
+  }
+  paste0("Convergence not assessable: R-hat needs at least 2 imputations and ",
+         "4 iterations (m = ", chk$m, ", maxit = ", chk$maxit, ").")
+}
+
 #' @export
 print.mi_check <- function(x, ...) {
   cli::cli_h1("Imputation checks")
@@ -133,8 +141,7 @@ print.mi_check <- function(x, ...) {
   cli::cli_h2("Convergence (R-hat, second half of iterations)")
   conv <- x$convergence
   if (!isTRUE(x$assessable)) {
-    cli::cli_alert_warning("Convergence not assessable for some or all variables: \\
-                            R-hat needs at least 2 imputations and 4 iterations.")
+    cli::cli_alert_warning(not_assessable_text(x))
   }
   conv$rhat_mean <- round(conv$rhat_mean, 3)
   conv$rhat_var <- round(conv$rhat_var, 3)

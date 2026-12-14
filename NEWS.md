@@ -29,6 +29,13 @@
   and pooled by Rubin's rules, with influence-function or bootstrap
   standard errors.
 
+* `mi_impute(engine = "smcfcs")` imputes with substantive model compatible
+  fully conditional specification ('smcfcs') for Cox, linear, logistic and
+  Poisson analysis models, translating the plan's methods and predictors;
+  the result is a `mids` that the rest of the workflow uses unchanged.
+  `mi_check()` now says when convergence cannot be assessed because there
+  are no chain statistics.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.

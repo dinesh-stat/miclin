@@ -14,7 +14,11 @@ mi_impute(
   n_core = NULL,
   seed = NULL,
   check = TRUE,
-  verbose = FALSE
+  verbose = FALSE,
+  engine = c("mice", "smcfcs"),
+  smformula = NULL,
+  smtype = NULL,
+  rjlimit = 1000L
 )
 }
 \arguments{
@@ -47,12 +51,29 @@ stored on the result and reported in a message.}
 convergence or plausibility problems.}
 
 \item{verbose}{If \code{TRUE}, show mice's iteration log.}
+
+\item{engine}{\code{"mice"} (the default) or \code{"smcfcs"}; see "Substantive
+model compatible imputation".}
+
+\item{smformula}{For \code{engine = "smcfcs"}: the substantive (analysis)
+model, such as \code{Surv(time, event) ~ treated + age + bmi} or
+\code{y ~ treated + age + bmi}.}
+
+\item{smtype}{For \code{engine = "smcfcs"}: the type of substantive model,
+\code{"coxph"}, \code{"lm"}, \code{"logistic"} or \code{"poisson"}. Defaults to \code{"coxph"}
+for a \code{Surv()} outcome and must be given otherwise.}
+
+\item{rjlimit}{For \code{engine = "smcfcs"}: the rejection sampling limit, see
+\code{\link[smcfcs:smcfcs]{smcfcs::smcfcs()}}.}
 }
 \value{
 An object of class \code{c("mi_mids", "mids")}. The plan, seed, run
 time and check result are stored in the attributes \code{mi_plan}, \code{mi_seed},
 \code{mi_runtime} and \code{mi_check}. For survival plans the imputed data include
-the helper column \code{.nelson_aalen}; \code{\link[=mi_complete]{mi_complete()}} drops it.
+the helper column \code{.nelson_aalen}; \code{\link[=mi_complete]{mi_complete()}} drops it. With
+\code{engine = "smcfcs"} the attributes \code{mi_engine}, \code{mi_smformula} and
+\code{mi_smcfcs} (the methods and substantive model coefficient chains) are
+added.
 }
 \description{
 \code{mi_impute()} runs \code{\link[mice:mice]{mice::mice()}} with the settings of an \link[=mi_recommend]{mi_plan}
@@ -60,6 +81,25 @@ and returns an \code{mi_mids} object. It is a \code{mids} object with the plan,
 seed and run time attached, so every mice function (and later MatchThem
 and cobalt) still works on it.
 }
+\section{Substantive model compatible imputation}{
+
+With \code{engine = "smcfcs"}, the data are imputed with \code{\link[smcfcs:smcfcs]{smcfcs::smcfcs()}}
+(Bartlett et al. 2015): each partially observed covariate is imputed
+from a model compatible with the substantive model \code{smformula}, which
+is the better choice when that model has non-linear terms or
+interactions of partially observed covariates, and for Cox models, where
+it replaces the Nelson-Aalen approximation. The methods of the plan are
+translated (\code{pmm} and \code{norm} to \code{"norm"}, \code{logreg} to \code{"logreg"},
+\code{polyreg} to \code{"mlogit"}, \code{polr} to \code{"podds"}), the outcome columns and
+the Nelson-Aalen helper columns are left out of the covariate models (the
+substantive model accounts for the outcome) and \code{maxit} sets the number
+of iterations. Competing risks and \code{parallel = TRUE} are not supported.
+The result is converted to a \code{mids} with \code{\link[mice:as.mids]{mice::as.mids()}}, so the rest
+of the workflow is unchanged; mice's chain statistics are not available,
+so \code{\link[=mi_check]{mi_check()}} reports convergence as not assessable, and
+\code{\link[=mi_sensitivity]{mi_sensitivity()}} (which re-runs mice) is refused.
+}
+
 \section{Cost}{
 
 Each imputation runs \code{maxit} rounds of chained equations over all
@@ -78,5 +118,18 @@ plan <- mi_recommend(miclin_cohort, treatment = "treated",
 imp <- mi_impute(miclin_cohort, plan, seed = 2024)
 imp
 head(mi_complete(imp, action = 1))
+if (requireNamespace("smcfcs", quietly = TRUE)) {
+  sm <- mi_impute(miclin_cohort, plan, engine = "smcfcs", maxit = 5,
+                  smformula = survival::Surv(time, event) ~ treated + age +
+                    bmi + stage + egfr,
+                  seed = 2024)
+  mi_cox(sm, survival::Surv(time, event) ~ treated + age + bmi + stage + egfr)
 }
+}
+}
+\references{
+Bartlett JW, Seaman SR, White IR, Carpenter JR (2015).
+Multiple imputation of covariates by fully conditional specification:
+accommodating the substantive model. \emph{Statistical Methods in Medical
+Research} 24, 462-487.
 }

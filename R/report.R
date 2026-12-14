@@ -75,6 +75,24 @@ report_imputation <- function(imp) {
   } else if (!is.null(plan$roles$event)) {
     " The imputation models included the treatment, the event indicator and the Nelson-Aalen estimate of the cumulative hazard (White and Royston 2009); follow-up time was not used directly."
   } else ""
+  if (identical(attr(imp, "mi_engine"), "smcfcs")) {
+    info <- attr(imp, "mi_smcfcs")
+    sm_names <- c(norm = "normal linear regression", logreg = "logistic regression",
+                  mlogit = "multinomial logistic regression",
+                  podds = "proportional odds regression")
+    by_sm <- tapply(names(info$method), info$method, function(v) paste(v, collapse = ", "))
+    sm_text <- paste(paste0(sm_names[names(by_sm)], " for ", by_sm), collapse = "; ")
+    return(paste0(
+      "Missing covariate values were handled by substantive model compatible ",
+      "fully conditional specification multiple imputation (R package smcfcs; ",
+      "Bartlett et al. 2015), with the substantive model ",
+      paste(deparse(attr(imp, "mi_smformula"), width.cutoff = 500L), collapse = ""),
+      " (", info$smtype, "), creating m = ", imp$m, " imputed datasets with ",
+      rule_iterations(attr(imp, "mi_plan")), " iterations (seed ",
+      attr(imp, "mi_seed") %||% "not recorded", ").", pct, m_text,
+      " Variables were imputed with ", sm_text, "."
+    ))
+  }
   paste0(
     "Missing covariate values were handled by multiple imputation by chained equations ",
     "(R package mice), creating m = ", imp$m, " imputed datasets with ", imp$iteration,
@@ -82,6 +100,8 @@ report_imputation <- function(imp) {
     " Variables were imputed with ", meth_text, ".", surv
   )
 }
+
+rule_iterations <- function(plan) plan$maxit %||% NA_integer_
 
 method_name <- function(m) {
   lookup <- c(pmm = "predictive mean matching", norm = "Bayesian linear regression",

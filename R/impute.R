@@ -25,6 +25,33 @@
 #' @param check If `TRUE` (the default), run [mi_check()] and warn about
 #'   convergence or plausibility problems.
 #' @param verbose If `TRUE`, show mice's iteration log.
+#' @param engine `"mice"` (the default) or `"smcfcs"`; see "Substantive
+#'   model compatible imputation".
+#' @param smformula For `engine = "smcfcs"`: the substantive (analysis)
+#'   model, such as `Surv(time, event) ~ treated + age + bmi` or
+#'   `y ~ treated + age + bmi`.
+#' @param smtype For `engine = "smcfcs"`: the type of substantive model,
+#'   `"coxph"`, `"lm"`, `"logistic"` or `"poisson"`. Defaults to `"coxph"`
+#'   for a `Surv()` outcome and must be given otherwise.
+#' @param rjlimit For `engine = "smcfcs"`: the rejection sampling limit, see
+#'   [smcfcs::smcfcs()].
+#'
+#' @section Substantive model compatible imputation:
+#' With `engine = "smcfcs"`, the data are imputed with [smcfcs::smcfcs()]
+#' (Bartlett et al. 2015): each partially observed covariate is imputed
+#' from a model compatible with the substantive model `smformula`, which
+#' is the better choice when that model has non-linear terms or
+#' interactions of partially observed covariates, and for Cox models, where
+#' it replaces the Nelson-Aalen approximation. The methods of the plan are
+#' translated (`pmm` and `norm` to `"norm"`, `logreg` to `"logreg"`,
+#' `polyreg` to `"mlogit"`, `polr` to `"podds"`), the outcome columns and
+#' the Nelson-Aalen helper columns are left out of the covariate models (the
+#' substantive model accounts for the outcome) and `maxit` sets the number
+#' of iterations. Competing risks and `parallel = TRUE` are not supported.
+#' The result is converted to a `mids` with [mice::as.mids()], so the rest
+#' of the workflow is unchanged; mice's chain statistics are not available,
+#' so [mi_check()] reports convergence as not assessable, and
+#' [mi_sensitivity()] (which re-runs mice) is refused.
 #'
 #' @section Cost:
 #' Each imputation runs `maxit` rounds of chained equations over all
@@ -37,7 +64,14 @@
 #' @return An object of class `c("mi_mids", "mids")`. The plan, seed, run
 #'   time and check result are stored in the attributes `mi_plan`, `mi_seed`,
 #'   `mi_runtime` and `mi_check`. For survival plans the imputed data include
-#'   the helper column `.nelson_aalen`; [mi_complete()] drops it.
+#'   the helper column `.nelson_aalen`; [mi_complete()] drops it. With
+#'   `engine = "smcfcs"` the attributes `mi_engine`, `mi_smformula` and
+#'   `mi_smcfcs` (the methods and substantive model coefficient chains) are
+#'   added.
+#' @references Bartlett JW, Seaman SR, White IR, Carpenter JR (2015).
+#'   Multiple imputation of covariates by fully conditional specification:
+#'   accommodating the substantive model. *Statistical Methods in Medical
+#'   Research* 24, 462-487.
 #' @export
 #' @examples
 #' \donttest{
@@ -47,11 +81,28 @@
 #' imp <- mi_impute(miclin_cohort, plan, seed = 2024)
 #' imp
 #' head(mi_complete(imp, action = 1))
+#' if (requireNamespace("smcfcs", quietly = TRUE)) {
+#'   sm <- mi_impute(miclin_cohort, plan, engine = "smcfcs", maxit = 5,
+#'                   smformula = survival::Surv(time, event) ~ treated + age +
+#'                     bmi + stage + egfr,
+#'                   seed = 2024)
+#'   mi_cox(sm, survival::Surv(time, event) ~ treated + age + bmi + stage + egfr)
+#' }
 #' }
 mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
                       parallel = FALSE, n_core = NULL,
-                      seed = NULL, check = TRUE, verbose = FALSE) {
+                      seed = NULL, check = TRUE, verbose = FALSE,
+                      engine = c("mice", "smcfcs"), smformula = NULL,
+                      smtype = NULL, rjlimit = 1000L) {
   check_data_frame(data)
+  engine <- rlang::arg_match(engine)
+  if (engine == "smcfcs") {
+    rlang::check_installed("smcfcs", reason = "for `engine = \"smcfcs\"`.")
+    if (parallel) cli::cli_abort("{.code parallel = TRUE} is not available with {.code engine = \"smcfcs\"}.")
+    if (!inherits(smformula, "formula") || length(smformula) != 3L) {
+      cli::cli_abort("{.arg smformula} must be the substantive model formula for {.code engine = \"smcfcs\"}.")
+    }
+  }
   if (is.null(plan)) {
     plan <- mi_recommend(data, ..., covariates = covariates, seed = seed)
   } else if (!inherits(plan, "mi_plan")) {
@@ -83,7 +134,10 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
   d <- plan_data(data, plan)
 
   start <- Sys.time()
-  if (parallel) {
+  if (engine == "smcfcs") {
+    sm <- run_smcfcs(d, plan, smformula, smtype, seed, rjlimit, verbose)
+    imp <- sm$imp
+  } else if (parallel) {
     for (pkg in c("future", "furrr")) {
       if (!requireNamespace(pkg, quietly = TRUE)) {
         cli::cli_abort("{.code parallel = TRUE} needs the {.pkg {pkg}} package.")
@@ -106,6 +160,11 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
   attr(imp, "mi_plan") <- plan
   attr(imp, "mi_seed") <- seed
   attr(imp, "mi_runtime") <- runtime
+  if (engine == "smcfcs") {
+    attr(imp, "mi_engine") <- "smcfcs"
+    attr(imp, "mi_smformula") <- smformula
+    attr(imp, "mi_smcfcs") <- sm$info
+  }
 
   if (check) {
     chk <- mi_check(imp)
@@ -113,6 +172,86 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
     warn_check(chk)
   }
   imp
+}
+
+# Impute with smcfcs using the plan's methods and predictors, and return a
+# mids. `d` is the data as mi_recommend() saw it (with helper columns).
+run_smcfcs <- function(d, plan, smformula, smtype, seed, rjlimit, verbose,
+                       call = rlang::caller_env()) {
+  r <- plan$roles
+  if (!is.null(r$causes)) {
+    cli::cli_abort("Competing risks are not supported with {.code engine = \"smcfcs\"}.",
+                   call = call)
+  }
+  lhs <- smformula[[2]]
+  is_surv <- is.call(lhs) && as.character(lhs[[1]])[length(as.character(lhs[[1]]))] == "Surv"
+  smtype <- smtype %||% if (is_surv) "coxph" else NULL
+  ok_types <- c("coxph", "lm", "logistic", "poisson")
+  if (is.null(smtype) || !smtype %in% ok_types) {
+    cli::cli_abort("{.arg smtype} must be one of {.val {ok_types}}.", call = call)
+  }
+  if (is_surv != (smtype == "coxph")) {
+    cli::cli_abort("A {.code Surv()} outcome needs {.code smtype = \"coxph\"}, and only it.",
+                   call = call)
+  }
+  d <- d[, !is_helper_col(names(d)), drop = FALSE]
+  outcome <- all.vars(lhs)
+  check_columns(all.vars(smformula), d, "smformula", call = call)
+  if (anyNA(d[, outcome, drop = FALSE])) {
+    cli::cli_abort("The outcome of {.arg smformula} must be fully observed.", call = call)
+  }
+  meth <- plan$method[names(d)]
+  map <- c(pmm = "norm", norm = "norm", logreg = "logreg", polyreg = "mlogit",
+           polr = "podds")
+  todo <- meth != ""
+  bad <- unique(meth[todo & !meth %in% names(map)])
+  if (length(bad)) {
+    cli::cli_abort(c(
+      "{.code engine = \"smcfcs\"} cannot use the method{?s} {.val {bad}}.",
+      "i" = "Change them with {.arg method_overrides} in {.fn mi_recommend}."
+    ), call = call)
+  }
+  sm_meth <- ifelse(todo, map[meth], "")
+  sm_meth[outcome] <- ""
+  names(sm_meth) <- names(d)
+  pred <- plan$predictorMatrix[names(d), names(d), drop = FALSE]
+  pred[, outcome] <- 0L
+  pred[!todo, ] <- 0L
+  # smcfcs reads the formula as text and expects a bare Surv().
+  sm_text <- gsub("survival::Surv(", "Surv(",
+                  paste(deparse(smformula, width.cutoff = 500L), collapse = ""), fixed = TRUE)
+
+  genv <- globalenv()
+  old_seed <- if (exists(".Random.seed", genv, inherits = FALSE)) get(".Random.seed", genv) else NULL
+  on.exit({
+    if (is.null(old_seed)) {
+      if (exists(".Random.seed", genv, inherits = FALSE)) rm(".Random.seed", envir = genv)
+    } else {
+      assign(".Random.seed", old_seed, envir = genv)
+    }
+  }, add = TRUE)
+  set.seed(seed)
+  run <- function() {
+    smcfcs::smcfcs(d, smtype = smtype, smformula = sm_text,
+                   method = unname(sm_meth), predictorMatrix = unname(pred),
+                   m = plan$m, numit = plan$maxit, rjlimit = rjlimit, noisy = FALSE)
+  }
+  res <- if (verbose) run() else quietly(run())
+  n <- nrow(d)
+  long <- do.call(rbind, c(
+    list(cbind(.imp = 0L, .id = seq_len(n), d)),
+    lapply(seq_along(res$impDatasets), function(i) {
+      cbind(.imp = i, .id = seq_len(n), res$impDatasets[[i]][, names(d), drop = FALSE])
+    })
+  ))
+  imp <- mice::as.mids(long)
+  imp$iteration <- plan$maxit
+  imp$m <- as.integer(imp$m)
+  # as.mids() leaves empty chain statistics; smcfcs has none of mice's.
+  imp$chainMean <- NULL
+  imp$chainVar <- NULL
+  list(imp = imp, info = list(method = sm_meth[sm_meth != ""], smtype = smtype,
+                              smCoefIter = res$smCoefIter))
 }
 
 # A duration in seconds as "12 seconds", "3.5 minutes" or "1.2 hours".
@@ -224,8 +363,7 @@ print.mi_mids <- function(x, ...) {
   if (!is.null(chk)) {
     n_flag <- sum(chk$convergence$flag) + sum(chk$plausibility$flag)
     if (!isTRUE(chk$assessable)) {
-      cli::cli_alert_warning("Convergence not assessable: R-hat needs at least \\
-                              2 imputations and 4 iterations.")
+      cli::cli_alert_warning(not_assessable_text(chk))
     }
     if (n_flag == 0L) {
       cli::cli_alert_success(if (isTRUE(chk$assessable))
