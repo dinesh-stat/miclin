@@ -19,7 +19,7 @@ reference:
   - title: Sensitivity analysis
     contents: [mi_sensitivity, mi_evalue]
   - title: Other weights
-    contents: [ip_weights, combine_weights]
+    contents: [ip_weights, ipcw_split, combine_weights]
   - title: Reporting
     contents: [mi_report, mi_export, miclin_tidiers, reexports]
   - title: Data

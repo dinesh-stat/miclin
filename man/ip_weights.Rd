@@ -80,8 +80,9 @@ uncensored, estimated by Kaplan-Meier (\code{method = "km"}, no covariates)
 or by a Cox model of censoring on the covariates in \code{formula}
 (\code{method = "cox"}). These weights give unbiased estimates for binary
 "event by \eqn{t}" outcomes, for example with
-\code{mi_model(..., family = "logistic", weights = ...)}. Time-varying
-weights for whole survival curves are not implemented.
+\code{mi_model(..., family = "logistic", weights = ...)}. For time-varying
+weights over the whole follow-up, for survival curves and Cox models,
+use \code{\link[=ipcw_split]{ipcw_split()}}.
 }
 }
 \examples{

@@ -27,8 +27,9 @@
 #'   or by a Cox model of censoring on the covariates in `formula`
 #'   (`method = "cox"`). These weights give unbiased estimates for binary
 #'   "event by \eqn{t}" outcomes, for example with
-#'   `mi_model(..., family = "logistic", weights = ...)`. Time-varying
-#'   weights for whole survival curves are not implemented.
+#'   `mi_model(..., family = "logistic", weights = ...)`. For time-varying
+#'   weights over the whole follow-up, for survival curves and Cox models,
+#'   use [ipcw_split()].
 #'
 #' @param data A data frame.
 #' @param formula A one-sided formula `~ predictors` for the model of
@@ -127,26 +128,7 @@ ipcw_weights <- function(data, time, event, formula = ~1, times,
     ))
   }
 
-  # G_i(s) for each patient at their own time s, left limit (s-) or value at s.
-  if (method == "km" || !has_covs) {
-    fit <- survival::survfit(survival::Surv(tt, cens) ~ 1)
-    G <- function(s, left) {
-      stats::stepfun(fit$time, c(1, fit$surv), right = left)(s)
-    }
-  } else {
-    d <- data
-    d$.time <- tt
-    d$.cens <- cens
-    f <- stats::update(formula, survival::Surv(.time, .cens) ~ .)
-    environment(f) <- environment()
-    fit <- survival::coxph(f, data = d)
-    bh <- survival::basehaz(fit, centered = FALSE)
-    risk <- exp(stats::predict(fit, type = "lp", reference = "zero"))
-    G <- function(s, left) {
-      h0 <- stats::stepfun(bh$time, c(0, bh$hazard), right = left)(s)
-      exp(-h0 * risk)
-    }
-  }
+  G <- censoring_survival(data, tt, cens, formula, method)
   out <- vapply(times, function(t) {
     event_before <- tt <= t & ev == 1L
     at_risk <- tt > t
@@ -163,6 +145,156 @@ ipcw_weights <- function(data, time, event, formula = ~1, times,
     colnames(out) <- paste0("t", format(times))
   }
   out
+}
+
+# The probability of remaining uncensored, G_i(s), for each patient i at a
+# time s of their own: the left limit G_i(s-) when `left = TRUE`, the value
+# at s otherwise. Kaplan-Meier of censoring, or a Cox model of censoring on
+# the covariates of `formula`.
+censoring_survival <- function(data, tt, cens, formula, method) {
+  has_covs <- length(all.vars(formula)) > 0L
+  if (method == "km" || !has_covs) {
+    fit <- survival::survfit(survival::Surv(tt, cens) ~ 1)
+    return(function(s, left, rows = NULL) {
+      stats::stepfun(fit$time, c(1, fit$surv), right = left)(s)
+    })
+  }
+  d <- data
+  d$.time <- tt
+  d$.cens <- cens
+  f <- stats::update(formula, survival::Surv(.time, .cens) ~ .)
+  environment(f) <- environment()
+  fit <- survival::coxph(f, data = d)
+  bh <- survival::basehaz(fit, centered = FALSE)
+  risk <- exp(stats::predict(fit, type = "lp", reference = "zero"))
+  function(s, left, rows = seq_along(risk)) {
+    h0 <- stats::stepfun(bh$time, c(0, bh$hazard), right = left)(s)
+    exp(-h0 * risk[rows])
+  }
+}
+
+#' Time-varying inverse probability of censoring weights
+#'
+#' `ipcw_split()` extends [ipcw_weights()] from fixed horizons to whole
+#' follow-up: it splits each patient's follow-up into intervals (counting
+#' process, or start-stop, format) and gives each interval the weight
+#' \eqn{1 / G_i(t^-)}, where \eqn{t} is the end of the interval and
+#' \eqn{G_i} the probability of patient \eqn{i} remaining uncensored,
+#' estimated by Kaplan-Meier (`method = "km"`) or by a Cox model of censoring
+#' on the covariates in `formula` (`method = "cox"`). Weighted Kaplan-Meier
+#' curves and Cox models fitted to the result correct for censoring that
+#' depends on those covariates, as long as they are measured at baseline
+#' (Robins and Finkelstein 2000).
+#'
+#' With `times = NULL` the follow-up is split at every distinct event time,
+#' so the weights are exact at every time where the risk set matters; with a
+#' grid of `times` (fewer rows) they are evaluated at the end of each
+#' interval, an approximation that improves as the grid gets finer. With
+#' Kaplan-Meier weights every patient at risk at a time has the same weight,
+#' so the weighted Kaplan-Meier curve equals the unweighted one; the
+#' weights matter with `method = "cox"`.
+#'
+#' Use the result with a start-stop outcome and a variance clustered on the
+#' patient, for example
+#' `mi_cox(long, Surv(tstart, time, event) ~ treated, weights = "ipcw", cluster = "id")`
+#' or `survival::survfit(Surv(tstart, time, event) ~ treated, data = long, weights = ipcw, id = id)`.
+#' For imputed data, call it on each completed data set (the censoring model
+#' needs fully observed covariates).
+#'
+#' @inheritParams ip_weights
+#' @param times Cut points, or `NULL` (the default) to split at every
+#'   distinct event time.
+#' @param id Name of the patient identifier column. If `NULL`, a column
+#'   `.id` (the row number) is added.
+#' @param stabilize Multiply each weight by the Kaplan-Meier probability of
+#'   remaining uncensored at the same time, so the weights average about 1?
+#'   Only changes anything with `method = "cox"`.
+#' @param start,weight Names of the new interval start and weight columns.
+#' @return A data frame with one row per patient and interval: the columns
+#'   of `data`, `start` (the start of the interval), the `time` column
+#'   holding its end, the `event` column set to 1 only in the interval that
+#'   ends with the event, and the weight column.
+#' @references Robins JM, Finkelstein DM (2000). Correcting for
+#'   noncompliance and dependent censoring in an AIDS clinical trial with
+#'   inverse probability of censoring weighted (IPCW) log-rank tests.
+#'   *Biometrics* 56, 779-788.
+#' @export
+#' @examples
+#' d <- miclin_cohort[, c("id", "age", "stage", "treated", "time", "event")]
+#' long <- ipcw_split(d, "time", "event", formula = ~ age + stage + treated,
+#'                    method = "cox", times = seq(0, 10, by = 0.5), id = "id")
+#' head(long)
+#' fit <- survival::coxph(survival::Surv(tstart, time, event) ~ treated,
+#'                        data = long, weights = ipcw, cluster = id)
+#' summary(fit)$conf.int
+ipcw_split <- function(data, time, event, formula = ~1, times = NULL,
+                       method = c("km", "cox"), id = NULL, stabilize = FALSE,
+                       start = "tstart", weight = "ipcw") {
+  check_data_frame(data)
+  check_columns(c(time, event, id), data, "time/event/id")
+  check_one_sided(formula)
+  method <- rlang::arg_match(method)
+  for (nm in list(start, weight)) {
+    if (!is.character(nm) || length(nm) != 1L || !nzchar(nm)) {
+      cli::cli_abort("{.arg start} and {.arg weight} must be single column names.")
+    }
+  }
+  clash <- intersect(c(start, weight), names(data))
+  if (length(clash)) {
+    cli::cli_abort("{.arg data} already has column{?s} {.val {clash}}; choose other names.")
+  }
+  tt <- data[[time]]
+  if (!is.numeric(tt) || anyNA(tt) || any(tt < 0)) {
+    cli::cli_abort("{.arg time} must be non-negative and not missing.")
+  }
+  ev <- data[[event]]
+  check_event(ev)
+  if (anyNA(ev)) cli::cli_abort("{.arg event} must not be missing.")
+  ev <- as.integer(ev)
+  if (!is.null(times) && (!is.numeric(times) || anyNA(times))) {
+    cli::cli_abort("{.arg times} must be numeric cut points or {.code NULL}.")
+  }
+  has_covs <- length(all.vars(formula)) > 0L
+  if (method == "km" && has_covs) {
+    cli::cli_warn(c(
+      "{.code method = \"km\"} ignores the covariates in {.arg formula}.",
+      "i" = "Use {.code method = \"cox\"} for a covariate model of censoring."
+    ))
+  }
+  if (has_covs) {
+    check_columns(all.vars(formula), data, "formula")
+    if (anyNA(data[, all.vars(formula), drop = FALSE])) {
+      cli::cli_abort("The predictors in {.arg formula} must be fully observed.")
+    }
+  }
+  G <- censoring_survival(data, tt, 1L - ev, formula, method)
+  G0 <- if (stabilize && method == "cox" && has_covs) {
+    censoring_survival(data, tt, 1L - ev, ~1, "km")
+  }
+
+  cuts <- if (is.null(times)) unique(tt[ev == 1L]) else times
+  cuts <- sort(unique(cuts[cuts > 0]))
+  d <- data
+  d$.row <- seq_len(nrow(d))
+  if (is.null(id)) {
+    if (".id" %in% names(d)) cli::cli_abort("{.arg data} has a column {.val .id}; give {.arg id}.")
+    d$.id <- d$.row
+  }
+  d$.time <- tt
+  d$.event <- ev
+  long <- survival::survSplit(data = d, cut = cuts,
+                              start = start, end = ".time", event = ".event")
+  long[[time]] <- long$.time
+  long[[event]] <- long$.event
+  w <- 1 / G(long$.time, left = TRUE, rows = long$.row)
+  if (!is.null(G0)) w <- w * G0(long$.time, left = TRUE)
+  w[!is.finite(w)] <- 0
+  long[[weight]] <- w
+  long$.time <- long$.event <- long$.row <- NULL
+  first <- c(if (is.null(id)) ".id" else id, start, time, event)
+  long <- long[, c(intersect(first, names(long)), setdiff(names(long), first)), drop = FALSE]
+  rownames(long) <- NULL
+  long
 }
 
 #' Combine weights

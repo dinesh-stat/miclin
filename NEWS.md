@@ -15,6 +15,13 @@
   rule; `tbl_cif(add_p = TRUE)` adds it to cumulative incidence tables. It
   is refused for weighted data, where `mi_finegray()` should be used.
 
+* `ipcw_split()` gives time-varying inverse probability of censoring
+  weights over the whole follow-up: it splits follow-up into start-stop
+  intervals (at every event time, or a grid) weighted by
+  1 / G(t-) from a Kaplan-Meier or Cox model of censoring, for weighted
+  Kaplan-Meier curves and Cox models. `ipcw_weights()` still gives
+  fixed-horizon weights.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.
