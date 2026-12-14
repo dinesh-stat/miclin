@@ -33,15 +33,15 @@ Imports:
     cobalt (>= 4.5.0),
     dplyr (>= 1.1.0),
     generics (>= 0.1.0),
-    gtsummary (>= 2.0.0),
-    MatchIt (>= 4.5.0),
+    gtsummary (>= 2.1.0),
+    MatchIt (>= 4.7.0),
     MatchThem (>= 1.1.0),
-    mice (>= 3.16.0),
+    mice (>= 3.17.0),
     rlang (>= 1.1.0),
     stats,
     survival,
     utils,
-    WeightIt (>= 1.0.0)
+    WeightIt (>= 2.2.0)
 Suggests:
     CBPS,
     cmprsk,
