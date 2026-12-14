@@ -5,6 +5,11 @@
   'openxlsx'), one heading or worksheet per table, keeping footnotes and
   source notes.
 
+* `mi_plot_curve()` gains `risk.table = TRUE`, which adds the numbers at
+  risk under the curves (as `mi_km_plot()`), and the new `mi_risk_table()`
+  returns them with cumulative events and censorings: averaged over
+  imputations, and sums of weights for weighted curves.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.

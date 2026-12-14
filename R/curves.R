@@ -284,6 +284,11 @@ pool_plain <- function(s, se, conf.level, z) {
 #' @param label Label for the times columns; `"{time}"` is replaced by each
 #'   time.
 #' @param conf.int For `mi_plot_curve()`: draw confidence bands?
+#' @param risk.table For `mi_plot_curve()`: add the numbers at risk under
+#'   the plot? They are pooled over imputations and are sums of weights for
+#'   weighted curves; see [mi_km_plot()] and [mi_risk_table()].
+#' @param ... For `mi_plot_curve()` with `risk.table = TRUE`: passed to
+#'   [mi_km_plot()] (`times`, `digits`).
 #' @return `tbl_km()`, `tbl_cif()`: a gtsummary object of class
 #'   `c("tbl_curve", "gtsummary")`. `mi_plot_curve()`: a ggplot.
 #' @export
@@ -291,7 +296,10 @@ pool_plain <- function(s, se, conf.level, z) {
 #' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 #' km <- mi_km(cc, survival::Surv(time, event) ~ treated)
 #' tbl_km(km, times = c(1, 3, 5))
-#' if (requireNamespace("ggplot2", quietly = TRUE)) mi_plot_curve(km)
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   mi_plot_curve(km)
+#'   mi_plot_curve(km, risk.table = TRUE, times = 0:5)
+#' }
 tbl_km <- function(x, times, probs = 0.5, add_p = TRUE,
                    label = "**Time {time}**") {
   check_curve(x, "km")
@@ -479,11 +487,18 @@ curve_note <- function(x, with_p) {
 
 #' @rdname tbl_km
 #' @export
-mi_plot_curve <- function(x, conf.int = TRUE) {
+mi_plot_curve <- function(x, conf.int = TRUE, risk.table = FALSE, ...) {
   if (!inherits(x, "mi_curve")) {
     cli::cli_abort("{.arg x} must come from {.fn mi_km} or {.fn mi_cif}.")
   }
+  if (!is.logical(risk.table) || length(risk.table) != 1L || is.na(risk.table)) {
+    cli::cli_abort("{.arg risk.table} must be {.code TRUE} or {.code FALSE}.")
+  }
   rlang::check_installed("ggplot2", reason = "to plot curves.")
+  if (risk.table) return(mi_km_plot(x, conf.int = conf.int, risk_table = TRUE, ...))
+  if (...length() > 0L) {
+    cli::cli_warn("Arguments in {.arg ...} are only used with {.code risk.table = TRUE}.")
+  }
   curve_plot(x, conf.int) + ggplot2::coord_cartesian(ylim = c(0, 1))
 }
 
@@ -514,22 +529,70 @@ curve_plot <- function(x, conf.int) {
     ggplot2::theme_minimal()
 }
 
-# Numbers at risk by group at `times`, averaged over imputations (sums of
-# weights when the curves are weighted).
+# Numbers at risk and cumulative numbers of events and censorings by group
+# at `times`, averaged over imputations (sums of weights when the curves are
+# weighted).
 risk_table <- function(x, times) {
+  times <- sort(unique(times))
   per <- lapply(x$fits, function(f) {
     sm <- summary(f, times = times, extend = TRUE)
-    n <- if (is.matrix(sm$n.risk)) sm$n.risk[, 1] else sm$n.risk
+    first_col <- function(v) if (is.matrix(v)) v[, 1] else v
+    n <- first_col(sm$n.risk)
+    ev <- if (is.matrix(sm$n.event)) rowSums(sm$n.event) else sm$n.event
+    ce <- first_col(sm$n.censor %||% rep(0, length(n)))
     strata <- if (is.null(sm$strata)) rep("Overall", length(sm$time)) else as.character(sm$strata)
-    data.frame(strata = strata, time = sm$time, n.risk = n, stringsAsFactors = FALSE)
+    # summary() counts events and censorings since the previous time.
+    cum <- function(v) stats::ave(v, strata, FUN = cumsum)
+    data.frame(strata = strata, time = sm$time, n.risk = n, n.event = cum(ev),
+               n.censor = cum(ce), stringsAsFactors = FALSE)
   })
   out <- per[[1]]
   key <- paste(out$strata, out$time, sep = "\r")
-  n <- vapply(per, function(p) p$n.risk[match(key, paste(p$strata, p$time, sep = "\r"))],
-              numeric(length(key)))
-  out$n.risk <- rowMeans(matrix(n, nrow = length(key)), na.rm = TRUE)
+  for (v in c("n.risk", "n.event", "n.censor")) {
+    n <- vapply(per, function(p) p[[v]][match(key, paste(p$strata, p$time, sep = "\r"))],
+                numeric(length(key)))
+    out[[v]] <- rowMeans(matrix(n, nrow = length(key)), na.rm = TRUE)
+  }
   out$strata <- strata_label(out$strata)
   out
+}
+
+#' Numbers at risk, pooled over imputations
+#'
+#' `mi_risk_table()` gives the numbers at risk under a survival or
+#' cumulative incidence curve at chosen times, with the cumulative numbers
+#' of events (all causes for [mi_cif()]) and censorings up to each time. For
+#' imputed data they are averaged over imputations; for curves after
+#' matching or weighting, or with `weights`, they are sums of the weights of
+#' the patients, so they need not be whole numbers. These are the numbers
+#' drawn by [mi_km_plot()] and `mi_plot_curve(risk.table = TRUE)`.
+#'
+#' @param x An `mi_curve` from [mi_km()] or [mi_cif()].
+#' @param times Times at which to count. Defaults to about five round times
+#'   across the follow-up.
+#' @return A data frame with columns `strata`, `time`, `n.risk`, `n.event`
+#'   and `n.censor`.
+#' @export
+#' @examples
+#' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
+#' km <- mi_km(cc, survival::Surv(time, event) ~ treated)
+#' mi_risk_table(km, times = 0:5)
+mi_risk_table <- function(x, times = NULL) {
+  if (!inherits(x, "mi_curve")) {
+    cli::cli_abort("{.arg x} must come from {.fn mi_km} or {.fn mi_cif}.")
+  }
+  times <- times %||% default_risk_times(x)
+  if (!is.numeric(times) || length(times) == 0L || anyNA(times)) {
+    cli::cli_abort("{.arg times} must be numeric times.")
+  }
+  out <- risk_table(x, times)
+  rownames(out) <- NULL
+  out
+}
+
+default_risk_times <- function(x) {
+  times <- pretty(c(0, max(x$curves$time)), n = 5)
+  times[times <= max(x$curves$time)]
 }
 
 #' Plot pooled survival curves with a risk table
@@ -569,10 +632,7 @@ mi_km_plot <- function(x, times = NULL, risk_table = TRUE, conf.int = TRUE,
   rlang::check_installed("ggplot2", reason = "to plot curves.")
   p <- curve_plot(x, conf.int)
   if (!risk_table) return(p + ggplot2::coord_cartesian(ylim = c(0, 1)))
-  if (is.null(times)) {
-    times <- pretty(c(0, max(x$curves$time)), n = 5)
-    times <- times[times <= max(x$curves$time)]
-  }
+  times <- times %||% default_risk_times(x)
   if (!is.numeric(times) || anyNA(times)) {
     cli::cli_abort("{.arg times} must be numeric times.")
   }

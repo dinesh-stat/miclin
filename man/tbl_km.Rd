@@ -10,7 +10,7 @@ tbl_km(x, times, probs = 0.5, add_p = TRUE, label = "**Time {time}**")
 
 tbl_cif(x, times, probs = NULL, label = "**Time {time}**")
 
-mi_plot_curve(x, conf.int = TRUE)
+mi_plot_curve(x, conf.int = TRUE, risk.table = FALSE, ...)
 }
 \arguments{
 \item{x}{An \code{mi_curve} from \code{\link[=mi_km]{mi_km()}} or \code{\link[=mi_cif]{mi_cif()}}.}
@@ -26,6 +26,13 @@ median. Use \code{NULL} for none.}
 time.}
 
 \item{conf.int}{For \code{mi_plot_curve()}: draw confidence bands?}
+
+\item{risk.table}{For \code{mi_plot_curve()}: add the numbers at risk under
+the plot? They are pooled over imputations and are sums of weights for
+weighted curves; see \code{\link[=mi_km_plot]{mi_km_plot()}} and \code{\link[=mi_risk_table]{mi_risk_table()}}.}
+
+\item{...}{For \code{mi_plot_curve()} with \code{risk.table = TRUE}: passed to
+\code{\link[=mi_km_plot]{mi_km_plot()}} (\code{times}, \code{digits}).}
 }
 \value{
 \code{tbl_km()}, \code{tbl_cif()}: a gtsummary object of class
@@ -48,5 +55,8 @@ D1 test when the grouping has more than two levels).
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 km <- mi_km(cc, survival::Surv(time, event) ~ treated)
 tbl_km(km, times = c(1, 3, 5))
-if (requireNamespace("ggplot2", quietly = TRUE)) mi_plot_curve(km)
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  mi_plot_curve(km)
+  mi_plot_curve(km, risk.table = TRUE, times = 0:5)
+}
 }
