@@ -3,9 +3,14 @@
 
 <!-- badges: start -->
 
+[![CRAN
+status](https://www.r-pkg.org/badges/version/miclin)](https://CRAN.R-project.org/package=miclin)
+[![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/miclin)](https://CRAN.R-project.org/package=miclin)
 [![R-CMD-check](https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/dinesh-stat/miclin/graph/badge.svg)](https://app.codecov.io/gh/dinesh-stat/miclin)
+<!-- After CRAN acceptance, add a DOI badge for 10.32614/CRAN.package.miclin:
+[![DOI](https://img.shields.io/badge/DOI-10.32614/CRAN.package.miclin-1f57b6?style=flat&link=https://doi.org/10.32614/CRAN.package.miclin)](https://doi.org/10.32614/CRAN.package.miclin) -->
 <!-- badges: end -->
 
 miclin makes multiple imputation with 'mice' easy to get right in
@@ -67,7 +72,7 @@ library(survival)
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 5,
                  seed = 2026, check = FALSE)
-#> i Creating m = 5 imputations with maxit = 10 (fixed by the user).
+#> ℹ Creating m = 5 imputations with maxit = 10 (fixed by the user).
 
 ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
 w <- mi_weight(imp, ps, estimand = "ATE")
