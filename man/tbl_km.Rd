@@ -8,7 +8,7 @@
 \usage{
 tbl_km(x, times, probs = 0.5, add_p = TRUE, label = "**Time {time}**")
 
-tbl_cif(x, times, probs = NULL, label = "**Time {time}**")
+tbl_cif(x, times, probs = NULL, label = "**Time {time}**", add_p = FALSE)
 
 mi_plot_curve(x, conf.int = TRUE, risk.table = FALSE, ...)
 }
@@ -20,7 +20,7 @@ mi_plot_curve(x, conf.int = TRUE, risk.table = FALSE, ...)
 \item{probs}{Quantiles of the time to event to report; \code{0.5} gives the
 median. Use \code{NULL} for none.}
 
-\item{add_p}{For \code{tbl_km()}: add a p-value?}
+\item{add_p}{Add a p-value? For \code{tbl_cif()} this needs 'cmprsk'.}
 
 \item{label}{Label for the times columns; \code{"{time}"} is replaced by each
 time.}
@@ -49,7 +49,9 @@ For Kaplan-Meier tables \code{add_p = TRUE} adds a p-value comparing the
 groups: the log-rank test for unweighted complete data; the robust score
 test of a weighted Cox model after matching or weighting; and, for imputed
 data, the Wald test of a Cox model pooled by Rubin's rules (multivariate
-D1 test when the grouping has more than two levels).
+D1 test when the grouping has more than two levels). For cumulative
+incidence tables it adds Gray's test (\code{\link[=mi_gray_test]{mi_gray_test()}}, combined over
+imputations by the D2 rule); it is not available for weighted curves.
 }
 \examples{
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]

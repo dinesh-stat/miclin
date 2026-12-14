@@ -274,13 +274,15 @@ pool_plain <- function(s, se, conf.level, z) {
 #' groups: the log-rank test for unweighted complete data; the robust score
 #' test of a weighted Cox model after matching or weighting; and, for imputed
 #' data, the Wald test of a Cox model pooled by Rubin's rules (multivariate
-#' D1 test when the grouping has more than two levels).
+#' D1 test when the grouping has more than two levels). For cumulative
+#' incidence tables it adds Gray's test ([mi_gray_test()], combined over
+#' imputations by the D2 rule); it is not available for weighted curves.
 #'
 #' @param x An `mi_curve` from [mi_km()] or [mi_cif()].
 #' @param times Times at which to report the estimates.
 #' @param probs Quantiles of the time to event to report; `0.5` gives the
 #'   median. Use `NULL` for none.
-#' @param add_p For `tbl_km()`: add a p-value?
+#' @param add_p Add a p-value? For `tbl_cif()` this needs 'cmprsk'.
 #' @param label Label for the times columns; `"{time}"` is replaced by each
 #'   time.
 #' @param conf.int For `mi_plot_curve()`: draw confidence bands?
@@ -308,9 +310,11 @@ tbl_km <- function(x, times, probs = 0.5, add_p = TRUE,
 
 #' @rdname tbl_km
 #' @export
-tbl_cif <- function(x, times, probs = NULL, label = "**Time {time}**") {
+tbl_cif <- function(x, times, probs = NULL, label = "**Time {time}**",
+                    add_p = FALSE) {
   check_curve(x, "cif")
-  tbl_curve(x, times, probs, add_p = FALSE, label)
+  if (isTRUE(add_p) && x$weighted) gray_weighted_abort()
+  tbl_curve(x, times, probs, add_p, label)
 }
 
 check_curve <- function(x, type, call = rlang::caller_env()) {
@@ -422,6 +426,10 @@ curve_quantile <- function(cv, p, type) {
 }
 
 curve_p <- function(x) {
+  if (x$type == "cif") {
+    g <- mi_gray_test(x)
+    return(g$p.value[1])
+  }
   f <- stats::update(x$formula, . ~ .)
   if (x$m == 1L && !x$weighted) {
     d <- causal_data(x$x, 1)
@@ -478,7 +486,9 @@ curve_note <- function(x, with_p) {
   } else {
     ""
   }
-  ptest <- if (!with_p) "" else if (x$m == 1L && !x$weighted) "; p: log-rank test" else
+  ptest <- if (!with_p) "" else if (x$type == "cif") {
+    paste0("; p: Gray's test", if (x$m > 1L) " combined over imputations (D2 rule)" else "")
+  } else if (x$m == 1L && !x$weighted) "; p: log-rank test" else
     if (x$m == 1L) "; p: robust score test of a weighted Cox model" else
       "; p: Wald test of a Cox model pooled over imputations"
   paste0(what, design, pooled, ptest, ". NR = not reached.",

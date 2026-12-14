@@ -10,6 +10,11 @@
   returns them with cumulative events and censorings: averaged over
   imputations, and sums of weights for weighted curves.
 
+* `mi_gray_test()` runs Gray's test comparing cumulative incidence between
+  groups ('cmprsk'), combining the statistics over imputations with the D2
+  rule; `tbl_cif(add_p = TRUE)` adds it to cumulative incidence tables. It
+  is refused for weighted data, where `mi_finegray()` should be used.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.
