@@ -101,7 +101,7 @@ treated, and the number left unmatched is reported in model notes and
 \item{replace}{Match with replacement?}
 
 \item{treated_level}{The value of the treatment that marks the treated
-arm. Not needed when the treatment is 0/1 or logical (1 or \code{TRUE} is
+arm (for a multi-arm treatment, the focal arm of the ATT). Not needed when the treatment is 0/1 or logical (1 or \code{TRUE} is
 treated); required for factors, characters and other codings, so the
 treated arm is never guessed from the level order. The treatment is
 recoded to 0/1 (1 = treated) in the data used for matching, weighting
@@ -161,6 +161,21 @@ bounds directly, for example \code{c(0.1, 0.9)}. The propensity scores are
 those of the weighting model (or a logistic model when the method has
 none), estimated in the full sample; the weights of the patients kept are
 not re-estimated.
+}
+
+\section{Multi-arm treatments}{
+
+\code{mi_weight()} also accepts a treatment with 3 to 10 categories (a factor,
+character or whole-number column). The propensity score is then
+multinomial (\code{\link[WeightIt:weightit]{WeightIt::weightit()}} with \code{method = "glm"} fits a
+multinomial logistic model) and the estimand is the \code{"ATE"} or the
+\code{"ATT"}, whose focal arm is named with \code{treated_level}. The treatment is
+kept as a factor with the arms in level order (the first is the
+reference in outcome models), so \code{\link[=mi_model]{mi_model()}}, \code{\link[=mi_km]{mi_km()}}, \code{\link[=mi_balance]{mi_balance()}}
+and \code{\link[=mi_ess]{mi_ess()}} report every arm. \code{restrict} and the functions that
+contrast two arms on the propensity score scale (\code{\link[=mi_ps_plot]{mi_ps_plot()}},
+\code{\link[=mi_overlap]{mi_overlap()}}, \code{\link[=mi_surv_contrast]{mi_surv_contrast()}}, \code{\link[=mi_rmst]{mi_rmst()}}) are not available.
+\code{mi_match()} needs a binary treatment, as does 'MatchIt'.
 }
 
 \examples{

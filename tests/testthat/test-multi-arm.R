@@ -1,0 +1,126 @@
+multi_cc <- function() {
+  d <- cohort_cc()
+  withr::with_seed(8, {
+    u <- stats::runif(nrow(d))
+  })
+  d$arm <- factor(ifelse(d$treated == 1, ifelse(u < 0.5, "A", "B"), "Control"),
+                  levels = c("Control", "A", "B"))
+  d
+}
+
+multi_imp <- function() {
+  if (is.null(causal_cache$multi_imp)) {
+    imp <- cohort_imp()
+    withr::with_seed(8, u <- stats::runif(nrow(imp$data)))
+    arm <- factor(ifelse(imp$data$treated == 1, ifelse(u < 0.5, "A", "B"), "Control"),
+                  levels = c("Control", "A", "B"))
+    causal_cache$multi_imp <- mice::cbind(imp, data.frame(arm = arm))
+  }
+  causal_cache$multi_imp
+}
+
+mf <- function() arm ~ age + sex + diabetes + stage
+
+test_that("mi_weight() weights a multi-arm treatment like WeightIt", {
+  d <- multi_cc()
+  expect_message(w <- mi_weight(d, mf()), "3 arms")
+  ref <- WeightIt::weightit(mf(), data = d, method = "glm", estimand = "ATE",
+                            stabilize = TRUE)
+  expect_equal(w$weights, ref$weights)
+  info <- attr(w, "mi_causal_info")
+  expect_true(info$multi)
+  expect_identical(info$levels, c("Control", "A", "B"))
+  ess <- mi_ess(w)
+  expect_identical(sort(ess$arm), c("A", "B", "Control"))
+  # ATT with a focal arm
+  wt <- suppressMessages(mi_weight(d, mf(), estimand = "ATT", treated_level = "A"))
+  ref_t <- WeightIt::weightit(mf(), data = d, method = "glm", estimand = "ATT", focal = "A")
+  expect_equal(wt$weights, ref_t$weights)
+  expect_true(all(wt$weights[d$arm == "A"] == 1))
+})
+
+test_that("outcome models and curves report every arm", {
+  d <- multi_cc()
+  w <- suppressMessages(mi_weight(d, mf()))
+  fit <- mi_cox(w, survival::Surv(time, event) ~ arm)
+  s <- summary(fit)
+  expect_identical(s$term, c("armA", "armB"))
+  ref <- survival::coxph(survival::Surv(time, event) ~ arm, data = d, weights = w$weights,
+                         robust = TRUE)
+  expect_equal(unname(log(s$HR)), unname(stats::coef(ref)))
+  km <- mi_km(w, survival::Surv(time, event) ~ arm)
+  expect_length(unique(km$curves$strata), 3L)
+  tb <- tbl_km(km, times = c(1, 3))
+  expect_false(is.na(tb$table_body$p.value[1]))
+  expect_match(mi_report(w, fit), "3 arms")
+})
+
+test_that("balance is summarised by the worst pair of arms", {
+  d <- multi_cc()
+  w <- suppressMessages(mi_weight(d, mf()))
+  b <- mi_balance(w)
+  expect_true(isTRUE(attr(b, "mi_pairwise_max")))
+  pairs <- lapply(b$Pair.Balance, function(p) abs(p$Balance["age", "Diff.Adj"]))
+  expect_equal(b$Balance["age", "Diff.Adj"], max(unlist(pairs)))
+  tb <- tbl_balance(b)
+  expect_match(as.character(tb$table_styling$source_note$source_note), "pairs of arms")
+  expect_s3_class(tidy(b), "tbl_df")
+  skip_if_not_installed("ggplot2")
+  expect_s3_class(mi_love_plot(w), "ggplot")
+})
+
+test_that("multi-arm weighting works on imputed data", {
+  imp <- multi_imp()
+  wi <- suppressMessages(mi_weight(imp, arm ~ age + sex + bmi + diabetes + stage))
+  expect_true(attr(wi, "mi_causal_info")$multi)
+  fit <- mi_cox(wi, survival::Surv(time, event) ~ arm)
+  expect_s3_class(fit, "mi_pooled")
+  expect_identical(summary(fit)$term, c("armA", "armB"))
+  b <- mi_balance(wi)
+  expect_length(b$Imputation.Balance, 2L)
+  per <- vapply(1:2, function(i) b$Imputation.Balance[[i]]$Balance["bmi", "Diff.Adj"],
+                numeric(1))
+  expect_equal(b$Balance.Across.Imputations["bmi", "Max.Diff.Adj"], max(per))
+  expect_s3_class(tbl_balance(b), "gtsummary")
+  ess <- mi_ess(wi)
+  expect_true("mean" %in% ess$imputation)
+})
+
+test_that("unsupported multi-arm designs are refused clearly", {
+  d <- multi_cc()
+  expect_error(mi_match(d, mf()), "binary")
+  expect_error(suppressMessages(mi_weight(d, mf(), estimand = "ATO")), "ATE")
+  expect_error(suppressMessages(mi_weight(d, mf(), estimand = "ATT")), "focal")
+  expect_error(suppressMessages(mi_weight(d, mf(), restrict = "crump")), "restrict")
+  expect_error(suppressMessages(mi_weight(d, mf(), treated_level = "Z")), "treated_level")
+  w <- suppressMessages(mi_weight(d, mf()))
+  expect_error(mi_overlap(w), "binary treatments only")
+  expect_error(mi_rmst(w, survival::Surv(time, event) ~ arm, tau = 3), "binary treatments only")
+  expect_error(mi_surv_contrast(w, survival::Surv(time, event) ~ arm, times = 2),
+               "binary treatments only")
+  skip_if_not_installed("ggplot2")
+  expect_error(mi_ps_plot(w), "binary treatments only")
+  d$many <- sample(1:12, nrow(d), replace = TRUE)
+  expect_error(mi_weight(d, many ~ age), "3 to 10")
+})
+
+test_that("weights of a multi-arm treatment can be trimmed by arm", {
+  d <- multi_cc()
+  w <- suppressMessages(mi_weight(d, mf(), trim = 0.9))
+  for (a in levels(d$arm)) {
+    ref <- suppressMessages(mi_weight(d, mf()))
+    wa <- ref$weights[d$arm == a]
+    expect_lte(max(w$weights[d$arm == a]), stats::quantile(wa[wa > 0], 0.9) + 1e-8)
+  }
+})
+
+test_that("M-estimation accounts for the multinomial propensity score", {
+  skip_if_old_weightit()
+  d <- multi_cc()
+  w <- suppressMessages(mi_weight(d, mf()))
+  fit <- mi_bootstrap(w, survival::Surv(time, event) ~ arm, method = "mestimation")
+  expect_identical(tidy(fit)$term, c("armA", "armB"))
+  naive <- tidy(mi_cox(w, survival::Surv(time, event) ~ arm))
+  expect_equal(tidy(fit)$estimate, naive$estimate, tolerance = 1e-3)
+  expect_false(isTRUE(all.equal(tidy(fit)$std.error, naive$std.error)))
+})

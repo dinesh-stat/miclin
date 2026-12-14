@@ -37,6 +37,7 @@
 #' mi_overlap(w)
 mi_overlap <- function(x, conf.level = 0.95) {
   check_causal(x)
+  check_binary_design(x, "mi_overlap")
   info <- causal_info(x)
   m <- n_imputations(x)
   per <- lapply(seq_len(m), function(i) {

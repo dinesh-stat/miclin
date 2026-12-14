@@ -52,6 +52,15 @@
   that suggest residual confounding and, with three or more, estimates an
   empirical null distribution and calibrates the primary estimate.
 
+* `mi_weight()` supports multi-arm treatments (3 to 10 categories) with a
+  multinomial propensity score, for the ATE or the ATT of a focal arm
+  (`treated_level`), on complete and imputed data. `mi_model()`,
+  `mi_bootstrap()`, `mi_km()`, `mi_ess()`, `mi_trim_weights()`,
+  `mi_report()` and the balance functions report every arm; balance is
+  summarised by the largest absolute SMD over all pairs of arms.
+  `mi_match()` (as 'MatchIt'), `restrict`, `mi_ps_plot()`, `mi_overlap()`,
+  `mi_rmst()` and `mi_surv_contrast()` stay binary-only and say so.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.

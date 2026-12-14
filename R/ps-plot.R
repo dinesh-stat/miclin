@@ -60,6 +60,7 @@ mi_ps_plot <- function(x, type = c("density", "mirror", "histogram"),
   }
 
   causal <- is_causal(x)
+  if (causal) check_binary_design(x, "mi_ps_plot")
   if (!causal) {
     if (!is.data.frame(x) && !mice::is.mids(x)) {
       cli::cli_abort(

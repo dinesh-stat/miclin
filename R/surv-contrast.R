@@ -35,6 +35,7 @@
 mi_surv_contrast <- function(x, formula, times, type = c("km", "cif"), cause = NULL,
                              measure = c("difference", "ratio"), weights = NULL,
                              conf.level = 0.95) {
+  if (is_causal(x)) check_binary_design(x, "mi_surv_contrast")
   type <- rlang::arg_match(type)
   measure <- rlang::arg_match(measure)
   if (missing(times) || !is.numeric(times) || length(times) == 0L ||

@@ -166,7 +166,12 @@ report_causal <- function(x, threshold) {
            formatC(max(after, na.rm = TRUE), format = "f", digits = 3),
            if (max(after, na.rm = TRUE) < threshold) paste0(" (all below ", threshold, ").") else ".")
   } else ""
-  arm <- if (!is.null(info$treated)) {
+  arm <- if (isTRUE(info$multi)) {
+    paste0(" The treatment ", info$treatment, " had ", length(info$levels), " arms (",
+           paste(info$levels, collapse = ", "), "), with a multinomial propensity score",
+           if (!is.null(info$treated)) paste0("; the focal arm of the ATT was ", info$treated) else "",
+           ".")
+  } else if (!is.null(info$treated)) {
     paste0(" The treated arm was ", info$treatment, " = ", info$treated,
            " and the control arm ", info$treatment, " = ",
            paste(info$control, collapse = ", "), ".")

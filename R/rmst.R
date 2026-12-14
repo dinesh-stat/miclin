@@ -41,6 +41,7 @@
 #' w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
 #' mi_rmst(w, survival::Surv(time, event) ~ treated, tau = 5)
 mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95) {
+  if (is_causal(x)) check_binary_design(x, "mi_rmst")
   if (!is.null(tau) &&
       (!is.numeric(tau) || length(tau) != 1L || is.na(tau) || tau <= 0)) {
     cli::cli_abort("{.arg tau} must be a single positive time.")

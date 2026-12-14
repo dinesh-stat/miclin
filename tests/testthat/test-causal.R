@@ -15,8 +15,10 @@ test_that("mi_weight checks the treatment and estimand", {
   bad$treated[1] <- NA
   expect_error(mi_weight(bad, ps_formula()), "missing")
   bad <- cc
-  bad$treated <- sample(1:3, nrow(bad), replace = TRUE)
+  bad$treated <- stats::rnorm(nrow(bad))
   expect_error(mi_weight(bad, ps_formula()), "binary|two")
+  bad$treated <- sample(1:3, nrow(bad), replace = TRUE)
+  expect_error(mi_match(bad, ps_formula()), "binary")
   expect_error(mi_weight(cc, ps_formula(), estimand = "XYZ"), "estimand")
   expect_error(mi_weight(cc, ps_formula(), estimand = "ATT", stabilize = TRUE),
                "only available")

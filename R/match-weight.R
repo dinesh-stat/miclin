@@ -62,8 +62,21 @@
 #'   bound or fixed values.
 #' @param restrict Optional propensity score range: `"crump"` or a numeric
 #'   vector `c(lo, hi)`. See the section on estimands.
+#' @section Multi-arm treatments:
+#' `mi_weight()` also accepts a treatment with 3 to 10 categories (a factor,
+#' character or whole-number column). The propensity score is then
+#' multinomial ([WeightIt::weightit()] with `method = "glm"` fits a
+#' multinomial logistic model) and the estimand is the `"ATE"` or the
+#' `"ATT"`, whose focal arm is named with `treated_level`. The treatment is
+#' kept as a factor with the arms in level order (the first is the
+#' reference in outcome models), so [mi_model()], [mi_km()], [mi_balance()]
+#' and [mi_ess()] report every arm. `restrict` and the functions that
+#' contrast two arms on the propensity score scale ([mi_ps_plot()],
+#' [mi_overlap()], [mi_surv_contrast()], [mi_rmst()]) are not available.
+#' `mi_match()` needs a binary treatment, as does 'MatchIt'.
+#'
 #' @param treated_level The value of the treatment that marks the treated
-#'   arm. Not needed when the treatment is 0/1 or logical (1 or `TRUE` is
+#'   arm (for a multi-arm treatment, the focal arm of the ATT). Not needed when the treatment is 0/1 or logical (1 or `TRUE` is
 #'   treated); required for factors, characters and other codings, so the
 #'   treated arm is never guessed from the level order. The treatment is
 #'   recoded to 0/1 (1 = treated) in the data used for matching, weighting
@@ -169,12 +182,13 @@ mi_weight.mids <- function(data, formula, approach = c("within", "across"),
                            trim = NULL, restrict = NULL,
                            treated_level = NULL, ...) {
   approach <- rlang::arg_match(approach)
-  tc <- code_treatment(data, formula, treated_level)
+  tc <- code_treatment(data, formula, treated_level, multi = TRUE)
   data <- tc$data
   check_weight_args(estimand, trim, restrict)
+  extra <- multi_arm_args(tc, estimand, restrict)
   stabilize <- resolve_stabilize(stabilize, estimand)
-  args <- list(formula, datasets = as_plain_mids(data), approach = approach,
-               method = method, estimand = estimand, ...)
+  args <- c(list(formula, datasets = as_plain_mids(data), approach = approach,
+                 method = method, estimand = estimand), extra, list(...))
   if (stabilize) args$stabilize <- TRUE
   out <- quietly(do.call(MatchThem::weightthem, args))
   out$models <- lapply(seq_along(out$models), function(i) {
@@ -188,7 +202,8 @@ mi_weight.mids <- function(data, formula, approach = c("within", "across"),
     type = "weighting", approach = approach, estimand = estimand,
     formula = formula, treatment = tc$treatment, method = method,
     stabilize = stabilize, replace = FALSE, trim = trim, restrict = restrict,
-    m = length(out$models), treated = tc$treated, control = tc$control
+    m = length(out$models), treated = tc$treated, control = tc$control,
+    multi = tc$multi, levels = tc$levels
   ))
   if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", TRUE))
   out
@@ -200,11 +215,13 @@ mi_weight.data.frame <- function(data, formula, method = "glm",
                                  estimand = "ATE", stabilize = NULL,
                                  trim = NULL, restrict = NULL,
                                  treated_level = NULL, ...) {
-  tc <- code_treatment(data, formula, treated_level)
+  tc <- code_treatment(data, formula, treated_level, multi = TRUE)
   data <- tc$data
   check_weight_args(estimand, trim, restrict)
+  extra <- multi_arm_args(tc, estimand, restrict)
   stabilize <- resolve_stabilize(stabilize, estimand)
-  args <- list(formula, data = data, method = method, estimand = estimand, ...)
+  args <- c(list(formula, data = data, method = method, estimand = estimand), extra,
+            list(...))
   if (stabilize) args$stabilize <- TRUE
   out <- do.call(WeightIt::weightit, args)
   if (!is.null(restrict)) out <- restrict_weights(out, restrict, formula, data)
@@ -212,7 +229,8 @@ mi_weight.data.frame <- function(data, formula, method = "glm",
     type = "weighting", approach = NA_character_, estimand = estimand,
     formula = formula, treatment = tc$treatment, method = method,
     stabilize = stabilize, replace = FALSE, trim = trim, restrict = restrict,
-    m = 1L, data = data, treated = tc$treated, control = tc$control
+    m = 1L, data = data, treated = tc$treated, control = tc$control,
+    multi = tc$multi, levels = tc$levels
   ))
   if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", TRUE))
   out
@@ -315,7 +333,7 @@ as_mi_causal <- function(x, info) {
   x
 }
 
-check_treatment <- function(data, formula, call = rlang::caller_env()) {
+check_treatment <- function(data, formula, multi = FALSE, call = rlang::caller_env()) {
   if (!inherits(formula, "formula") || length(formula) != 3L) {
     cli::cli_abort("{.arg formula} must be a two-sided formula {.code treatment ~ covariates}.",
                    call = call)
@@ -340,25 +358,51 @@ check_treatment <- function(data, formula, call = rlang::caller_env()) {
       "x" = "It has {sum(is.na(tr))} missing value{?s}."
     ), call = call)
   }
-  if (length(unique(tr)) != 2L) {
+  k <- length(unique(tr))
+  if (k != 2L) {
+    categorical <- is.factor(tr) || is.character(tr) ||
+      (is.numeric(tr) && all(tr == round(tr)))
+    if (multi && k > 2L && k <= max_arms && categorical) return(treatment)
     cli::cli_abort(c(
-      "The treatment {.val {treatment}} must be binary.",
-      "x" = "It has {length(unique(tr))} distinct value{?s}."
+      "The treatment {.val {treatment}} must be binary{if (multi) paste0(' or have 3 to ', max_arms, ' categories') else ''}.",
+      "x" = "It has {k} distinct value{?s}.",
+      "i" = if (!multi && k > 2L) "Multi-arm treatments are supported by {.fn mi_weight} only."
     ), call = call)
   }
   treatment
 }
 
+# Largest number of arms accepted for a multi-arm (multi-category) treatment.
+max_arms <- 10L
+
 # Decide which arm is treated and recode the treatment to 0/1 (1 =
 # treated). 0/1 numbers and logicals need no `treated_level`; factors,
 # characters and other numbers do, so the treated arm is never guessed.
 # Returns the recoded data, the treatment name and both arm labels.
-treatment_coding <- function(data, formula, treated_level = NULL,
+treatment_coding <- function(data, formula, treated_level = NULL, multi = FALSE,
                              call = rlang::caller_env()) {
-  treatment <- check_treatment(data, formula, call = call)
+  treatment <- check_treatment(data, formula, multi = multi, call = call)
   tr <- data[[treatment]]
   vals <- if (is.factor(tr)) levels(droplevels(tr)) else sort(unique(tr))
   vals_chr <- as.character(vals)
+  if (length(vals) > 2L) {
+    # Multi-arm: a factor with the arms in level order; `treated_level` is
+    # the focal arm (for the ATT) and is optional.
+    if (!is.null(treated_level) &&
+        (length(treated_level) != 1L || !as.character(treated_level) %in% vals_chr)) {
+      cli::cli_abort(c(
+        "{.arg treated_level} must be one of the treatment values: {.val {vals_chr}}.",
+        "x" = "Got {.val {as.character(treated_level)}}."
+      ), call = call)
+    }
+    cli::cli_inform(c("i" = "Multi-arm treatment {.field {treatment}} with {length(vals)} arms: \
+                       {.val {vals_chr}}{if (!is.null(treated_level)) paste0('; focal arm ', treated_level) else ''}."),
+                    call = call)
+    data[[treatment]] <- factor(as.character(tr), levels = vals_chr)
+    return(list(data = data, treatment = treatment,
+                treated = if (!is.null(treated_level)) as.character(treated_level),
+                control = NULL, levels = vals_chr, multi = TRUE, recoded = TRUE))
+  }
   if (is.null(treated_level)) {
     if (is.logical(tr)) {
       treated_level <- TRUE
@@ -392,18 +436,52 @@ treatment_coding <- function(data, formula, treated_level = NULL,
   }
   data[[treatment]] <- recoded
   list(data = data, treatment = treatment, treated = treated_chr,
-       control = control_chr, recoded = !already)
+       control = control_chr, levels = c(control_chr, treated_chr), multi = FALSE,
+       recoded = !already)
 }
 
 # Apply treatment_coding() to a data frame or to the data of a mids.
-code_treatment <- function(data, formula, treated_level, call = rlang::caller_env()) {
+code_treatment <- function(data, formula, treated_level, multi = FALSE,
+                           call = rlang::caller_env()) {
   if (mice::is.mids(data)) {
-    tc <- treatment_coding(data$data, formula, treated_level, call = call)
+    tc <- treatment_coding(data$data, formula, treated_level, multi = multi, call = call)
     data$data <- tc$data
     tc$data <- data
     return(tc)
   }
-  treatment_coding(data, formula, treated_level, call = call)
+  treatment_coding(data, formula, treated_level, multi = multi, call = call)
+}
+
+# Settings for weighting a multi-arm treatment: only the ATE and the ATT
+# (with a focal arm) and no propensity score restriction.
+multi_arm_args <- function(tc, estimand, restrict, call = rlang::caller_env()) {
+  if (!isTRUE(tc$multi)) return(list())
+  est <- toupper(estimand)
+  if (!est %in% c("ATE", "ATT")) {
+    cli::cli_abort("For a multi-arm treatment {.arg estimand} must be {.val ATE} or {.val ATT}.",
+                   call = call)
+  }
+  if (!is.null(restrict)) {
+    cli::cli_abort("{.arg restrict} is not available for a multi-arm treatment.", call = call)
+  }
+  if (est == "ATT") {
+    if (is.null(tc$treated)) {
+      cli::cli_abort("For the ATT of a multi-arm treatment, name the focal arm with {.arg treated_level}.",
+                     call = call)
+    }
+    return(list(focal = tc$treated))
+  }
+  list()
+}
+
+is_multi_arm <- function(x) isTRUE(causal_info(x)$multi)
+
+check_binary_design <- function(x, fn, call = rlang::caller_env()) {
+  if (is_multi_arm(x)) {
+    cli::cli_abort("{.fn {fn}} is available for binary treatments only, not this multi-arm treatment.",
+                   call = call)
+  }
+  invisible(x)
 }
 
 is_causal <- function(x) {
@@ -430,6 +508,7 @@ causal_info <- function(x) {
   f <- stats::formula(first)
   list(type = type, approach = approach,
        estimand = first$estimand %||% first$info$estimand,
+       multi = length(unique(first$treat)) > 2L,
        formula = f, treatment = all.vars(f[[2]]),
        method = first$method %||% first$info$method %||% NA_character_,
        replace = isTRUE(first$info$replace), trim = NULL, restrict = NULL,

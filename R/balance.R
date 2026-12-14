@@ -44,9 +44,57 @@ mi_balance <- function(x, stats = c("mean.diffs", "variance.ratios", "ks.statist
   check_causal(x)
   b <- cobalt::bal.tab(strip_mi_causal(x), stats = stats, thresholds = thresholds,
                        un = un, binary = binary, ...)
+  if (is_multi_arm(x)) b <- flatten_pair_balance(b)
   attr(b, "mi_causal_info") <- causal_info(x)
   attr(b, "mi_thresholds") <- thresholds
   class(b) <- unique(c("mi_balance", class(b)))
+  b
+}
+
+# For a multi-arm treatment cobalt gives one balance table per pair of arms.
+# Summarise each covariate by its largest absolute statistic over the pairs,
+# in each imputation, and store the result where the binary-treatment code
+# reads it (`Balance`, or `Imputation.Balance` and
+# `Balance.Across.Imputations`). The pairwise tables stay in `Pair.Balance`.
+flatten_pair_balance <- function(b) {
+  pairs <- b$Pair.Balance
+  if (is.null(pairs)) return(b)
+  imputed <- !is.null(pairs[[1]]$Imputation.Balance)
+  m <- if (imputed) length(pairs[[1]]$Imputation.Balance) else 1L
+  stat_cols <- c("Diff.Un", "Diff.Adj", "V.Ratio.Un", "V.Ratio.Adj", "KS.Un", "KS.Adj")
+  worst <- function(i) {
+    tabs <- lapply(pairs, function(p) if (imputed) p$Imputation.Balance[[i]]$Balance else p$Balance)
+    base <- tabs[[1]]
+    keep <- intersect(c("Type", stat_cols), names(base))
+    out <- base[, keep, drop = FALSE]
+    for (cl in intersect(stat_cols, names(base))) {
+      vals <- vapply(tabs, function(t) base::abs(as.numeric(t[rownames(base), cl])),
+                     numeric(nrow(base)))
+      vals <- matrix(vals, nrow = nrow(base))
+      out[[cl]] <- apply(vals, 1, function(r) if (all(is.na(r))) NA_real_ else max(r, na.rm = TRUE))
+    }
+    out
+  }
+  tabs <- lapply(seq_len(m), worst)
+  if (!imputed) {
+    b$Balance <- tabs[[1]]
+  } else {
+    b$Imputation.Balance <- lapply(tabs, function(t) list(Balance = t))
+    across <- tabs[[1]][, "Type", drop = FALSE]
+    mat <- function(cl) {
+      if (!cl %in% names(tabs[[1]])) return(NULL)
+      matrix(vapply(tabs, function(t) t[[cl]], numeric(nrow(across))), nrow = nrow(across))
+    }
+    for (cl in c("Diff.Un", "Diff.Adj", "V.Ratio.Adj")) {
+      v <- mat(cl)
+      if (is.null(v)) next
+      across[[paste0("Mean.", cl)]] <- rowMeans(v)
+      across[[paste0("Min.", cl)]] <- apply(v, 1, min)
+      across[[paste0("Max.", cl)]] <- apply(v, 1, max)
+    }
+    b$Balance.Across.Imputations <- across
+  }
+  attr(b, "mi_pairwise_max") <- TRUE
   b
 }
 
@@ -128,7 +176,9 @@ tbl_balance <- function(x, threshold = NULL, ...) {
   design <- if (!is.null(info)) paste0(info$type, " (", info$estimand, ")") else "adjustment"
   tbl <- gtsummary::modify_source_note(
     tbl, paste0("SMD = standardized mean difference; binary covariates use the ",
-                "standardized difference in proportions. Balance after ", design, ".")
+                "standardized difference in proportions. Balance after ", design, ".",
+                if (isTRUE(attr(x, "mi_pairwise_max")))
+                  " Multi-arm treatment: each value is the largest absolute value over all pairs of arms." else "")
   )
   class(tbl) <- c("tbl_balance", "gtsummary")
   tbl
