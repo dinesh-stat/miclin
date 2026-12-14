@@ -41,6 +41,12 @@
   feedback into their components and a visit sequence that recomputes them
   after their components.
 
+* `mi_tipping_point()` runs a delta-adjustment sensitivity analysis over a
+  grid of shifts, optionally in one treatment arm only, and finds the
+  tipping points where the confidence interval reaches the null and where
+  the estimate crosses it. `mi_sensitivity()` gains `shift_where` to shift
+  the imputed values of a subset of patients.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.

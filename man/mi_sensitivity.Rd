@@ -17,6 +17,7 @@ mi_sensitivity(
   cause = NULL,
   seed = NULL,
   analysis = NULL,
+  shift_where = NULL,
   ...
 )
 
@@ -50,6 +51,11 @@ object with the class of \code{x}) and returns a pooled result that
 matching or weighting pipeline for every delta. When given, \code{formula}
 and \code{family} are not needed (give \code{family} to set the effect scale of
 the plot).}
+
+\item{shift_where}{Optional logical vector with one value per row of the
+data: only the imputed values of these patients are shifted, for
+example \code{imp$data$treated == 1} to shift only the treated arm. \code{NULL}
+(the default) shifts every imputed value.}
 
 \item{...}{Passed to \code{\link[=mi_model]{mi_model()}} in the default analysis.}
 

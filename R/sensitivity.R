@@ -47,6 +47,10 @@
 #'   treatment of the analysis result.
 #' @param seed Seed for the shifted imputations. Defaults to the seed of
 #'   `x`.
+#' @param shift_where Optional logical vector with one value per row of the
+#'   data: only the imputed values of these patients are shifted, for
+#'   example `imp$data$treated == 1` to shift only the treated arm. `NULL`
+#'   (the default) shifts every imputed value.
 #' @param ... Passed to [mi_model()] in the default analysis.
 #' @param object An `mi_sensitivity` object.
 #' @return An object of class `"mi_sensitivity"`: a data frame with one row
@@ -68,7 +72,7 @@
 #' }
 mi_sensitivity <- function(x, variable, delta, formula = NULL, family = "cox",
                            term = NULL, cause = NULL, seed = NULL,
-                           analysis = NULL, ...) {
+                           analysis = NULL, shift_where = NULL, ...) {
   if (!mice::is.mids(x)) {
     cli::cli_abort(c(
       "{.arg x} must be imputed data ({.cls mids}).",
@@ -89,6 +93,17 @@ mi_sensitivity <- function(x, variable, delta, formula = NULL, family = "cox",
   }
   where <- x$where[, variable] & is.na(x$data[[variable]])
   if (!any(where)) cli::cli_abort("{.val {variable}} has no imputed values.")
+  mask <- NULL
+  if (!is.null(shift_where)) {
+    if (!is.logical(shift_where) || length(shift_where) != nrow(x$data) || anyNA(shift_where)) {
+      cli::cli_abort("{.arg shift_where} must be a logical vector with one value per row of the data.")
+    }
+    if (!any(shift_where & where)) {
+      cli::cli_abort("{.arg shift_where} selects none of the imputed values of {.val {variable}}.")
+    }
+    # One 0/1 value per imputed cell, in the order mice stores them.
+    mask <- as.integer(shift_where[x$where[, variable]])
+  }
   obs <- x$data[[variable]]
   kind <- if (is.factor(obs) && nlevels(obs) == 2L) {
     "binary"
@@ -130,24 +145,29 @@ mi_sensitivity <- function(x, variable, delta, formula = NULL, family = "cox",
   }, add = TRUE)
 
   rows <- lapply(delta, function(dl) {
-    imp <- if (dl == 0) x else shifted_imputation(x, variable, kind, dl, seed)
+    imp <- if (dl == 0) x else shifted_imputation(x, variable, kind, dl, seed, mask)
     res <- analysis(imp)
     pick_term(res, term, dl, family)
   })
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
   structure(out, class = c("mi_sensitivity", "data.frame"), variable = variable,
-            kind = kind, family = family, m = x$m)
+            kind = kind, family = family, m = x$m,
+            shifted = if (is.null(mask)) "all" else "subset")
 }
 
 # Impute again with the settings of x, shifting `variable` by delta after
 # each of its imputation steps.
-shifted_imputation <- function(x, variable, kind, delta, seed) {
+shifted_imputation <- function(x, variable, kind, delta, seed, mask = NULL) {
   post <- x$post
   pred <- names(which(x$predictorMatrix[variable, ] != 0))
   # The values are written into the post command as literals, so no
-  # `post.globals` (mice 3.20.0 and later) is needed.
+  # `post.globals` (mice 3.20.0 and later) is needed. With a mask, the
+  # shift is delta for the selected cells and 0 for the others.
   dl <- sprintf("%.17g", delta)
+  if (!is.null(mask)) {
+    dl <- paste0(dl, " * c(", paste(mask, collapse = ","), ")")
+  }
   shift <- if (kind == "continuous") {
     paste0("imp[[j]][, i] <- imp[[j]][, i] + ", dl)
   } else {
@@ -219,7 +239,7 @@ print.mi_sensitivity <- function(x, ...) {
     "*" = "{attr(x, 'm')} imputation{?s}; estimates pooled by Rubin's rules."
   ))
   show <- as.data.frame(unclass(x))
-  attr(show, "variable") <- attr(show, "kind") <- attr(show, "family") <- attr(show, "m") <- NULL
+  attributes(show) <- attributes(show)[c("names", "row.names", "class")]
   show[] <- lapply(show, function(v) if (is.numeric(v)) signif(v, 3) else v)
   cli::cli_text("")
   print(show, row.names = FALSE)
@@ -230,7 +250,7 @@ print.mi_sensitivity <- function(x, ...) {
 #' @export
 tidy.mi_sensitivity <- function(x, ...) {
   out <- as.data.frame(unclass(x))
-  attr(out, "variable") <- attr(out, "kind") <- attr(out, "family") <- attr(out, "m") <- NULL
+  attributes(out) <- attributes(out)[c("names", "row.names", "class")]
   dplyr::as_tibble(out)
 }
 

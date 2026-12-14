@@ -19,7 +19,7 @@ reference:
   - title: Survival and incidence curves
     contents: [mi_km, tbl_km, mi_km_plot, mi_risk_table, mi_gray_test, mi_rmst, mi_surv_contrast]
   - title: Sensitivity analysis
-    contents: [mi_sensitivity, mi_evalue]
+    contents: [mi_sensitivity, mi_tipping_point, mi_evalue]
   - title: Other weights
     contents: [ip_weights, ipcw_split, combine_weights]
   - title: Reporting
