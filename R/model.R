@@ -118,6 +118,8 @@ mi_model <- function(x, formula,
 
   m <- n_imputations(x)
   n_used <- numeric(m)
+  dropped <- numeric(m)
+  counts <- vector("list", m)
   fits <- lapply(seq_len(m), function(i) {
     d <- causal_data(x, i)
     d$.row <- seq_len(nrow(d))
@@ -125,17 +127,27 @@ mi_model <- function(x, formula,
       check_columns(weights, d, "weights")
       d$weights <- d[[weights]]
     }
-    if (weighted) check_weights(d$weights, if (m > 1L) paste0("weights in imputation ", i) else "weights",
-                                call = env)
+    what <- if (m > 1L) paste0("weights in imputation ", i) else "weights"
+    if (weighted) {
+      check_weights(d$weights, what, call = env)
+      check_level_weights(d, formula, what, call = env)
+    }
     # Patients with weight 0 (outside a restricted range) do not contribute;
     # coxph() refuses zero weights.
     if (weighted) d <- d[d$weights > 0, , drop = FALSE]
+    ar <- analysis_rows(d, formula, extra = setdiff(cluster, ".row"))
+    d <- ar$data
+    dropped[i] <<- ar$dropped
     n_used[i] <<- nrow(d)
+    check_surv_data(d, formula, family, call = env)
     check_events(d, formula, family, cause, i, m, call = env)
+    counts[[i]] <<- events_by_level(d, formula, family, cause)
     fit_model(d, formula, family = family, weighted = weighted,
               cluster = cluster, robust = robust, ties = ties, cause = cause, ...)
   })
 
+  inform_dropped(dropped, m, call = env)
+  not_estimable <- sparse_events(counts, call = env)
   treatment <- declared_treatment(x, formula)
   out <- list(variance = variance, m = m,
               approach = if (causal) info$approach else NA_character_,
@@ -143,6 +155,8 @@ mi_model <- function(x, formula,
               estimand_label = if (causal) estimand_label(x) else NA_character_,
               design = design, family = family, treatment = treatment,
               formula = formula, cause = cause, n = mean(n_used),
+              ties = if (family %in% c("cox", "finegray")) ties,
+              not_estimable = not_estimable,
               method = if (causal) info$method else NA_character_)
   imputed <- mice::is.mids(x) || is_mi_causal(x)
   out$imputed <- imputed
@@ -251,6 +265,7 @@ fit_finegray <- function(d, formula, weighted, cluster, cause, ties, ...) {
       "i" = "Its first level is censoring; the others are the competing events."
     ), call = rlang::caller_env(2))
   }
+  check_censor_first(d[[status]], status, call = rlang::caller_env(2))
   if (!cause %in% levels(d[[status]])[-1]) {
     cli::cli_abort("{.arg cause} must be one of {.val {levels(d[[status]])[-1]}}.",
                    call = rlang::caller_env(2))
@@ -300,8 +315,12 @@ print_model_header <- function(x) {
     "*" = if (pooled && (x$m > 1L || isTRUE(x$imputed))) "{x$m} imputation{?s}; {design}." else if (isTRUE(x$imputed))
       "One imputation (no between-imputation variance); {design}." else "Complete data; {design}.",
     "*" = paste0("Variance: {x$variance}",
-                 if (pooled && x$m > 1L) "; pooled by Rubin's rules." else ".")
+                 if (pooled && x$m > 1L) "; pooled by Rubin's rules." else "."),
+    "*" = if (!is.null(x$ties)) "Ties: {x$ties} method."
   )
+  if (length(x$not_estimable)) {
+    bullets <- c(bullets, "!" = "Not estimable (no events in a group): {.field {x$not_estimable}}.")
+  }
   if (x$design %in% c("matching", "weighting") && !isTRUE(x$bootstrap)) {
     bullets <- c(bullets, "i" = trimws(fixed_weights_note(x$design)))
   }
@@ -334,7 +353,7 @@ summary.mi_pooled <- function(object, conf.level = 0.95, ...) {
     stringsAsFactors = FALSE
   )
   names(out)[2] <- effect_name(object$family)
-  out
+  blank_not_estimable(out, object)
 }
 
 #' @export
@@ -355,7 +374,7 @@ summary.mi_single <- function(object, conf.level = 0.95, ...) {
                     stringsAsFactors = FALSE)
   rownames(out) <- NULL
   names(out)[2] <- effect_name(object$family)
-  out
+  blank_not_estimable(out, object)
 }
 
 # The treatment of an analysis: the treatment of mi_match() or mi_weight(),

@@ -124,6 +124,7 @@ mi_match.mids <- function(data, formula, approach = c("within", "across"),
   approach <- rlang::arg_match(approach)
   tc <- code_treatment(data, formula, treated_level)
   data <- tc$data
+  formula <- tc$formula
   args <- list(formula = formula, datasets = as_plain_mids(data),
                approach = approach, method = method, distance = distance,
                estimand = estimand, ratio = ratio, caliper = caliper,
@@ -147,6 +148,7 @@ mi_match.data.frame <- function(data, formula, method = "nearest",
                                 replace = FALSE, treated_level = NULL, ...) {
   tc <- code_treatment(data, formula, treated_level)
   data <- tc$data
+  formula <- tc$formula
   args <- list(formula = formula, data = data, method = method,
                distance = distance, estimand = estimand, ratio = ratio,
                caliper = caliper, std.caliper = std.caliper,
@@ -184,6 +186,7 @@ mi_weight.mids <- function(data, formula, approach = c("within", "across"),
   approach <- rlang::arg_match(approach)
   tc <- code_treatment(data, formula, treated_level, multi = TRUE)
   data <- tc$data
+  formula <- tc$formula
   check_weight_args(estimand, trim, restrict)
   extra <- multi_arm_args(tc, estimand, restrict)
   stabilize <- resolve_stabilize(stabilize, estimand)
@@ -217,6 +220,7 @@ mi_weight.data.frame <- function(data, formula, method = "glm",
                                  treated_level = NULL, ...) {
   tc <- code_treatment(data, formula, treated_level, multi = TRUE)
   data <- tc$data
+  formula <- tc$formula
   check_weight_args(estimand, trim, restrict)
   extra <- multi_arm_args(tc, estimand, restrict)
   stabilize <- resolve_stabilize(stabilize, estimand)
@@ -328,6 +332,7 @@ as_plain_mids <- function(imp) {
 }
 
 as_mi_causal <- function(x, info) {
+  warn_extreme_ps(x, call = rlang::caller_env())
   class(x) <- unique(c(class(x), "mi_causal"))
   attr(x, "mi_causal_info") <- info
   x
@@ -413,7 +418,8 @@ treatment_coding <- function(data, formula, treated_level = NULL, multi = FALSE,
         "Say which arm is treated with {.arg treated_level}.",
         "x" = "The treatment {.val {treatment}} has values {.val {vals_chr}}; \\
                only 0/1 numbers and logicals are read without it.",
-        "i" = "For example {.code treated_level = {deparse(vals[length(vals)])}}."
+        "i" = "For example one of {.code treated_level = {deparse(vals[1])}} or \\
+               {.code treated_level = {deparse(vals[length(vals)])}}."
       ), call = call)
     }
   }
@@ -445,11 +451,77 @@ code_treatment <- function(data, formula, treated_level, multi = FALSE,
                            call = rlang::caller_env()) {
   if (mice::is.mids(data)) {
     tc <- treatment_coding(data$data, formula, treated_level, multi = multi, call = call)
+    tc$formula <- check_ps_covariates(data$data, formula, call = call)
+    warn_duplicate_id(data$data, attr(data, "mi_plan")$roles$id, call = call)
     data$data <- tc$data
     tc$data <- data
     return(tc)
   }
-  treatment_coding(data, formula, treated_level, multi = multi, call = call)
+  tc <- treatment_coding(data, formula, treated_level, multi = multi, call = call)
+  tc$formula <- check_ps_covariates(data, formula, call = call)
+  tc
+}
+
+# Propensity score covariates: an entirely missing covariate is an error; a
+# constant one (no information on treatment) is dropped with a message.
+check_ps_covariates <- function(data, formula, call = rlang::caller_env()) {
+  covs <- intersect(all.vars(formula[[3]]), names(data))
+  if (!length(covs)) return(formula)
+  allna <- covs[vapply(covs, function(v) all(is.na(data[[v]])), logical(1))]
+  if (length(allna)) {
+    cli::cli_abort(c(
+      "{cli::qty(length(allna))}Propensity score covariate{?s} {.field {allna}} {?is/are} missing for every patient.",
+      "i" = "Remove {cli::qty(length(allna))}{?it/them} from {.arg formula}."
+    ), call = call)
+  }
+  const <- covs[vapply(covs, function(v) {
+    length(unique(data[[v]][!is.na(data[[v]])])) < 2L
+  }, logical(1))]
+  if (!length(const)) return(formula)
+  labs <- attr(stats::terms(formula), "term.labels")
+  keep <- !vapply(labs, function(l) any(all.vars(str2lang(l)) %in% const), logical(1))
+  if (!any(keep)) {
+    cli::cli_abort("All propensity score covariates are constant: {.field {const}}.",
+                   call = call)
+  }
+  cli::cli_inform(c("i" = "{cli::qty(length(const))}Dropped constant propensity score covariate{?s} {.field {const}}."),
+                  call = call)
+  out <- stats::reformulate(labs[keep], response = formula[[2]],
+                            intercept = attr(stats::terms(formula), "intercept") == 1L)
+  environment(out) <- environment(formula)
+  out
+}
+
+warn_duplicate_id <- function(data, id, call = rlang::caller_env()) {
+  if (is.null(id) || length(id) != 1L || !id %in% names(data)) return(invisible())
+  v <- data[[id]]
+  dup <- sum(duplicated(v[!is.na(v)]))
+  if (dup > 0L) {
+    cli::cli_warn(c(
+      "The id {.field {id}} has {dup} duplicated value{?s}.",
+      "i" = "Each row should be one patient; check for repeated rows."
+    ), call = call)
+  }
+  invisible()
+}
+
+# Propensity scores outside [0.01, 0.99] signal poor overlap: say so.
+warn_extreme_ps <- function(x, call = rlang::caller_env()) {
+  objs <- if (is_mi_causal(x)) x$models else list(x)
+  ps <- lapply(objs, function(o) {
+    p <- o$ps %||% o$distance
+    if (is.numeric(p) && is.null(dim(p)) && all(p >= 0 & p <= 1, na.rm = TRUE)) p else NULL
+  })
+  k <- vapply(ps, function(p) if (is.null(p)) 0 else sum(p < 0.01 | p > 0.99, na.rm = TRUE),
+              numeric(1))
+  if (any(k > 0)) {
+    cli::cli_warn(c(
+      "{max(k)} propensity score{?s} {?is/are} below 0.01 or above 0.99\
+       {if (length(k) > 1L) ' (in at least one imputation)' else ''}.",
+      "i" = "Check the overlap with {.fn mi_overlap}; consider {.arg restrict} or {.arg trim}."
+    ), call = call)
+  }
+  invisible()
 }
 
 # Settings for weighting a multi-arm treatment: only the ATE and the ATT
@@ -530,7 +602,17 @@ causal_base_data <- function(x, call = rlang::caller_env()) {
 # Completed data for imputation i with a `weights` column. For matching,
 # only the matched rows unless `all = TRUE`.
 causal_data <- function(x, i, all = FALSE) {
-  if (is_mi_causal(x)) {
+  if (is_mi_causal(x) && length(x$models) == 1L) {
+    # MatchThem::complete() fails with a single imputation; build the same
+    # data from the one model.
+    imp <- mice::complete(x$object, action = 1L)
+    if (inherits(x, "mimids")) {
+      d <- MatchIt::match_data(x$models[[1]], data = imp, drop.unmatched = FALSE)
+    } else {
+      d <- imp
+      d$weights <- as.vector(x$models[[1]]$weights)
+    }
+  } else if (is_mi_causal(x)) {
     d <- MatchThem::complete(x, action = i)
   } else if (inherits(x, "matchit")) {
     d <- MatchIt::match_data(x, data = causal_base_data(x), drop.unmatched = FALSE)

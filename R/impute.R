@@ -95,6 +95,19 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
                       engine = c("mice", "smcfcs"), smformula = NULL,
                       smtype = NULL, rjlimit = 1000L) {
   check_data_frame(data)
+  if (!is.null(seed)) {
+    # A given seed makes the imputations reproducible without touching the
+    # user's random number stream.
+    genv <- globalenv()
+    old_seed <- if (exists(".Random.seed", genv, inherits = FALSE)) get(".Random.seed", genv) else NULL
+    on.exit({
+      if (is.null(old_seed)) {
+        if (exists(".Random.seed", genv, inherits = FALSE)) rm(".Random.seed", envir = genv)
+      } else {
+        assign(".Random.seed", old_seed, envir = genv)
+      }
+    }, add = TRUE)
+  }
   engine <- rlang::arg_match(engine)
   if (engine == "smcfcs") {
     rlang::check_installed("smcfcs", reason = "for `engine = \"smcfcs\"`.")
@@ -132,6 +145,14 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
   check_count(seed, "seed", min = 0L)
 
   d <- plan_data(data, plan)
+  empty <- names(d)[vapply(d, function(v) all(is.na(v)), logical(1))]
+  if (length(empty)) {
+    cli::cli_abort(c(
+      "{cli::qty(length(empty))}{.field {empty}} {?is/are} missing for every row and cannot be imputed.",
+      "i" = "Remove {cli::qty(length(empty))}{?it/them} from {.arg data}."
+    ))
+  }
+  warn_duplicate_id(d, plan$roles$id)
 
   start <- Sys.time()
   if (engine == "smcfcs") {

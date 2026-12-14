@@ -72,6 +72,7 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
   cluster <- if (causal && info$type == "matching" && !isTRUE(info$replace)) "subclass" else NULL
   m <- n_imputations(x)
 
+  dropped <- numeric(m)
   fits <- lapply(seq_len(m), function(i) {
     d <- causal_data(x, i)
     if (!is.null(weights)) {
@@ -79,15 +80,21 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
       d$weights <- d[[weights]]
     }
     if (weighted) {
-      check_weights(d$weights, if (m > 1L) paste0("weights in imputation ", i) else "weights",
-                    call = call)
+      what <- if (m > 1L) paste0("weights in imputation ", i) else "weights"
+      check_weights(d$weights, what, call = call)
+      check_level_weights(d, formula, what, call = call)
       d <- d[d$weights > 0, , drop = FALSE]
     }
+    ar <- analysis_rows(d, formula, extra = cluster)
+    d <- ar$data
+    dropped[i] <<- ar$dropped
+    check_surv_data(d, formula, type, call = call)
     if (type == "cif") check_status(d, formula, cause, call = call)
     warn_no_events(d, formula, type, cause, i, m, call = call)
     fit_survfit(d, formula, weighted, cluster)
   })
 
+  inform_dropped(dropped, m, call = call)
   grid <- sort(unique(unlist(lapply(fits, function(f) f$time))))
   curves <- pool_curves(fits, grid, type, cause, conf.level)
   attr(curves, "beyond") <- NULL
@@ -109,6 +116,7 @@ check_status <- function(d, formula, cause, call) {
     cli::cli_abort("The status {.val {status}} must be a factor whose first level is censoring.",
                    call = call)
   }
+  check_censor_first(d[[status]], status, call = call)
   if (is.null(cause) || !cause %in% levels(d[[status]])[-1]) {
     cli::cli_abort("{.arg cause} must be one of {.val {levels(d[[status]])[-1]}}.", call = call)
   }

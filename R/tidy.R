@@ -66,6 +66,7 @@ tidy.mi_pooled <- function(x, conf.int = TRUE, conf.level = 0.95,
                     statistic = s$statistic, df = s$df, p.value = s$p.value,
                     conf.low = s[["conf.low"]], conf.high = s[["conf.high"]],
                     fmi = x$pooled$pooled$fmi[k], stringsAsFactors = FALSE)
+  out <- blank_not_estimable(out, x)
   if (!conf.int) out$conf.low <- out$conf.high <- NULL
   dplyr::as_tibble(out)
 }
@@ -89,6 +90,7 @@ tidy.mi_single <- function(x, conf.int = TRUE, conf.level = 0.95,
                     stringsAsFactors = FALSE)
   out$estimate <- unname(out$estimate)
   rownames(out) <- NULL
+  out <- blank_not_estimable(out, x)
   if (!conf.int) out$conf.low <- out$conf.high <- NULL
   dplyr::as_tibble(out)
 }

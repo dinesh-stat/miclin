@@ -175,6 +175,7 @@ effect_estimate <- function(x, formula, treatment, ps_formula, family, estimand,
     if (!is.null(seed)) set.seed(seed)
   }
 
+  events <- vector("list", m)
   per <- lapply(seq_len(m), function(i) {
     d <- if (mice::is.mids(x)) mice::complete(x, action = i) else x
     vars <- unique(c(all.vars(formula), if (!is.null(ps_formula)) all.vars(ps_formula)))
@@ -186,13 +187,15 @@ effect_estimate <- function(x, formula, treatment, ps_formula, family, estimand,
       ), call = call)
     }
     d <- d[, vars, drop = FALSE]
+    events[[i]] <<- arm_events(d, formula, treatment, family)
     est <- effect_one(d, formula, treatment, ps_formula, family, estimand, method,
                       trim_ps, call = call)
-    if (se == "bootstrap") {
+    if (se == "bootstrap" && !all(is.na(est$q))) {
       boots <- t(vapply(seq_len(R), function(r) {
         b <- d[sample.int(nrow(d), replace = TRUE), , drop = FALSE]
-        res <- tryCatch(effect_one(b, formula, treatment, ps_formula, family, estimand,
-                                   method, trim_ps, call = call)$q,
+        res <- tryCatch(suppressWarnings(
+          effect_one(b, formula, treatment, ps_formula, family, estimand, method,
+                     trim_ps, call = call, quiet = TRUE)$q),
                         error = function(e) rep(NA_real_, length(est$q)))
         res
       }, numeric(length(est$q))))
@@ -205,6 +208,7 @@ effect_estimate <- function(x, formula, treatment, ps_formula, family, estimand,
     est
   })
 
+  sparse_arm_events(events, treatment, call = call)
   q <- do.call(rbind, lapply(per, function(p) p$q))
   u <- do.call(rbind, lapply(per, function(p) p$u))
   n <- per[[1]]$n
@@ -230,15 +234,24 @@ check_conf_level <- function(conf.level, call = rlang::caller_env()) {
 # Estimates in one data set, on the analysis scale (means, difference, log
 # ratio, log odds ratio), with their influence-function variances.
 effect_one <- function(d, formula, treatment, ps_formula, family, estimand, method,
-                       trim_ps, call) {
+                       trim_ps, call, quiet = FALSE) {
   a <- d[[treatment]]
   if (length(unique(a)) != 2L) {
     cli::cli_abort("Both treatment arms must be present.", call = call)
   }
+  ev <- arm_events(d, formula, treatment, family)
+  if (!is.null(ev) && any(ev == 0)) {
+    # No events in an arm: the contrast is not estimable.
+    qn <- c("mean_treated", "mean_control", "difference", "log_ratio",
+            if (family == "logistic") "log_odds_ratio")
+    na <- stats::setNames(rep(NA_real_, length(qn)), qn)
+    return(list(q = na, u = na, n = nrow(d), p = NA_integer_))
+  }
   fam <- switch(family, logistic = stats::binomial(), linear = stats::gaussian(),
                 poisson = stats::poisson())
   environment(formula) <- environment()
-  fit <- suppressWarnings(stats::glm(formula, family = fam, data = d))
+  fit <- glm_noting(stats::glm(formula, family = fam, data = d), "outcome model",
+                    quiet, call)
   if (!fit$converged) {
     cli::cli_warn("The outcome model did not converge.", call = call)
   }
@@ -282,7 +295,8 @@ effect_one <- function(d, formula, treatment, ps_formula, family, estimand, meth
     if0 <- target * (mu0 - psi0) / pt + drop(if_beta %*% g0)
   } else {
     environment(ps_formula) <- environment()
-    psfit <- suppressWarnings(stats::glm(ps_formula, family = stats::binomial(), data = d))
+    psfit <- glm_noting(stats::glm(ps_formula, family = stats::binomial(), data = d),
+                        "propensity score model", quiet, call)
     e <- stats::fitted(psfit)
     e <- pmin(pmax(e, trim_ps), 1 - trim_ps)
     if (estimand == "ATE") {
@@ -323,6 +337,52 @@ effect_one <- function(d, formula, treatment, ps_formula, family, estimand, meth
   u <- colSums(ifs^2) / n^2
   names(u) <- names(q)
   list(q = q, u = u, n = n, p = ncol(X) + if (method == "aipw") 1L else 0L)
+}
+
+# Run a glm and pass on its warnings (such as fitted probabilities of 0 or 1,
+# a sign of separation) as warnings that name the model.
+glm_noting <- function(expr, what, quiet, call) {
+  msgs <- character()
+  fit <- withCallingHandlers(expr, warning = function(w) {
+    msgs <<- c(msgs, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  if (!quiet && length(msgs)) {
+    msgs <- unique(msgs)
+    sep <- any(grepl("numerically 0 or 1", msgs))
+    cli::cli_warn(c(
+      "The {what} gave {cli::qty(length(msgs))}warning{?s}: {msgs}.",
+      "i" = if (sep) "Fitted probabilities of 0 or 1 suggest separation: estimates may be unstable."
+    ), call = call)
+  }
+  fit
+}
+
+# Number of events (outcome > 0) in each arm; NULL for linear outcomes.
+arm_events <- function(d, formula, treatment, family) {
+  if (family == "linear") return(NULL)
+  y <- d[[all.vars(formula[[2]])[1]]]
+  if (is.factor(y)) y <- as.integer(y) - 1L
+  a <- d[[treatment]]
+  c(treated = sum(y[a == 1] > 0), control = sum(y[a == 0] > 0))
+}
+
+sparse_arm_events <- function(events, treatment, call) {
+  events <- Filter(Negate(is.null), events)
+  if (!length(events)) return(invisible())
+  low <- do.call(pmin, events)
+  if (any(low == 0)) {
+    cli::cli_warn(c(
+      "No events in the {names(low)[low == 0]} arm of {.field {treatment}}{if (length(events) > 1L) ' (in at least one imputation)' else ''}: the effect is not estimable.",
+      "i" = "The estimates are reported as {.code NA}."
+    ), call = call)
+  } else if (any(low < 5)) {
+    cli::cli_warn(c(
+      "Fewer than 5 events in the {names(low)[low < 5]} arm of {.field {treatment}} ({low[low < 5]}).",
+      "i" = "The estimates are unstable and their intervals unreliable."
+    ), call = call)
+  }
+  invisible()
 }
 
 # Rubin's rules for each quantity; ratios on the log scale.
