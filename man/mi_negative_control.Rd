@@ -26,8 +26,8 @@ negative control, with the treatment on the right, such as
 outcome.}
 
 \item{term}{Coefficient to report. Defaults to the treatment of \code{x} (after
-matching or weighting) or the first variable on the right of each
-formula.}
+matching or weighting, or declared in \code{\link[=mi_impute]{mi_impute()}}); otherwise it must
+be given.}
 
 \item{primary}{Optional result of \code{\link[=mi_model]{mi_model()}} (or \code{\link[=mi_bootstrap]{mi_bootstrap()}}) for
 the outcome of interest, to calibrate with the empirical null.}

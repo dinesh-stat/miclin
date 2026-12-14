@@ -39,8 +39,9 @@ test_that("mi_evalue takes the treatment row of a model", {
   expect_equal(e$estimate, td$estimate[td$term == "treated"], tolerance = 1e-10)
   expect_message(utils::capture.output(print(e)), "E-value")
   lfit <- mi_model(cohort_cc(), event ~ treated, family = "logistic")
-  expect_identical(mi_evalue(lfit)$type, "OR")
-  expect_error(mi_evalue(mi_model(cohort_cc(), age ~ treated, family = "linear")),
+  expect_identical(mi_evalue(lfit, term = "treated")$type, "OR")
+  expect_error(mi_evalue(mi_model(cohort_cc(), age ~ treated, family = "linear"),
+                         term = "treated"),
                "linear")
   expect_error(mi_evalue(2), "type")
   expect_error(mi_evalue(-1, type = "RR"), "positive")
@@ -66,4 +67,34 @@ test_that("mi_evalue never falls back to another term", {
   expect_error(mi_evalue(fit3, term = "stage"), "several model terms")
   fit3$treatment <- NULL
   expect_error(mi_evalue(fit3), "no stored treatment")
+})
+
+test_that("the default term is the declared treatment, never the first variable (F5)", {
+  cc <- cohort_cc()
+  # first variable is age, not the treatment: no silent default
+  fit <- mi_model(cc, event ~ age + treated, family = "logistic")
+  expect_true(is.na(fit$treatment))
+  expect_error(mi_evalue(fit), "no stored treatment")
+  expect_identical(mi_evalue(fit, term = "treated")$term, "treated")
+  expect_error(tbl_cox_compare(fit), "include")
+  # the treatment declared in mi_impute() is used wherever it is in the formula
+  imp <- cohort_imp()
+  expect_identical(attr(imp, "mi_plan")$roles$treatment, "treated")
+  fit2 <- mi_cox(imp, survival::Surv(time, event) ~ age + treated)
+  expect_identical(fit2$treatment, "treated")
+  expect_identical(mi_evalue(fit2)$term, "treated")
+  # a declared treatment that is not in the formula is not used
+  fit3 <- mi_cox(imp, survival::Surv(time, event) ~ age)
+  expect_true(is.na(fit3$treatment))
+  # after weighting the treatment is that of mi_weight()
+  w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
+  expect_identical(mi_cox(w, survival::Surv(time, event) ~ treated)$treatment, "treated")
+})
+
+test_that("mi_sensitivity() needs term without a declared treatment (F5)", {
+  imp <- cohort_imp()
+  plain <- mice::mice(imp$data[c("age", "bmi", "treated", "egfr")], m = 2, maxit = 1,
+                      printFlag = FALSE, seed = 1)
+  expect_error(mi_sensitivity(plain, "bmi", delta = 1, formula = treated ~ bmi + age,
+                              family = "logistic"), "Give `term`")
 })

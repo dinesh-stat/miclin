@@ -76,7 +76,7 @@ test_that("a binary shift moves the imputed proportion on the log-odds scale", {
   imp2 <- mice::mice(d2[c("x_cont", "x_binf", "x_full", "trt")], m = 2, maxit = 2,
                      printFlag = FALSE, seed = 3)
   s2 <- mi_sensitivity(imp2, "x_binf", delta = c(-3, 3), formula = trt ~ x_binf,
-                       family = "logistic")
+                       family = "logistic", term = "x_binf")
   expect_identical(attr(s2, "kind"), "binary")
   hi <- shifted_imputation(imp2, "x_binf", "binary", 3, 3)
   lo <- shifted_imputation(imp2, "x_binf", "binary", -3, 3)

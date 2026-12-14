@@ -14,8 +14,8 @@ named (\verb{Crude = fit1, ...}).}
 expressions passed.}
 
 \item{include}{Name of the term to show. Defaults to each model's
-treatment (the treatment of \code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}, or the first
-variable on the right side of the Cox formula).}
+treatment (the treatment of \code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}, or declared
+in \code{\link[=mi_impute]{mi_impute()}}); give it for other models.}
 
 \item{exponentiate}{Show ratios? Defaults to \code{TRUE} except for linear models.}
 }

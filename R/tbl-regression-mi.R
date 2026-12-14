@@ -114,8 +114,8 @@ pooled_note <- function(x, exponentiate = TRUE) {
 #' @param labels Model labels. Defaults to the argument names, or to the
 #'   expressions passed.
 #' @param include Name of the term to show. Defaults to each model's
-#'   treatment (the treatment of [mi_match()] or [mi_weight()], or the first
-#'   variable on the right side of the Cox formula).
+#'   treatment (the treatment of [mi_match()] or [mi_weight()], or declared
+#'   in [mi_impute()]); give it for other models.
 #' @param exponentiate Show ratios? Defaults to `TRUE` except for linear models.
 #' @return A `tbl_stack` gtsummary object.
 #' @export
@@ -149,6 +149,10 @@ tbl_cox_compare <- function(..., labels = NULL, include = NULL,
   }
   tbls <- lapply(models, function(fit) {
     term <- include %||% fit$treatment
+    if (is.null(term) || anyNA(term)) {
+      cli::cli_abort(c("Give {.arg include}: a model has no stored treatment.",
+                       "i" = "Model terms: {.val {all.vars(fit$formula[[3]])}}."))
+    }
     expo <- exponentiate %||% (fit$family != "linear")
     gtsummary::tbl_regression(fit, exponentiate = expo,
                               include = dplyr::all_of(term))

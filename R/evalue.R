@@ -23,7 +23,9 @@
 #' @param type `"HR"`, `"OR"` or `"RR"`. Taken from the model family when
 #'   `x` is a model.
 #' @param rare Is the outcome rare? Matters for hazard and odds ratios.
-#' @param term For a model: the coefficient. Defaults to the treatment.
+#' @param term For a model: the coefficient. Defaults to the treatment (of
+#'   [mi_match()] or [mi_weight()], or declared in [mi_impute()]); for other
+#'   models give it explicitly.
 #' @param true The ratio to test against; 1 for no effect.
 #' @param ... Not used.
 #' @return An object of class `"mi_evalue"`: a data frame with `type`,
@@ -100,6 +102,7 @@ mi_evalue <- function(x, conf.low = NULL, conf.high = NULL, type = NULL,
 # `treatedTRUE`). Never falls back to another term.
 resolve_term <- function(term, terms, given = TRUE, call = rlang::caller_env()) {
   if (is.null(term) || length(term) != 1L || is.na(term)) {
+    # no stored treatment: never fall back to the first term
     cli::cli_abort(c(
       "Give {.arg term}: the model has no stored treatment.",
       "i" = "Model terms: {.val {terms}}."

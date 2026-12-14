@@ -68,12 +68,14 @@ test_that("imputed data and other families work", {
   set.seed(3)
   nc_bin <- stats::rbinom(nrow(imp$data), 1, 0.3)
   imp2 <- mice::cbind(imp, data.frame(ev3 = ev3, nc_bin = nc_bin))
-  nc <- mi_negative_control(imp2, nc_bin ~ treated + age, family = "logistic")
+  nc <- mi_negative_control(imp2, nc_bin ~ treated + age, family = "logistic",
+                            term = "treated")
   expect_identical(nrow(nc$estimates), 1L)
   expect_null(nc$null)
   expect_warning(
     mi_negative_control(imp2, list(a = nc_bin ~ treated), family = "logistic",
-                        primary = mi_model(imp2, ev3 ~ treated, family = "logistic")),
+                        primary = mi_model(imp2, ev3 ~ treated, family = "logistic"),
+                        term = "treated"),
     "three"
   )
 })
@@ -86,6 +88,7 @@ test_that("mi_negative_control() validates its input", {
   expect_error(mi_negative_control(d, list(nc_event1 ~ treated, nc_time1 ~ treated),
                                    family = c("logistic", "linear")), "separate")
   expect_error(mi_negative_control(d, nc_formulas(), primary = 1), "primary")
-  nc <- mi_negative_control(d, list(nc_event1 ~ treated + age), family = "logistic")
+  nc <- mi_negative_control(d, list(nc_event1 ~ treated + age), family = "logistic",
+                            term = "treated")
   expect_identical(nc$estimates$outcome, "nc_event1")
 })

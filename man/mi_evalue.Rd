@@ -26,7 +26,9 @@ Poisson), or a ratio estimate.}
 
 \item{rare}{Is the outcome rare? Matters for hazard and odds ratios.}
 
-\item{term}{For a model: the coefficient. Defaults to the treatment.}
+\item{term}{For a model: the coefficient. Defaults to the treatment (of
+\code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}, or declared in \code{\link[=mi_impute]{mi_impute()}}); for other
+models give it explicitly.}
 
 \item{true}{The ratio to test against; 1 for no effect.}
 

@@ -30,8 +30,8 @@
 #' @param family Model family, as in [mi_model()]: one value, or one per
 #'   outcome.
 #' @param term Coefficient to report. Defaults to the treatment of `x` (after
-#'   matching or weighting) or the first variable on the right of each
-#'   formula.
+#'   matching or weighting, or declared in [mi_impute()]); otherwise it must
+#'   be given.
 #' @param primary Optional result of [mi_model()] (or [mi_bootstrap()]) for
 #'   the outcome of interest, to calibrate with the empirical null.
 #' @param conf.level Confidence level.

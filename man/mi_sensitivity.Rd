@@ -37,9 +37,10 @@ mi_sensitivity(
 \item{formula, family, cause}{Outcome model for the default analysis,
 \code{\link[=mi_model]{mi_model()}} on the imputed data (model-based variance).}
 
-\item{term}{Coefficient to report. Defaults to the first variable on the
-right of \code{formula} (matched by name or, for a factor, by prefix), or the
-treatment of the analysis result.}
+\item{term}{Coefficient to report (matched by name or, for a factor, by
+prefix). Defaults to the treatment declared in \code{\link[=mi_impute]{mi_impute()}} when it is
+in \code{formula}, or the treatment of the analysis result; otherwise it must
+be given.}
 
 \item{seed}{Seed for the shifted imputations. Defaults to the seed of
 \code{x}.}

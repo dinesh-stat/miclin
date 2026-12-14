@@ -55,7 +55,10 @@
 #'
 #' @return With imputed data, an object of class `"mi_pooled"`: a list with
 #'   `fits` (a `mira`), `pooled` (a `mipo`), `variance` (a description),
-#'   `m`, `approach`, `estimand`, `design`, `family`, `treatment`,
+#'   `m`, `approach`, `estimand`, `design`, `family`, `treatment` (the
+#'   treatment of [mi_match()] or [mi_weight()], or the treatment declared in
+#'   [mi_impute()] when it is in the formula; otherwise `NA`, and functions
+#'   such as [mi_evalue()] then need `term`),
 #'   `formula`, `n` (patients used, averaged over imputations) and `method`.
 #'   With complete data, an object of class `"mi_single"` with
 #'   `fit` in place of `fits` and `pooled`. Both work with
@@ -133,7 +136,7 @@ mi_model <- function(x, formula,
               cluster = cluster, robust = robust, ties = ties, cause = cause, ...)
   })
 
-  treatment <- if (causal) info$treatment else all.vars(formula[[3]])[1]
+  treatment <- declared_treatment(x, formula)
   out <- list(variance = variance, m = m,
               approach = if (causal) info$approach else NA_character_,
               estimand = if (causal) info$estimand else NA_character_,
@@ -353,4 +356,14 @@ summary.mi_single <- function(object, conf.level = 0.95, ...) {
   rownames(out) <- NULL
   names(out)[2] <- effect_name(object$family)
   out
+}
+
+# The treatment of an analysis: the treatment of mi_match() or mi_weight(),
+# or the treatment role of the imputation plan when it is in the formula.
+# Never an arbitrary first variable of the formula: NA when there is none.
+declared_treatment <- function(x, formula) {
+  if (is_causal(x)) return(causal_info(x)$treatment)
+  tr <- if (mice::is.mids(x)) attr(x, "mi_plan")$roles$treatment
+  rhs <- if (inherits(formula, "formula") && length(formula) == 3L) all.vars(formula[[3]])
+  if (length(tr) == 1L && tr %in% rhs) tr else NA_character_
 }

@@ -58,7 +58,10 @@ status factor.}
 \value{
 With imputed data, an object of class \code{"mi_pooled"}: a list with
 \code{fits} (a \code{mira}), \code{pooled} (a \code{mipo}), \code{variance} (a description),
-\code{m}, \code{approach}, \code{estimand}, \code{design}, \code{family}, \code{treatment},
+\code{m}, \code{approach}, \code{estimand}, \code{design}, \code{family}, \code{treatment} (the
+treatment of \code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}, or the treatment declared in
+\code{\link[=mi_impute]{mi_impute()}} when it is in the formula; otherwise \code{NA}, and functions
+such as \code{\link[=mi_evalue]{mi_evalue()}} then need \code{term}),
 \code{formula}, \code{n} (patients used, averaged over imputations) and \code{method}.
 With complete data, an object of class \code{"mi_single"} with
 \code{fit} in place of \code{fits} and \code{pooled}. Both work with

@@ -42,9 +42,10 @@
 #'   matching or weighting pipeline for every delta. When given, `formula`
 #'   and `family` are not needed (give `family` to set the effect scale of
 #'   the plot).
-#' @param term Coefficient to report. Defaults to the first variable on the
-#'   right of `formula` (matched by name or, for a factor, by prefix), or the
-#'   treatment of the analysis result.
+#' @param term Coefficient to report (matched by name or, for a factor, by
+#'   prefix). Defaults to the treatment declared in [mi_impute()] when it is
+#'   in `formula`, or the treatment of the analysis result; otherwise it must
+#'   be given.
 #' @param seed Seed for the shifted imputations. Defaults to the seed of
 #'   `x`.
 #' @param shift_where Optional logical vector with one value per row of the
@@ -121,7 +122,14 @@ mi_sensitivity <- function(x, variable, delta, formula = NULL, family = "cox",
     analysis <- function(imp) {
       do.call(mi_model, c(list(imp, formula, family = family, cause = cause), dots))
     }
-    term <- term %||% all.vars(formula[[3]])[1]
+    term <- term %||% declared_treatment(x, formula)
+    if (is.na(term)) {
+      cli::cli_abort(c(
+        "Give {.arg term}, the coefficient to report.",
+        "i" = "{.arg x} has no declared treatment in {.arg formula} \\
+               (set {.arg treatment} in {.fn mi_impute})."
+      ))
+    }
   } else if (!is.function(analysis)) {
     cli::cli_abort("{.arg analysis} must be a function of the imputed data.")
   }
