@@ -11,8 +11,12 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 # miclin
 
 <!-- badges: start -->
+[![CRAN status](https://www.r-pkg.org/badges/version/miclin)](https://CRAN.R-project.org/package=miclin)
+[![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/miclin)](https://CRAN.R-project.org/package=miclin)
 [![R-CMD-check](https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dinesh-stat/miclin/actions/workflows/R-CMD-check.yaml)
 [![Codecov test coverage](https://codecov.io/gh/dinesh-stat/miclin/graph/badge.svg)](https://app.codecov.io/gh/dinesh-stat/miclin)
+<!-- After CRAN acceptance, add a DOI badge for 10.32614/CRAN.package.miclin:
+[![DOI](https://img.shields.io/badge/DOI-10.32614/CRAN.package.miclin-1f57b6?style=flat&link=https://doi.org/10.32614/CRAN.package.miclin)](https://doi.org/10.32614/CRAN.package.miclin) -->
 <!-- badges: end -->
 
 miclin makes multiple imputation with 'mice' easy to get right in clinical
