@@ -61,6 +61,57 @@
   `mi_match()` (as 'MatchIt'), `restrict`, `mi_ps_plot()`, `mi_overlap()`,
   `mi_rmst()` and `mi_surv_contrast()` stay binary-only and say so.
 
+## Fixes from an independent review
+
+* `mi_rmst()` standard errors are the infinitesimal-jackknife (influence
+  function) variance of the RMST, clustered on matched sets: they no
+  longer change when all weights are multiplied by a constant, and
+  differences use the same influence functions. Without weights they are
+  unchanged.
+
+* Curves are no longer extrapolated past the last follow-up of a group:
+  `mi_surv_contrast()` stops for such times, `tbl_km()` and `tbl_cif()`
+  show "NE" with a footnote, and `tidy()` of a curve returns `NA` with a
+  warning.
+
+* The treatment stored by `mi_model()` is that of `mi_match()` or
+  `mi_weight()`, or the treatment declared in `mi_impute()` when it is in
+  the formula; never the first variable of the formula. `mi_evalue()`,
+  `mi_sensitivity()`, `mi_negative_control()` and `tbl_cox_compare()` ask
+  for `term` (or `include`) otherwise.
+
+* Minimum versions are now gtsummary 2.1.0, MatchIt 4.7.0, mice 3.17.0
+  and WeightIt 2.2.0, tested in a new continuous integration job.
+
+* Input validation: survival times must be positive and finite; a factor
+  event in a Cox model or Kaplan-Meier curve is a clear error; rows dropped
+  for missing analysis variables are reported and `n` counts the patients
+  analysed; a competing-risk status must have censoring as its first
+  level; zero total weight in a group is an error; no events at a level of
+  a categorical covariate makes its effect not estimable (`NA`, with a
+  warning) and fewer than 5 events warn, also per arm in `mi_gcomp()` and
+  `mi_aipw()`, which now pass on glm separation warnings.
+
+* `mi_match()` and `mi_weight()` stop for propensity score covariates
+  missing for every patient, drop constant ones with a message, warn
+  about propensity scores outside [0.01, 0.99] and, on imputed data, about
+  duplicated ids. The `treated_level` hint no longer suggests one value.
+
+* `mi_impute()` stops for variables missing for every row, warns about
+  duplicated ids and, when `seed` is given, leaves the global random
+  number stream as it was.
+
+* A single imputation (`m = 1`) now works after `mi_match()` and
+  `mi_weight()`.
+
+* `tbl_summary_mi()` drops empty factor levels; summary table footnotes
+  state the percentage denominator, half-up rounding and that no
+  small-cell suppression is applied; curve table footnotes name the
+  confidence interval and standard error type; the model header states
+  the tie method. The documentation describes how `parallel = TRUE`
+  imputations differ from sequential ones and the run time of
+  `mi_bootstrap()`.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.
