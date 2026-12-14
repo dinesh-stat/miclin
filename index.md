@@ -61,7 +61,7 @@ library(survival)
 imp <- mi_impute(miclin_cohort, treatment = "treated", time = "time",
                  event = "event", id = "id", m_rule = "fixed", m = 5,
                  seed = 2026, check = FALSE)
-#> i Creating m = 5 imputations with maxit = 10 (fixed by the user).
+#> ℹ Creating m = 5 imputations with maxit = 10 (fixed by the user).
 
 ps <- treated ~ age + sex + bmi + diabetes + stage + smoking + egfr + crp
 w <- mi_weight(imp, ps, estimand = "ATE")
