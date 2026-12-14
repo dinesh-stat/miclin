@@ -82,6 +82,17 @@ reported, and set \code{seed} so that they can be reproduced. Smaller values are
 quick look.
 }
 
+\section{Run time}{
+
+The bootstrap refits the matching or weighting and the outcome model \code{R}
+times in each imputation, so its run time grows with \code{R}, \code{m} and the
+number of patients. As a guide, \code{R = 1000} takes about 9 to 10 minutes
+per imputation at n = 50,000 for a propensity score weighted Cox model on
+one core; \code{parallel = TRUE} spreads the resamples over the active
+'future' plan. A message gives the number of refits when it is large.
+M-estimation needs no refits and takes seconds.
+}
+
 \section{Impute, then bootstrap}{
 
 The bootstrap resamples within each completed dataset and combines with

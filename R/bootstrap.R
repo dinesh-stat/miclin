@@ -37,6 +37,15 @@
 #' reported, and set `seed` so that they can be reproduced. Smaller values are fine for a
 #' quick look.
 #'
+#' @section Run time:
+#' The bootstrap refits the matching or weighting and the outcome model `R`
+#' times in each imputation, so its run time grows with `R`, `m` and the
+#' number of patients. As a guide, `R = 1000` takes about 9 to 10 minutes
+#' per imputation at n = 50,000 for a propensity score weighted Cox model on
+#' one core; `parallel = TRUE` spreads the resamples over the active
+#' 'future' plan. A message gives the number of refits when it is large.
+#' M-estimation needs no refits and takes seconds.
+#'
 #' @section Impute, then bootstrap:
 #' The bootstrap resamples within each completed dataset and combines with
 #' Rubin's rules ("impute, then bootstrap"; Schomaker and Heumann 2018).
@@ -109,6 +118,12 @@ mi_bootstrap <- function(x, formula, family = c("cox", "logistic", "linear", "po
                      "i" = "Use {.code method = \"bootstrap\"}."))
   }
   if (parallel) rlang::check_installed("future.apply", reason = "for `parallel = TRUE`.")
+  n_pat <- length(models[[1]]$weights)
+  if (method == "bootstrap" && as.numeric(n_pat) * R * m >= 1e7) {
+    cli::cli_inform(c("i" = "The bootstrap refits the analysis {R * m} times \\
+                       ({R} resamples x {m} imputation{?s}, n = {n_pat}); this can take \\
+                       several minutes per imputation (about 10 at n = 50,000 and R = 1000)."))
+  }
 
   genv <- globalenv()
   old_seed <- if (exists(".Random.seed", genv, inherits = FALSE)) get(".Random.seed", genv) else NULL

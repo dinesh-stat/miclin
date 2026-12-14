@@ -86,6 +86,14 @@ and the first imputation otherwise.
 
 Averaged counts can be fractional. They are shown rounded to whole
 numbers, and percentages are averaged from the unrounded values.
+
+Conventions, stated in the table footnote: in tables of observed data the
+percentages are of patients with a known value (the Unknown row is
+excluded from the denominator); after imputation they are of all
+patients. Numbers are rounded half up (as \code{\link[gtsummary:style_number]{gtsummary::style_number()}}
+does). No small-cell suppression is applied: suppress small counts
+yourself before sharing tables outside the study team. Factor levels
+with no patients in the data or any imputation are dropped.
 }
 \examples{
 \donttest{

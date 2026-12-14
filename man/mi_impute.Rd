@@ -40,7 +40,11 @@ which comes from a simple heuristic (20 when any variable is over 30\%
 missing, otherwise 10); check convergence with \code{\link[=mi_check]{mi_check()}} either way.}
 
 \item{parallel}{If \code{TRUE}, run \code{\link[mice:futuremice]{mice::futuremice()}} with the active
-\code{future} plan. Needs the 'future' and 'furrr' packages.}
+\code{future} plan. Needs the 'future' and 'furrr' packages. The parallel
+streams are seeded with \code{parallelseed = seed}, so the imputations are
+reproducible for the same \code{seed}, \code{n_core} and \code{m}, but they differ
+from the sequential imputations (\code{parallel = FALSE}) with the same
+\code{seed}: the two are equally valid draws, not the same numbers.}
 
 \item{n_core}{Number of cores for \code{parallel = TRUE}.}
 

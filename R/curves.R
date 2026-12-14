@@ -538,7 +538,12 @@ curve_note <- function(x, with_p, ne = FALSE) {
   } else if (x$m == 1L && !x$weighted) "; p: log-rank test" else
     if (x$m == 1L) "; p: robust score test of a weighted Cox model" else
       "; p: Wald test of a Cox model pooled over imputations"
-  paste0(what, design, pooled, ptest, ". NR = not reached.",
+  se <- if (x$weighted) {
+    paste0("robust (infinitesimal jackknife", if (identical(x$design, "matching") && !isTRUE(causal_info(x$x)$replace)) ", clustered on matched sets" else "", ")")
+  } else if (x$type == "cif") "infinitesimal jackknife" else "Greenwood"
+  ci <- paste0(" ", round(100 * x$conf.level), "% CIs on the complementary log-log scale, with ",
+               se, " standard errors.")
+  paste0(what, design, pooled, ptest, ".", ci, " NR = not reached.",
          if (ne) " NE = not estimable: the time is beyond the last follow-up of the group." else "",
          fixed_weights_note(x$design, x$m))
 }

@@ -18,7 +18,11 @@
 #'   which comes from a simple heuristic (20 when any variable is over 30%
 #'   missing, otherwise 10); check convergence with [mi_check()] either way.
 #' @param parallel If `TRUE`, run [mice::futuremice()] with the active
-#'   `future` plan. Needs the 'future' and 'furrr' packages.
+#'   `future` plan. Needs the 'future' and 'furrr' packages. The parallel
+#'   streams are seeded with `parallelseed = seed`, so the imputations are
+#'   reproducible for the same `seed`, `n_core` and `m`, but they differ
+#'   from the sequential imputations (`parallel = FALSE`) with the same
+#'   `seed`: the two are equally valid draws, not the same numbers.
 #' @param n_core Number of cores for `parallel = TRUE`.
 #' @param seed Random seed. Strongly recommended; if `NULL`, one is drawn,
 #'   stored on the result and reported in a message.

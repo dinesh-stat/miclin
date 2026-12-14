@@ -23,6 +23,14 @@
 #' Averaged counts can be fractional. They are shown rounded to whole
 #' numbers, and percentages are averaged from the unrounded values.
 #'
+#' Conventions, stated in the table footnote: in tables of observed data the
+#' percentages are of patients with a known value (the Unknown row is
+#' excluded from the denominator); after imputation they are of all
+#' patients. Numbers are rounded half up (as [gtsummary::style_number()]
+#' does). No small-cell suppression is applied: suppress small counts
+#' yourself before sharing tables outside the study team. Factor levels
+#' with no patients in the data or any imputation are dropped.
+#'
 #' @param data A `mids` or `mi_mids` object, or a matched or weighted
 #'   object from [mi_match()] or [mi_weight()]. For the latter, statistics are
 #'   weighted with the matching or balancing weights (via
@@ -127,11 +135,16 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
                sort = sort, percent = percent)
   args <- args[!vapply(args, is.null, logical(1))]
 
-  if (show == "observed") {
-    return(summary_tbl(obs, args, missing = obs_missing))
-  }
-
   completed <- lapply(seq_len(data$m), function(i) complete_cols(data, i, cols))
+  # Factor levels with no patient in the data or any imputation would show
+  # as empty rows ("0 (0%)"): drop them everywhere.
+  keep <- used_levels(c(list(obs), completed))
+  obs <- set_levels(obs, keep)
+  completed <- lapply(completed, set_levels, keep = keep)
+
+  if (show == "observed") {
+    return(observed_note(summary_tbl(obs, args, missing = obs_missing)))
+  }
 
   # Imputation 1 fixes the types, levels, statistics and digits; every other
   # table reuses these resolved settings so the ARDs line up.
@@ -185,11 +198,11 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
                           "imputation; percentages are of all patients, as every ",
                           "value is filled in after imputation")
                  },
-                 ".")
+                 ". ", rounding_note())
   x <- gtsummary::modify_source_note(x, note)
 
   if (show == "both") {
-    observed <- summary_tbl(obs, resolved, missing = obs_missing)
+    observed <- observed_note(summary_tbl(obs, resolved, missing = obs_missing))
     return(merge_parts(
       list(observed, x),
       c("**Observed**", paste0("**Imputed (m = ", data$m, ")**"))
@@ -227,6 +240,38 @@ complete_cols <- function(imp, i, cols) {
     if (!is.null(lab)) attr(d[[v]], "label") <- lab
   }
   d
+}
+
+# Levels of each factor that occur in at least one of the data sets.
+used_levels <- function(datasets) {
+  d1 <- datasets[[1]]
+  facs <- names(d1)[vapply(d1, is.factor, logical(1))]
+  stats::setNames(lapply(facs, function(v) {
+    seen <- unique(unlist(lapply(datasets, function(d) as.character(d[[v]]))))
+    levels(d1[[v]])[levels(d1[[v]]) %in% seen]
+  }), facs)
+}
+
+set_levels <- function(d, keep) {
+  for (v in names(keep)) {
+    lab <- attr(d[[v]], "label", exact = TRUE)
+    d[[v]] <- factor(d[[v]], levels = keep[[v]], ordered = is.ordered(d[[v]]))
+    if (!is.null(lab)) attr(d[[v]], "label") <- lab
+  }
+  d
+}
+
+rounding_note <- function() {
+  "Percentages are rounded half up; no small-cell suppression is applied."
+}
+
+# Conventions of a table of observed (unimputed) data.
+observed_note <- function(x) {
+  unknown <- any(x$table_body$row_type == "missing")
+  gtsummary::modify_source_note(x, paste0(
+    if (unknown) "Percentages are of patients with a known value (Unknown excluded). " else "",
+    rounding_note()
+  ))
 }
 
 summary_tbl <- function(data, args, missing) {

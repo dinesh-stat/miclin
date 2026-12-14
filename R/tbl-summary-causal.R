@@ -17,7 +17,8 @@ tbl_summary_df <- function(data, by, include, statistic, digits, label, type,
                sort = sort, percent = percent)
   args <- args[!vapply(args, is.null, logical(1))]
   d <- data[, cols, drop = FALSE]
-  x <- summary_tbl(d, args, missing = if (missing == "original") "ifany" else "no")
+  d <- set_levels(d, used_levels(list(d)))
+  x <- observed_note(summary_tbl(d, args, missing = if (missing == "original") "ifany" else "no"))
   x$inputs_mi <- list(data = d, observed = d, by = by, include = include,
                       statistic = statistic, digits = digits, label = label,
                       type = type, value = value, sort = sort,
@@ -106,10 +107,11 @@ tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
   out <- gtsummary::modify_source_note(out, if (m > 1L) {
     paste0("Weighted statistics averaged over m = ", m, " imputations; weights from ",
            how, ", estimand ", estimand_label(x),
-           "; medians, percentiles and ranges averaged over imputations.")
+           "; medians, percentiles and ranges averaged over imputations. ",
+           rounding_note())
   } else {
     paste0("Weighted statistics; weights from ", how, ", estimand ",
-           estimand_label(x), ".")
+           estimand_label(x), ". ", rounding_note())
   })
 
   if (show == "both") {
