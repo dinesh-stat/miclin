@@ -22,6 +22,13 @@
   Kaplan-Meier curves and Cox models. `ipcw_weights()` still gives
   fixed-horizon weights.
 
+* `mi_gcomp()` (g-computation) and `mi_aipw()` (augmented inverse
+  probability weighting, doubly robust) estimate marginal treatment effects
+  (ATE, ATT, ATC) for binary, continuous and count outcomes: mean outcomes
+  per arm, difference, ratio and odds ratio, estimated in each imputation
+  and pooled by Rubin's rules, with influence-function or bootstrap
+  standard errors.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.

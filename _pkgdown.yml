@@ -14,6 +14,8 @@ reference:
     contents: [mi_balance, mi_love_plot, mi_ps_plot, mi_overlap]
   - title: Outcome models
     contents: [mi_model, mi_bootstrap, tbl_regression.mi_pooled, tbl_cox_compare, tbl_compare_cc_mi, mi_ph_test]
+  - title: Marginal effects
+    contents: [mi_gcomp]
   - title: Survival and incidence curves
     contents: [mi_km, tbl_km, mi_km_plot, mi_risk_table, mi_gray_test, mi_rmst, mi_surv_contrast]
   - title: Sensitivity analysis
