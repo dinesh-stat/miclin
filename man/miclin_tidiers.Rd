@@ -57,7 +57,8 @@
 a covariate counts as balanced.}
 
 \item{times}{For curves: times at which to report the estimates and
-numbers at risk; \code{NULL} gives the whole curve.}
+numbers at risk; \code{NULL} gives the whole curve. Times beyond the last
+follow-up of a group give \code{NA} estimates, with a warning.}
 }
 \value{
 A data frame (tibble).

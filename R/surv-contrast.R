@@ -16,7 +16,10 @@
 #' @inheritParams mi_rmst
 #' @param formula `Surv(time, event) ~ group` for `type = "km"`, or
 #'   `Surv(time, status) ~ group` with a factor status for `type = "cif"`.
-#' @param times Times at which to compare the groups.
+#' @param times Times at which to compare the groups. They must not exceed
+#'   the last follow-up of any group (in any imputation): beyond it the
+#'   curves would be extrapolated, so `mi_surv_contrast()` stops with an
+#'   error.
 #' @param type `"km"` (survival) or `"cif"` (cumulative incidence of
 #'   `cause`).
 #' @param cause For `type = "cif"`: the event of interest.
@@ -44,6 +47,7 @@ mi_surv_contrast <- function(x, formula, times, type = c("km", "cif"), cause = N
   }
   cv <- curve_fit(x, formula, type = type, weights = weights, cause = cause,
                   conf.level = conf.level)
+  check_within_followup(cv$fits, times)
   per <- lapply(cv$fits, curve_at, times = times, type = type, cause = cause)
   groups <- unique(per[[1]]$strata)
   if (length(groups) < 2L) {

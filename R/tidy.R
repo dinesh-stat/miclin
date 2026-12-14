@@ -37,7 +37,8 @@ generics::glance
 #' @param exponentiate Report ratios? Defaults to `TRUE` for every family but
 #'   `"linear"`.
 #' @param times For curves: times at which to report the estimates and
-#'   numbers at risk; `NULL` gives the whole curve.
+#'   numbers at risk; `NULL` gives the whole curve. Times beyond the last
+#'   follow-up of a group give `NA` estimates, with a warning.
 #' @param threshold For `glance()` of a balance: the absolute SMD below which
 #'   a covariate counts as balanced.
 #' @param ... Not used.
@@ -189,6 +190,13 @@ tidy.mi_curve <- function(x, times = NULL, ...) {
     return(dplyr::as_tibble(cv))
   }
   cv <- pool_curves(x$fits, times, x$type, x$cause, x$conf.level)
+  if (any(attr(cv, "beyond"))) {
+    cli::cli_warn(c(
+      "Some {.arg times} are beyond the last follow-up of a group.",
+      "i" = "Their estimates are {.code NA}: the curve is not estimable there."
+    ))
+  }
+  attr(cv, "beyond") <- NULL
   cv$strata <- strata_label(cv$strata)
   rt <- risk_table(x, times)
   cv$n.risk <- rt$n.risk[match(paste(cv$strata, cv$time), paste(rt$strata, rt$time))]

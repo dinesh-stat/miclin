@@ -25,7 +25,10 @@ mi_surv_contrast(
 \item{formula}{\code{Surv(time, event) ~ group} for \code{type = "km"}, or
 \code{Surv(time, status) ~ group} with a factor status for \code{type = "cif"}.}
 
-\item{times}{Times at which to compare the groups.}
+\item{times}{Times at which to compare the groups. They must not exceed
+the last follow-up of any group (in any imputation): beyond it the
+curves would be extrapolated, so \code{mi_surv_contrast()} stops with an
+error.}
 
 \item{type}{\code{"km"} (survival) or \code{"cif"} (cumulative incidence of
 \code{cause}).}

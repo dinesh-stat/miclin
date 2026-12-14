@@ -15,7 +15,8 @@ mi_plot_curve(x, conf.int = TRUE, risk.table = FALSE, ...)
 \arguments{
 \item{x}{An \code{mi_curve} from \code{\link[=mi_km]{mi_km()}} or \code{\link[=mi_cif]{mi_cif()}}.}
 
-\item{times}{Times at which to report the estimates.}
+\item{times}{Times at which to report the estimates. A time beyond the last
+follow-up of a group is shown as "NE" (not estimable), with a footnote.}
 
 \item{probs}{Quantiles of the time to event to report; \code{0.5} gives the
 median. Use \code{NULL} for none.}

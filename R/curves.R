@@ -90,6 +90,7 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
 
   grid <- sort(unique(unlist(lapply(fits, function(f) f$time))))
   curves <- pool_curves(fits, grid, type, cause, conf.level)
+  attr(curves, "beyond") <- NULL
   structure(
     list(curves = curves, fits = fits, type = type, m = m,
          design = if (causal) info$type else if (weighted) "weights" else "none",
@@ -211,8 +212,42 @@ pool_curves <- function(fits, times, type, cause, conf.level) {
   } else {
     out <- data.frame(estimate = est, conf.low = lo, conf.high = hi)
   }
-  cbind(data.frame(strata = per[[1]]$strata, time = per[[1]]$time,
-                   stringsAsFactors = FALSE), out)
+  out <- cbind(data.frame(strata = per[[1]]$strata, time = per[[1]]$time,
+                          stringsAsFactors = FALSE), out)
+  # Beyond the last follow-up of a group (in any imputation) the curve is
+  # not estimable: survfit() would carry the last value forward.
+  beyond <- out$time > stratum_last(fits)[out$strata]
+  beyond[is.na(beyond)] <- FALSE
+  out[beyond, c("estimate", "conf.low", "conf.high")] <- NA_real_
+  attr(out, "beyond") <- beyond
+  out
+}
+
+# Last follow-up time of each group (survfit stratum), the smallest over
+# imputations; named by stratum ("Overall" without groups).
+stratum_last <- function(fits) {
+  per <- lapply(fits, function(f) {
+    if (is.null(f$strata)) return(c(Overall = max(f$time)))
+    arm <- factor(rep(names(f$strata), f$strata), levels = names(f$strata))
+    vapply(split(f$time, arm), max, numeric(1))
+  })
+  nm <- names(per[[1]])
+  vapply(nm, function(k) min(vapply(per, function(p) p[[k]] %||% NA_real_, numeric(1)),
+                             na.rm = TRUE), numeric(1))
+}
+
+# Error for contrasts at times beyond the follow-up of a group.
+check_within_followup <- function(fits, times, call = rlang::caller_env()) {
+  last <- stratum_last(fits)
+  if (all(times <= min(last))) return(invisible())
+  bad <- names(last)[vapply(last, function(l) any(times > l), logical(1))]
+  cli::cli_abort(c(
+    "{.arg times} goes beyond the follow-up of {cli::qty(length(bad))}group{?s} \
+     {.val {strata_label(bad)}}.",
+    "x" = "The shortest per-group follow-up is {signif(min(last), 4)}; the curves \
+           would be extrapolated past it.",
+    "i" = "Choose times <= {signif(min(last), 4)}."
+  ), call = call)
 }
 
 # Pool survival probabilities on the complementary log-log scale. `n` is
@@ -279,7 +314,8 @@ pool_plain <- function(s, se, conf.level, z) {
 #' imputations by the D2 rule); it is not available for weighted curves.
 #'
 #' @param x An `mi_curve` from [mi_km()] or [mi_cif()].
-#' @param times Times at which to report the estimates.
+#' @param times Times at which to report the estimates. A time beyond the last
+#'   follow-up of a group is shown as "NE" (not estimable), with a footnote.
 #' @param probs Quantiles of the time to event to report; `0.5` gives the
 #'   median. Use `NULL` for none.
 #' @param add_p Add a p-value? For `tbl_cif()` this needs 'cmprsk'.
@@ -333,18 +369,20 @@ tbl_curve <- function(x, times, probs, add_p, label) {
   }
   at <- pool_curves(x$fits, times, x$type, x$cause, x$conf.level)
   strata <- unique(x$curves$strata)
-  fmt <- function(e, l, h) {
-    ifelse(is.na(e), NA_character_,
+  beyond <- attr(at, "beyond")
+  fmt <- function(e, l, h, out) {
+    ifelse(out, "NE", ifelse(is.na(e), NA_character_,
            ifelse(is.na(l),
                   paste0(gtsummary::style_percent(e, digits = 0), "%"),
                   paste0(gtsummary::style_percent(e, digits = 0), "% (",
                          gtsummary::style_percent(l, digits = 0), "%, ",
-                         gtsummary::style_percent(h, digits = 0), "%)")))
+                         gtsummary::style_percent(h, digits = 0), "%)"))))
   }
   stat_cols <- paste0("stat_", seq_along(times))
   rows <- lapply(strata, function(s) {
-    a <- at[at$strata == s, , drop = FALSE]
-    vals <- fmt(a$estimate, a$conf.low, a$conf.high)
+    sel <- at$strata == s
+    a <- at[sel, , drop = FALSE]
+    vals <- fmt(a$estimate, a$conf.low, a$conf.high, beyond[sel])
     names(vals) <- stat_cols
     q <- if (length(probs)) {
       vapply(probs, function(p) curve_quantile(x$curves[x$curves$strata == s, ], p, x$type),
@@ -400,7 +438,8 @@ tbl_curve <- function(x, times, probs, add_p, label) {
   tbl <- gtsummary::modify_table_styling(
     tbl, columns = "label", rows = row_type == "level", indent = 4L
   )
-  tbl <- gtsummary::modify_source_note(tbl, curve_note(x, add_p && has_groups))
+  tbl <- gtsummary::modify_source_note(tbl, curve_note(x, add_p && has_groups,
+                                                     ne = any(beyond)))
   class(tbl) <- c("tbl_curve", "gtsummary")
   tbl
 }
@@ -471,7 +510,7 @@ mitml_d1 <- function(q, u) {
   stats::pf(stat, k, df2, lower.tail = FALSE)
 }
 
-curve_note <- function(x, with_p) {
+curve_note <- function(x, with_p, ne = FALSE) {
   what <- if (x$type == "km") "Kaplan-Meier survival" else
     paste0("Aalen-Johansen cumulative incidence of ", x$cause)
   design <- switch(x$design,
@@ -492,6 +531,7 @@ curve_note <- function(x, with_p) {
     if (x$m == 1L) "; p: robust score test of a weighted Cox model" else
       "; p: Wald test of a Cox model pooled over imputations"
   paste0(what, design, pooled, ptest, ". NR = not reached.",
+         if (ne) " NE = not estimable: the time is beyond the last follow-up of the group." else "",
          fixed_weights_note(x$design, x$m))
 }
 
