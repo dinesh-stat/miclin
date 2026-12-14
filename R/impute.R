@@ -145,11 +145,13 @@ mi_impute <- function(data, plan = NULL, ..., covariates = NULL, maxit = NULL,
     }
     imp <- mice::futuremice(d, m = plan$m, method = plan$method,
                             predictorMatrix = plan$predictorMatrix,
+                            visitSequence = plan$visitSequence,
                             maxit = plan$maxit, n.core = n_core,
                             parallelseed = seed)
   } else {
     imp <- mice::mice(d, m = plan$m, method = plan$method,
                       predictorMatrix = plan$predictorMatrix,
+                      visitSequence = plan$visitSequence,
                       maxit = plan$maxit, seed = seed, printFlag = verbose)
   }
   runtime <- difftime(Sys.time(), start, units = "secs")
@@ -284,6 +286,11 @@ force_predictors <- function(plan, covariates, call = rlang::caller_env()) {
   imputed <- plan$method != ""
   pred[imputed, force] <- 1L
   diag(pred) <- 0L
+  # Keep passive variables out of the models of their own components.
+  for (v in names(plan$passive)) {
+    pred[plan$passive[[v]], v] <- 0L
+    pred[v, ] <- 0L
+  }
   plan$predictorMatrix <- pred
   plan$roles$covariates <- unique(c(r$covariates, covariates))
   plan

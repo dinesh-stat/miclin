@@ -109,7 +109,8 @@ method_name <- function(m) {
               polr = "proportional odds regression", cart = "classification and regression trees",
               rf = "random forests", sample = "random sampling")
   out <- lookup[m]
-  ifelse(is.na(out), m, out)
+  out <- ifelse(is.na(out), m, out)
+  ifelse(startsWith(m, "~"), paste0("passive imputation (", m, ")"), out)
 }
 
 report_causal <- function(x, threshold) {

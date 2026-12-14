@@ -36,6 +36,11 @@
   `mi_check()` now says when convergence cannot be assessed because there
   are no chain statistics.
 
+* `mi_passive()` sets up passive imputation of derived variables (body
+  mass index, ratios, interactions) in a plan: mice's `~I()` method, no
+  feedback into their components and a visit sequence that recomputes them
+  after their components.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.
