@@ -6,18 +6,24 @@
 #' The RMST does not need proportional hazards and is a useful summary when
 #' survival curves cross.
 #'
-#' In each imputation the RMST and its standard error come from
-#' [survival::survfit()] (`rmean = tau`), after matching or weighting when
-#' `x` comes from [mi_match()] or [mi_weight()]. Estimates are pooled over
-#' imputations with Rubin's rules. The difference between groups has
-#' standard error \eqn{\sqrt{se_1^2 + se_2^2}}, which treats the groups as
-#' independent.
+#' In each imputation the RMST is the area under the (weighted)
+#' Kaplan-Meier curve from [survival::survfit()] (`rmean = tau`), after
+#' matching or weighting when `x` comes from [mi_match()] or [mi_weight()].
+#' Estimates are pooled over imputations with Rubin's rules.
 #'
-#' Variance: for weighted curves `survfit()` uses a robust (infinitesimal
-#' jackknife) variance that treats the weights as fixed; it ignores the
-#' estimation of the propensity score and, after matching, the pairing of
-#' the matched sets. The standard errors and intervals are therefore
-#' approximate; a bootstrap of the whole analysis is the exact alternative.
+#' Variance: the standard errors come from the influence function of the
+#' RMST (the infinitesimal jackknife, the influence of each patient on the
+#' Kaplan-Meier curve integrated from 0 to `tau`), summed over patients, or
+#' over matched sets after matching without replacement. Without weights
+#' this equals the usual `survfit()` standard error. With weights it is a
+#' robust variance that does not change when all weights are multiplied by
+#' a constant (the frequency-weight variance printed by `survfit()` does).
+#' The variance of a difference is computed from the same influence
+#' functions, so the pairing of matched sets is taken into account. The
+#' weights are treated as fixed: the estimation of the propensity score is
+#' ignored, which usually makes the intervals somewhat conservative for the
+#' ATE; a bootstrap of the whole analysis ([mi_bootstrap()]) is the exact
+#' alternative.
 #'
 #' @param x A data frame, `mids`, or a result of [mi_match()] or
 #'   [mi_weight()].
@@ -61,27 +67,32 @@ mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95) {
       "i" = "Choose {.arg tau} <= {signif(last, 4)}, or leave it out to use that value."
     ))
   }
-  per <- lapply(cv$fits, function(f) {
-    tab <- summary(f, rmean = tau)$table
+  per <- lapply(seq_along(cv$fits), function(i) {
+    tab <- summary(cv$fits[[i]], rmean = tau)$table
     if (is.null(dim(tab))) tab <- matrix(tab, nrow = 1L, dimnames = list("Overall", names(tab)))
-    list(est = tab[, "rmean"], se = tab[, "se(rmean)"], groups = rownames(tab),
-         n = tab[, "n.max"])
+    infl <- rmst_influence(rmst_data(cv, i), formula, tau, rownames(tab))
+    list(est = tab[, "rmean"], infl = infl, groups = rownames(tab), n = tab[, "n.max"])
   })
   groups <- strata_label(per[[1]]$groups)
-  est <- matrix(vapply(per, function(p) unname(p$est), numeric(length(groups))),
-                nrow = length(groups))
-  se <- matrix(vapply(per, function(p) unname(p$se), numeric(length(groups))),
-               nrow = length(groups))
-  n <- matrix(vapply(per, function(p) unname(p$n), numeric(length(groups))),
-              nrow = length(groups))
+  ng <- length(groups)
+  est <- matrix(vapply(per, function(p) unname(p$est), numeric(ng)), nrow = ng)
+  var_of <- function(p, g, ref = NULL) {
+    a <- p$infl[, g]
+    if (!is.null(ref)) a <- a - p$infl[, ref]
+    sum(a^2)
+  }
+  u <- matrix(vapply(per, function(p) vapply(seq_len(ng), var_of, numeric(1), p = p),
+                     numeric(ng)), nrow = ng)
+  n <- matrix(vapply(per, function(p) unname(p$n), numeric(ng)), nrow = ng)
   n <- rowMeans(n)
-  rows <- lapply(seq_along(groups), function(g) {
-    pool_rmst(est[g, ], se[g, ]^2, conf.level, paste("RMST", groups[g]), p = FALSE,
+  rows <- lapply(seq_len(ng), function(g) {
+    pool_rmst(est[g, ], u[g, ], conf.level, paste("RMST", groups[g]), p = FALSE,
               n = n[g])
   })
-  if (length(groups) > 1L) {
-    rows <- c(rows, lapply(seq_along(groups)[-1], function(g) {
-      pool_rmst(est[g, ] - est[1, ], se[g, ]^2 + se[1, ]^2, conf.level,
+  if (ng > 1L) {
+    rows <- c(rows, lapply(seq_len(ng)[-1], function(g) {
+      ud <- vapply(per, var_of, numeric(1), g = g, ref = 1L)
+      pool_rmst(est[g, ] - est[1, ], ud, conf.level,
                 paste(groups[g], "vs", groups[1]), p = TRUE, n = n[g] + n[1])
     }))
   }
@@ -89,6 +100,72 @@ mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95) {
   rownames(out) <- NULL
   structure(out, class = c("mi_rmst", "data.frame"), tau = tau, m = cv$m,
             design = cv$design, estimand = cv$estimand, conf.level = conf.level)
+}
+
+# Analysis data of imputation i as curve_fit() used it: weights in
+# `weights` (1 without weighting), patients with zero weight dropped, and the
+# cluster (matched set) in `.cluster`.
+rmst_data <- function(cv, i) {
+  d <- causal_data(cv$x, i)
+  if (!is.null(cv$weights)) d$weights <- d[[cv$weights]]
+  if (!cv$weighted) d$weights <- rep(1, nrow(d))
+  d <- d[d$weights > 0, , drop = FALSE]
+  matched <- cv$design == "matching" && !isTRUE(causal_info(cv$x)$replace)
+  d$.cluster <- if (matched) d$subclass else seq_len(nrow(d))
+  d
+}
+
+# Influence function of the RMST up to tau in each group: a matrix with one
+# row per cluster and one column per group (in the order of `groups`, the
+# survfit strata names). For patient i in a group with weighted risk sets
+# Y_j, weighted events D_j at event times t_j and A_j the area under the
+# Kaplan-Meier curve from t_j to tau, the influence is
+# -w_i (dN_i(t_j) A_j / (Y_j - D_j) - sum_{t_j <= T_i} A_j D_j / (Y_j (Y_j - D_j))).
+# The sum of squares is the infinitesimal-jackknife variance; it equals the
+# Greenwood-type survfit() variance without weights and does not depend on
+# the scale of the weights.
+rmst_influence <- function(d, formula, tau, groups) {
+  environment(formula) <- environment()
+  mf <- stats::model.frame(formula, data = d, na.action = stats::na.omit)
+  keep <- match(rownames(mf), rownames(d))
+  y <- mf[[1]]
+  w <- d$weights[keep]
+  cl <- d$.cluster[keep]
+  g <- if (ncol(mf) > 1L) as.character(do.call(survival::strata, as.list(mf[-1]))) else
+    rep(groups[1], nrow(mf))
+  ucl <- unique(cl)
+  out <- matrix(0, nrow = length(ucl), ncol = length(groups))
+  for (k in seq_along(groups)) {
+    sel <- g == groups[k]
+    if (!any(sel)) next
+    ifk <- rmst_if_one(y[sel, 1], y[sel, 2], w[sel], tau)
+    agg <- rowsum(ifk, cl[sel], reorder = FALSE)
+    out[match(rownames(agg), as.character(ucl)), k] <- agg[, 1]
+  }
+  out
+}
+
+rmst_if_one <- function(time, status, w, tau) {
+  tj <- sort(unique(time[status > 0 & time <= tau]))
+  if (length(tj) == 0L) return(numeric(length(time)))
+  ev <- status > 0 & time <= tau
+  # weighted number at risk just before each event time
+  ws <- w[order(time)]
+  y <- rev(cumsum(rev(ws)))[findInterval(tj, sort(time), left.open = TRUE) + 1L]
+  dd <- as.numeric(rowsum(w[ev], time[ev], reorder = TRUE)[, 1])
+  s <- cumprod(1 - dd / y)
+  # area under S from t_j to tau: S is s_j on [t_j, t_{j+1})
+  width <- diff(c(tj, tau))
+  a <- rev(cumsum(rev(s * width)))
+  # exact Kaplan-Meier derivative: d log(1 - D/Y) gives the factor 1/(Y - D)
+  rem <- y - dd
+  c1 <- ifelse(rem > 0, a / rem, 0)
+  ch <- cumsum(c1 * dd / y)
+  pos <- findInterval(time, tj)
+  term2 <- c(0, ch)[pos + 1L]
+  term1 <- numeric(length(time))
+  term1[ev] <- c1[match(time[ev], tj)]
+  -w * (term1 - term2)
 }
 
 # Largest follow-up time in each stratum of a survfit; returns the smallest.

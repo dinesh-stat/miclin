@@ -41,18 +41,24 @@ The RMST does not need proportional hazards and is a useful summary when
 survival curves cross.
 }
 \details{
-In each imputation the RMST and its standard error come from
-\code{\link[survival:survfit]{survival::survfit()}} (\code{rmean = tau}), after matching or weighting when
-\code{x} comes from \code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}. Estimates are pooled over
-imputations with Rubin's rules. The difference between groups has
-standard error \eqn{\sqrt{se_1^2 + se_2^2}}, which treats the groups as
-independent.
+In each imputation the RMST is the area under the (weighted)
+Kaplan-Meier curve from \code{\link[survival:survfit]{survival::survfit()}} (\code{rmean = tau}), after
+matching or weighting when \code{x} comes from \code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}.
+Estimates are pooled over imputations with Rubin's rules.
 
-Variance: for weighted curves \code{survfit()} uses a robust (infinitesimal
-jackknife) variance that treats the weights as fixed; it ignores the
-estimation of the propensity score and, after matching, the pairing of
-the matched sets. The standard errors and intervals are therefore
-approximate; a bootstrap of the whole analysis is the exact alternative.
+Variance: the standard errors come from the influence function of the
+RMST (the infinitesimal jackknife, the influence of each patient on the
+Kaplan-Meier curve integrated from 0 to \code{tau}), summed over patients, or
+over matched sets after matching without replacement. Without weights
+this equals the usual \code{survfit()} standard error. With weights it is a
+robust variance that does not change when all weights are multiplied by
+a constant (the frequency-weight variance printed by \code{survfit()} does).
+The variance of a difference is computed from the same influence
+functions, so the pairing of matched sets is taken into account. The
+weights are treated as fixed: the estimation of the propensity score is
+ignored, which usually makes the intervals somewhat conservative for the
+ATE; a bootstrap of the whole analysis (\code{\link[=mi_bootstrap]{mi_bootstrap()}}) is the exact
+alternative.
 }
 \examples{
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
