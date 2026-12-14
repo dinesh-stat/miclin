@@ -1,5 +1,10 @@
 # miclin (development version)
 
+* `mi_export()` writes gtsummary tables, data frames and plots to Word
+  (`.docx`, with 'flextable' and 'officer') or Excel (`.xlsx`, with
+  'openxlsx'), one heading or worksheet per table, keeping footnotes and
+  source notes.
+
 # miclin 0.2.0
 
 * Initial CRAN submission.

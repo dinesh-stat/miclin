@@ -21,7 +21,7 @@ reference:
   - title: Other weights
     contents: [ip_weights, combine_weights]
   - title: Reporting
-    contents: [mi_report, miclin_tidiers, reexports]
+    contents: [mi_report, mi_export, miclin_tidiers, reexports]
   - title: Data
     contents: [miclin_cohort]
 articles:
