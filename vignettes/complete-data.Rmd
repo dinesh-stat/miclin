@@ -87,12 +87,16 @@ mi_plot_curve(km)
 
 ## Cox models
 
+The crude model on a data frame has no declared treatment, so `include`
+names the row to show:
+
 ```{r}
 tbl_cox_compare(
   Crude = mi_cox(cc, Surv(time, event) ~ treated),
   `IPTW (ATE)` = mi_cox(w, Surv(time, event) ~ treated),
   `Overlap (ATO)` = mi_cox(o, Surv(time, event) ~ treated),
-  `Matched (ATT)` = mi_cox(mm, Surv(time, event) ~ treated)
+  `Matched (ATT)` = mi_cox(mm, Surv(time, event) ~ treated),
+  include = "treated"
 ) |>
   gtsummary::as_kable()
 ```
