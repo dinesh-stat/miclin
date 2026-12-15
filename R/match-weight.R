@@ -519,7 +519,7 @@ warn_extreme_ps <- function(x, call = rlang::caller_env()) {
       "{max(k)} propensity score{?s} {?is/are} below 0.01 or above 0.99\
        {if (length(k) > 1L) ' (in at least one imputation)' else ''}.",
       "i" = "Check the overlap with {.fn mi_overlap}; consider {.arg restrict} or {.arg trim}."
-    ), call = call)
+    ), call = call, class = "miclin_extreme_ps")
   }
   invisible()
 }

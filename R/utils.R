@@ -95,6 +95,7 @@ survival_causes <- function(event, competing = NULL, event_name = "event",
   }
   if (is.factor(event)) {
     if (nlevels(event) <= 2L) return(NULL)
+    check_censor_first(event, "event", call = call)
     causes <- levels(event)[-1]
     out <- lapply(causes, function(k) as.integer(event == k))
     names(out) <- make.names(causes)

@@ -101,7 +101,7 @@ print.mi_surv_contrast <- function(x, ...) {
       "One dataset (no pooling).",
     "*" = "Each group is compared with the first.",
     "i" = if (attr(x, "design") %in% c("matching", "weighting"))
-      trimws(fixed_weights_note(attr(x, "design")))
+      trimws(fixed_weights_note(attr(x, "design"), model = FALSE))
   ))
   show <- tidy.mi_surv_contrast(x)
   show[] <- lapply(show, function(v) if (is.numeric(v)) signif(v, 3) else v)

@@ -45,6 +45,8 @@ test_that("censoring must be the first level of a competing-risk status (S10)", 
   fml <- survival::Surv(time, status) ~ treated
   expect_error(mi_cif(cc, fml, cause = "death"), "must be censoring")
   expect_error(mi_finegray(cc, fml, cause = "death"), "must be censoring")
+  skip_if_not_installed("cmprsk")
+  expect_error(mi_gray_test(cc, fml), "must be censoring")
   cc$status <- stats::relevel(cc$status, "censored")
   expect_error(mi_cif(cc, fml, cause = "censored"), "must be one of")
   expect_s3_class(mi_cif(cc, fml, cause = "death"), "mi_curve")

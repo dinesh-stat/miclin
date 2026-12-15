@@ -75,6 +75,7 @@ mi_gray_test <- function(x, formula = NULL, cause = NULL) {
   if (!is.factor(status)) {
     cli::cli_abort("The status {.val {lhs[2]}} must be a factor whose first level is censoring.")
   }
+  check_censor_first(status, lhs[2])
   causes <- levels(status)[-1]
   cause <- cause %||% causes[1]
   if (length(cause) != 1L || !cause %in% causes) {

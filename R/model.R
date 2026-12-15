@@ -202,12 +202,13 @@ mi_finegray <- function(x, formula, cause, cluster = "auto", weights = NULL, ...
 
 # Sentence for tables and reports: robust and model-based standard errors
 # after matching or weighting treat the weights as known.
-fixed_weights_note <- function(design, m = 1L, bootstrap = FALSE) {
+fixed_weights_note <- function(design, m = 1L, bootstrap = FALSE, model = TRUE) {
   if (bootstrap || !design %in% c("matching", "weighting")) return("")
   paste0(" Standard errors treat the ", if (design == "matching") "matching" else "estimated",
          " weights as fixed and ignore the estimation of the propensity score",
          if (design == "matching") " and the matching" else "",
-         "; use mi_bootstrap() for a variance that accounts for it.")
+         if (model) "; use mi_bootstrap() for a variance that accounts for it." else
+           "; a bootstrap of the whole analysis that redoes it would account for it.")
 }
 
 describe_variance <- function(robust, cluster) {

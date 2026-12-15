@@ -545,7 +545,7 @@ curve_note <- function(x, with_p, ne = FALSE) {
                se, " standard errors.")
   paste0(what, design, pooled, ptest, ".", ci, " NR = not reached.",
          if (ne) " NE = not estimable: the time is beyond the last follow-up of the group." else "",
-         fixed_weights_note(x$design, x$m))
+         fixed_weights_note(x$design, x$m, model = FALSE))
 }
 
 #' @rdname tbl_km

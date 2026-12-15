@@ -218,7 +218,11 @@ pre_ps_data <- function(x, i, info) {
 
 # Redo the matching or weighting of x on new data, with the same settings.
 redo_ps <- function(d, info) {
-  suppressMessages(if (info$type == "weighting") {
+  # The overlap warning was given for the original data; not once per resample.
+  quiet_ps <- function(expr) {
+    withCallingHandlers(expr, miclin_extreme_ps = function(w) invokeRestart("muffleWarning"))
+  }
+  quiet_ps(suppressMessages(if (info$type == "weighting") {
     w <- mi_weight(d, info$formula, method = info$method, estimand = info$estimand,
                    stabilize = info$stabilize, trim = info$trim, restrict = info$restrict)
     tr <- info$truncate
@@ -230,7 +234,7 @@ redo_ps <- function(d, info) {
     mi_match(d, info$formula, method = info$method, estimand = info$estimand,
              ratio = info$ratio %||% 1, caliper = info$caliper,
              replace = isTRUE(info$replace))
-  })
+  }))
 }
 
 # Point estimate of the outcome model on a matched or weighted object.

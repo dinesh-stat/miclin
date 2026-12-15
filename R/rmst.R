@@ -22,8 +22,9 @@
 #' functions, so the pairing of matched sets is taken into account. The
 #' weights are treated as fixed: the estimation of the propensity score is
 #' ignored, which usually makes the intervals somewhat conservative for the
-#' ATE; a bootstrap of the whole analysis ([mi_bootstrap()]) is the exact
-#' alternative.
+#' ATE; a bootstrap of the whole analysis that refits the propensity score
+#' in each resample is the exact alternative ([mi_bootstrap()] does this
+#' for regression models, not for the RMST).
 #'
 #' @param x A data frame, `mids`, or a result of [mi_match()] or
 #'   [mi_weight()].
@@ -209,7 +210,7 @@ print.mi_rmst <- function(x, ...) {
           (Barnard-Rubin degrees of freedom); {design}." else
       "Complete data; {design}.",
     "*" = "Differences are against the first group.",
-    "i" = if (attr(x, "design") %in% c("matching", "weighting")) trimws(fixed_weights_note(attr(x, "design"), 2L))
+    "i" = if (attr(x, "design") %in% c("matching", "weighting")) trimws(fixed_weights_note(attr(x, "design"), 2L, model = FALSE))
   ))
   show <- tidy.mi_rmst(x)
   show[] <- lapply(show, function(v) if (is.numeric(v)) signif(v, 3) else v)

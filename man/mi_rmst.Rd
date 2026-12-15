@@ -57,8 +57,9 @@ The variance of a difference is computed from the same influence
 functions, so the pairing of matched sets is taken into account. The
 weights are treated as fixed: the estimation of the propensity score is
 ignored, which usually makes the intervals somewhat conservative for the
-ATE; a bootstrap of the whole analysis (\code{\link[=mi_bootstrap]{mi_bootstrap()}}) is the exact
-alternative.
+ATE; a bootstrap of the whole analysis that refits the propensity score
+in each resample is the exact alternative (\code{\link[=mi_bootstrap]{mi_bootstrap()}} does this
+for regression models, not for the RMST).
 }
 \examples{
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
