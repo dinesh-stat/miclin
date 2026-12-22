@@ -209,11 +209,19 @@ censoring_survival <- function(data, tt, cens, formula, method) {
 #' @param stabilize Multiply each weight by the Kaplan-Meier probability of
 #'   remaining uncensored at the same time, so the weights average about 1?
 #'   Only changes anything with `method = "cox"`.
+#' @param trim Optional upper quantile, such as `0.99`, at which to
+#'   truncate the weights (of intervals with a positive weight). Weights in
+#'   late intervals, where few patients remain uncensored, can be extreme;
+#'   with `method = "cox"` a warning is given when the largest weight is
+#'   above 20.
 #' @param start,weight Names of the new interval start and weight columns.
 #' @return A data frame with one row per patient and interval: the columns
 #'   of `data`, `start` (the start of the interval), the `time` column
 #'   holding its end, the `event` column set to 1 only in the interval that
-#'   ends with the event, and the weight column.
+#'   ends with the event, and the weight column. The attribute
+#'   `ipcw_summary` holds the minimum, mean, median, 99th percentile and
+#'   maximum of the positive weights (after truncation), and `ipcw_trim`
+#'   the truncation value, if any.
 #' @references Robins JM, Finkelstein DM (2000). Correcting for
 #'   noncompliance and dependent censoring in an AIDS clinical trial with
 #'   inverse probability of censoring weighted (IPCW) log-rank tests.
@@ -229,8 +237,12 @@ censoring_survival <- function(data, tt, cens, formula, method) {
 #' summary(fit)$conf.int
 ipcw_split <- function(data, time, event, formula = ~1, times = NULL,
                        method = c("km", "cox"), id = NULL, stabilize = FALSE,
-                       start = "tstart", weight = "ipcw") {
+                       trim = NULL, start = "tstart", weight = "ipcw") {
   check_data_frame(data)
+  if (!is.null(trim) && (!is.numeric(trim) || length(trim) != 1L || is.na(trim) ||
+                         trim <= 0.5 || trim >= 1)) {
+    cli::cli_abort("{.arg trim} must be an upper quantile between 0.5 and 1, such as 0.99.")
+  }
   check_columns(c(time, event, id), data, "time/event/id")
   check_one_sided(formula)
   method <- rlang::arg_match(method)
@@ -289,13 +301,36 @@ ipcw_split <- function(data, time, event, formula = ~1, times = NULL,
   w <- 1 / G(long$.time, left = TRUE, rows = long$.row)
   if (!is.null(G0)) w <- w * G0(long$.time, left = TRUE)
   w[!is.finite(w)] <- 0
+  cap <- NULL
+  if (!is.null(trim)) {
+    cap <- unname(stats::quantile(w[w > 0], trim))
+    w <- pmin(w, cap)
+  }
   long[[weight]] <- w
   long$.time <- long$.event <- long$.row <- NULL
   first <- c(if (is.null(id)) ".id" else id, start, time, event)
   long <- long[, c(intersect(first, names(long)), setdiff(names(long), first)), drop = FALSE]
   rownames(long) <- NULL
+  pos <- w[w > 0]
+  smry <- c(min = min(pos), mean = mean(pos), median = stats::median(pos),
+            q99 = unname(stats::quantile(pos, 0.99)), max = max(pos))
+  attr(long, "ipcw_summary") <- smry
+  attr(long, "ipcw_trim") <- cap
+  # Kaplan-Meier weights are equal across a risk set and cannot change the
+  # estimates, so only covariate (Cox) weights are checked.
+  if (method == "cox" && has_covs && smry[["max"]] > ipcw_extreme) {
+    cli::cli_warn(c(
+      "The largest censoring weight is {signif(smry[['max']], 3)} (mean \\
+       {signif(smry[['mean']], 3)}, 99th percentile {signif(smry[['q99']], 3)}).",
+      "i" = "Late intervals with little follow-up left get extreme weights; \\
+             consider {.arg trim} (for example {.code trim = 0.99}) or a shorter horizon."
+    ))
+  }
   long
 }
+
+# Largest censoring weight before ipcw_split() warns.
+ipcw_extreme <- 20
 
 #' Combine weights
 #'

@@ -36,8 +36,9 @@ test_that("Kaplan-Meier weights leave the Kaplan-Meier curve unchanged", {
 
 test_that("Cox weights match the fixed-horizon weights at the event times", {
   d <- ipcw_data()
-  long <- ipcw_split(d, "time", "event", formula = ~ age + stage, method = "cox",
-                     id = "id")
+  expect_warning(long <- ipcw_split(d, "time", "event", formula = ~ age + stage,
+                                    method = "cox", id = "id"),
+                 "largest censoring weight")
   fixed <- ipcw_weights(d, "time", "event", formula = ~ age + stage, method = "cox",
                         times = max(d$time))
   ev_rows <- long[long$event == 1, ]
@@ -64,7 +65,7 @@ test_that("Cox weights correct for censoring that depends on a covariate", {
   sk <- summary(survival::survfit(survival::Surv(time, event) ~ x, data = d),
                 times = 2)$surv
   standardized <- sum(sk * c(mean(x == 0), mean(x == 1)))
-  long <- ipcw_split(d, "time", "event", formula = ~x, method = "cox")
+  long <- suppressWarnings(ipcw_split(d, "time", "event", formula = ~x, method = "cox"))
   fw <- survival::survfit(survival::Surv(tstart, time, event) ~ 1, data = long,
                           weights = ipcw, id = .id)
   adj <- summary(fw, times = 2)$surv
@@ -91,4 +92,30 @@ test_that("ipcw_split() validates its input", {
   d5 <- d[, -1]
   d5$.id <- 1
   expect_error(ipcw_split(d5, "time", "event"), "give")
+})
+
+test_that("ipcw_split() summarises, truncates and warns about extreme weights (V9)", {
+  set.seed(5)
+  n <- 400
+  d <- data.frame(id = seq_len(n), x = stats::rnorm(n))
+  ct <- stats::rexp(n, exp(1.2 * d$x))
+  et <- stats::rexp(n, 0.1)
+  d$time <- pmin(ct, et, 10)
+  d$event <- as.integer(et <= pmin(ct, 10))
+  expect_warning(long <- ipcw_split(d, "time", "event", formula = ~x, method = "cox",
+                                    id = "id", stabilize = TRUE),
+                 "largest censoring weight")
+  s <- attr(long, "ipcw_summary")
+  expect_named(s, c("min", "mean", "median", "q99", "max"))
+  expect_equal(s[["max"]], max(long$ipcw))
+  tr <- suppressWarnings(ipcw_split(d, "time", "event", formula = ~x, method = "cox",
+                                    id = "id", stabilize = TRUE, trim = 0.95))
+  cap <- attr(tr, "ipcw_trim")
+  expect_equal(max(tr$ipcw), cap)
+  expect_equal(cap, unname(stats::quantile(long$ipcw[long$ipcw > 0], 0.95)))
+  expect_error(ipcw_split(d, "time", "event", trim = 2), "upper quantile")
+  cc <- miclin_cohort[, c("id", "time", "event")]
+  expect_no_warning(ipcw_split(cc, "time", "event", id = "id"))
+  expect_no_warning(ipcw_split(d, "time", "event", formula = ~x, method = "cox",
+                               id = "id", stabilize = TRUE, trim = 0.9))
 })

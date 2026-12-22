@@ -13,6 +13,7 @@ ipcw_split(
   method = c("km", "cox"),
   id = NULL,
   stabilize = FALSE,
+  trim = NULL,
   start = "tstart",
   weight = "ipcw"
 )
@@ -39,13 +40,22 @@ distinct event time.}
 remaining uncensored at the same time, so the weights average about 1?
 Only changes anything with \code{method = "cox"}.}
 
+\item{trim}{Optional upper quantile, such as \code{0.99}, at which to
+truncate the weights (of intervals with a positive weight). Weights in
+late intervals, where few patients remain uncensored, can be extreme;
+with \code{method = "cox"} a warning is given when the largest weight is
+above 20.}
+
 \item{start, weight}{Names of the new interval start and weight columns.}
 }
 \value{
 A data frame with one row per patient and interval: the columns
 of \code{data}, \code{start} (the start of the interval), the \code{time} column
 holding its end, the \code{event} column set to 1 only in the interval that
-ends with the event, and the weight column.
+ends with the event, and the weight column. The attribute
+\code{ipcw_summary} holds the minimum, mean, median, 99th percentile and
+maximum of the positive weights (after truncation), and \code{ipcw_trim}
+the truncation value, if any.
 }
 \description{
 \code{ipcw_split()} extends \code{\link[=ipcw_weights]{ipcw_weights()}} from fixed horizons to whole
