@@ -37,8 +37,9 @@
 #'   within-imputation variance in Rubin's rules. The random number stream
 #'   of the session is saved and restored.
 #'
-#' Survival outcomes are not covered: use [mi_surv_contrast()] or
-#' [mi_rmst()] after [mi_weight()] for marginal survival contrasts.
+#' For survival outcomes use [mi_gcomp_surv()] and [mi_aipw_surv()]
+#' (adjusted curves, risk differences and RMST), or [mi_surv_contrast()]
+#' and [mi_rmst()] after [mi_weight()].
 #'
 #' @param x A data frame, or a `mids` or `mi_mids` object.
 #' @param formula Outcome model formula, `outcome ~ treatment + covariates`.

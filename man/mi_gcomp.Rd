@@ -123,8 +123,9 @@ within-imputation variance in Rubin's rules. The random number stream
 of the session is saved and restored.
 }
 
-Survival outcomes are not covered: use \code{\link[=mi_surv_contrast]{mi_surv_contrast()}} or
-\code{\link[=mi_rmst]{mi_rmst()}} after \code{\link[=mi_weight]{mi_weight()}} for marginal survival contrasts.
+For survival outcomes use \code{\link[=mi_gcomp_surv]{mi_gcomp_surv()}} and \code{\link[=mi_aipw_surv]{mi_aipw_surv()}}
+(adjusted curves, risk differences and RMST), or \code{\link[=mi_surv_contrast]{mi_surv_contrast()}}
+and \code{\link[=mi_rmst]{mi_rmst()}} after \code{\link[=mi_weight]{mi_weight()}}.
 }
 
 \examples{
