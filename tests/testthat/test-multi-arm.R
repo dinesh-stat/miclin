@@ -162,3 +162,20 @@ test_that("the multi-arm variance ratio is the one farthest from 1 (V4)", {
   vr <- vapply(real$Pair.Balance, function(p) p$Balance["age", "V.Ratio.Adj"], numeric(1))
   expect_equal(real$Balance["age", "V.Ratio.Adj"], unname(vr[which.max(pmax(vr, 1 / vr))]))
 })
+
+test_that("a multi-arm ATT compares every arm with the focal arm (V5)", {
+  d <- multi_cc()
+  wt <- suppressMessages(mi_weight(d, mf(), estimand = "ATT", treated_level = "A"))
+  expect_identical(attr(wt, "mi_causal_info")$levels[1], "A")
+  fit <- mi_cox(wt, survival::Surv(time, event) ~ arm)
+  expect_setequal(tidy(fit)$term, c("armControl", "armB"))
+  expect_identical(fit$reference, "A")
+  msgs <- capture_messages(utils::capture.output(print(fit)))
+  expect_true(any(grepl("reference arm", msgs) & grepl("A", msgs)))
+  # weights do not depend on the level order
+  ref <- WeightIt::weightit(mf(), data = d, estimand = "ATT", focal = "A")
+  expect_equal(unname(wt$weights), unname(ref$weights), tolerance = 1e-8)
+  # without a focal arm the first level stays the reference
+  we <- suppressMessages(mi_weight(d, mf()))
+  expect_identical(mi_cox(we, survival::Surv(time, event) ~ arm)$reference, "Control")
+})

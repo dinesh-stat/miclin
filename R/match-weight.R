@@ -68,9 +68,12 @@
 #' multinomial ([WeightIt::weightit()] with `method = "glm"` fits a
 #' multinomial logistic model) and the estimand is the `"ATE"` or the
 #' `"ATT"`, whose focal arm is named with `treated_level`. The treatment is
-#' kept as a factor with the arms in level order (the first is the
-#' reference in outcome models), so [mi_model()], [mi_km()], [mi_balance()]
-#' and [mi_ess()] report every arm. `restrict` and the functions that
+#' kept as a factor with the arms in level order, so [mi_model()],
+#' [mi_km()], [mi_balance()] and [mi_ess()] report every arm. The first
+#' level is the reference arm of outcome models; when `treated_level` names
+#' a focal arm (needed for the ATT), it becomes the first level, so that
+#' every other arm is compared with the focal arm. The model print says
+#' which arm is the reference. `restrict` and the functions that
 #' contrast two arms on the propensity score scale ([mi_ps_plot()],
 #' [mi_overlap()], [mi_surv_contrast()], [mi_rmst()]) are not available.
 #' `mi_match()` needs a binary treatment, as does 'MatchIt'.
@@ -403,6 +406,11 @@ treatment_coding <- function(data, formula, treated_level = NULL, multi = FALSE,
     cli::cli_inform(c("i" = "Multi-arm treatment {.field {treatment}} with {length(vals)} arms: \
                        {.val {vals_chr}}{if (!is.null(treated_level)) paste0('; focal arm ', treated_level) else ''}."),
                     call = call)
+    # The focal arm, when given, is the reference level, so that outcome
+    # models compare every other arm with it (the contrasts of an ATT).
+    if (!is.null(treated_level)) {
+      vals_chr <- c(as.character(treated_level), setdiff(vals_chr, as.character(treated_level)))
+    }
     data[[treatment]] <- factor(as.character(tr), levels = vals_chr)
     return(list(data = data, treatment = treatment,
                 treated = if (!is.null(treated_level)) as.character(treated_level),

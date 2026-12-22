@@ -170,9 +170,12 @@ character or whole-number column). The propensity score is then
 multinomial (\code{\link[WeightIt:weightit]{WeightIt::weightit()}} with \code{method = "glm"} fits a
 multinomial logistic model) and the estimand is the \code{"ATE"} or the
 \code{"ATT"}, whose focal arm is named with \code{treated_level}. The treatment is
-kept as a factor with the arms in level order (the first is the
-reference in outcome models), so \code{\link[=mi_model]{mi_model()}}, \code{\link[=mi_km]{mi_km()}}, \code{\link[=mi_balance]{mi_balance()}}
-and \code{\link[=mi_ess]{mi_ess()}} report every arm. \code{restrict} and the functions that
+kept as a factor with the arms in level order, so \code{\link[=mi_model]{mi_model()}},
+\code{\link[=mi_km]{mi_km()}}, \code{\link[=mi_balance]{mi_balance()}} and \code{\link[=mi_ess]{mi_ess()}} report every arm. The first
+level is the reference arm of outcome models; when \code{treated_level} names
+a focal arm (needed for the ATT), it becomes the first level, so that
+every other arm is compared with the focal arm. The model print says
+which arm is the reference. \code{restrict} and the functions that
 contrast two arms on the propensity score scale (\code{\link[=mi_ps_plot]{mi_ps_plot()}},
 \code{\link[=mi_overlap]{mi_overlap()}}, \code{\link[=mi_surv_contrast]{mi_surv_contrast()}}, \code{\link[=mi_rmst]{mi_rmst()}}) are not available.
 \code{mi_match()} needs a binary treatment, as does 'MatchIt'.

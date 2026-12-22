@@ -156,6 +156,7 @@ mi_model <- function(x, formula,
               design = design, family = family, treatment = treatment,
               formula = formula, cause = cause, n = mean(n_used),
               ties = if (family %in% c("cox", "finegray")) ties,
+              reference = if (causal && isTRUE(info$multi)) info$levels[1],
               not_estimable = not_estimable,
               term_vars = if (length(not_estimable)) term_variables(fits[[1]]),
               method = if (causal) info$method else NA_character_)
@@ -318,7 +319,9 @@ print_model_header <- function(x) {
       "One imputation (no between-imputation variance); {design}." else "Complete data; {design}.",
     "*" = paste0("Variance: {x$variance}",
                  if (pooled && x$m > 1L) "; pooled by Rubin's rules." else "."),
-    "*" = if (!is.null(x$ties)) "Ties: {x$ties} method."
+    "*" = if (!is.null(x$ties)) "Ties: {x$ties} method.",
+    "*" = if (!is.null(x$reference)) "Multi-arm treatment {.field {x$treatment}}: each arm is \\
+          compared with the reference arm {.val {x$reference}}."
   )
   if (length(x$not_estimable)) {
     bullets <- c(bullets, "!" = "Not estimable (no events in a group): {.field {x$not_estimable}}.")
