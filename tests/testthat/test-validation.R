@@ -171,3 +171,46 @@ test_that("only the terms of a non-estimable variable are blanked (V3)", {
   expect_equal(log(td$estimate[td$term == "stage_score"]), unname(ref["stage_score"]),
                tolerance = 1e-8)
 })
+
+test_that("not-estimable blanking uses the term map on every path (V3)", {
+  mk <- function(d) {
+    d$stage <- factor(d$stage, ordered = FALSE)
+    d$stage_score <- as.numeric(d$stage) + stats::rnorm(nrow(d), 0, 0.1)
+    d
+  }
+  set.seed(4)
+  cc <- mk(val_cc())
+  cc$event[cc$stage == "IV"] <- 0L
+  f <- survival::Surv(time, event) ~ treated + stage + stage_score
+  check_fit <- function(fit) {
+    expect_false(is.null(fit$term_vars))
+    td <- tidy(fit)
+    expect_true(is.na(td$estimate[td$term == "stageIV"]))
+    expect_true(is.finite(td$estimate[td$term == "stage_score"]))
+  }
+  # weighted
+  w <- suppressMessages(mi_weight(cc, treated ~ age + sex))
+  suppressWarnings(check_fit(mi_cox(w, f)))
+  # imputed
+  d <- mk(miclin_cohort)
+  d$event[d$stage == "IV"] <- 0L
+  imp <- suppressMessages(suppressWarnings(mi_impute(
+    d[, c("id", "age", "bmi", "stage", "stage_score", "treated", "time", "event")],
+    suppressMessages(mi_recommend(d[, c("id", "age", "bmi", "stage", "stage_score",
+                                        "treated", "time", "event")],
+                                  treatment = "treated", time = "time", event = "event",
+                                  id = "id", m_rule = "fixed", m = 2)),
+    maxit = 2, seed = 1, check = FALSE)))
+  suppressWarnings(check_fit(mi_cox(imp, f)))
+  # Fine-Gray
+  cs <- add_status(cc)
+  cs$status[cs$stage == "IV" & cs$status == "relapse"] <- "censor"
+  suppressWarnings(check_fit(mi_finegray(
+    cs, survival::Surv(time, status) ~ treated + stage + stage_score, cause = "relapse")))
+  # without a map: levels are used, and with nothing known the prefix rule
+  expect_identical(not_estimable_terms(c("stageIV", "stage_score"), "stage",
+                                       levels = list(stage = c("I", "IV"))),
+                   c(TRUE, FALSE))
+  expect_identical(not_estimable_terms(c("stageIV", "stage_score"), "stage"),
+                   c(TRUE, TRUE))
+})

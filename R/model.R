@@ -159,6 +159,7 @@ mi_model <- function(x, formula,
               reference = if (causal && isTRUE(info$multi)) info$levels[1],
               not_estimable = not_estimable,
               term_vars = if (length(not_estimable)) term_variables(fits[[1]]),
+              term_levels = if (length(not_estimable)) fits[[1]]$xlevels,
               method = if (causal) info$method else NA_character_)
   imputed <- mice::is.mids(x) || is_mi_causal(x)
   out$imputed <- imputed

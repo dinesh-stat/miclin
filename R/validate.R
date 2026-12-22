@@ -183,21 +183,24 @@ term_variables <- function(fit) {
 }
 
 # Model terms belonging to variables that are not estimable: by the model's
-# term-to-variable map, else only a term named exactly like the variable or
-# the variable followed by one of its levels.
+# term-to-variable map; else a term named like the variable or the variable
+# followed by one of its levels; and when neither map nor levels are known,
+# any term starting with the variable's name (blanking too much rather than
+# showing an inestimable coefficient).
 not_estimable_terms <- function(terms, vars, map = NULL, levels = NULL) {
   if (!length(vars)) return(rep(FALSE, length(terms)))
   vapply(terms, function(t) {
     if (!is.null(map) && !is.null(map[[t]])) return(any(map[[t]] %in% vars))
     any(vapply(vars, function(v) {
-      t == v || t %in% paste0(v, levels[[v]] %||% character())
+      lv <- levels[[v]]
+      if (is.null(lv)) startsWith(t, v) else t == v || t %in% paste0(v, lv)
     }, logical(1)))
   }, logical(1), USE.NAMES = FALSE)
 }
 
 blank_not_estimable <- function(out, x) {
   ne <- not_estimable_terms(as.character(out$term), x$not_estimable %||% character(),
-                            x$term_vars)
+                            x$term_vars, x$term_levels)
   if (any(ne)) {
     cols <- setdiff(names(out), c("term", "df", "fmi"))
     cols <- cols[vapply(out[cols], is.numeric, logical(1))]
