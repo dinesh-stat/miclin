@@ -76,8 +76,11 @@ time and check result are stored in the attributes \code{mi_plan}, \code{mi_seed
 \code{mi_runtime} and \code{mi_check}. For survival plans the imputed data include
 the helper column \code{.nelson_aalen}; \code{\link[=mi_complete]{mi_complete()}} drops it. With
 \code{engine = "smcfcs"} the attributes \code{mi_engine}, \code{mi_smformula} and
-\code{mi_smcfcs} (the methods and substantive model coefficient chains) are
-added.
+\code{mi_smcfcs} (the methods, the predictor matrix given to smcfcs and the
+substantive model coefficient chains) are added. The covariate model of
+each imputed covariate of \code{smformula} always includes the other
+covariates of \code{smformula}, even where the plan's predictor matrix
+(pruned by \code{\link[mice:quickpred]{mice::quickpred()}}) leaves them out.
 }
 \description{
 \code{mi_impute()} runs \code{\link[mice:mice]{mice::mice()}} with the settings of an \link[=mi_recommend]{mi_plan}

@@ -70,8 +70,11 @@
 #'   `mi_runtime` and `mi_check`. For survival plans the imputed data include
 #'   the helper column `.nelson_aalen`; [mi_complete()] drops it. With
 #'   `engine = "smcfcs"` the attributes `mi_engine`, `mi_smformula` and
-#'   `mi_smcfcs` (the methods and substantive model coefficient chains) are
-#'   added.
+#'   `mi_smcfcs` (the methods, the predictor matrix given to smcfcs and the
+#'   substantive model coefficient chains) are added. The covariate model of
+#'   each imputed covariate of `smformula` always includes the other
+#'   covariates of `smformula`, even where the plan's predictor matrix
+#'   (pruned by [mice::quickpred()]) leaves them out.
 #' @references Bartlett JW, Seaman SR, White IR, Carpenter JR (2015).
 #'   Multiple imputation of covariates by fully conditional specification:
 #'   accommodating the substantive model. *Statistical Methods in Medical
@@ -244,6 +247,7 @@ run_smcfcs <- function(d, plan, smformula, smtype, seed, rjlimit, verbose,
   pred <- plan$predictorMatrix[names(d), names(d), drop = FALSE]
   pred[, outcome] <- 0L
   pred[!todo, ] <- 0L
+  pred <- force_sm_predictors(pred, smformula, outcome, todo)
   # smcfcs reads the formula as text and expects a bare Surv().
   sm_text <- gsub("survival::Surv(", "Surv(",
                   paste(deparse(smformula, width.cutoff = 500L), collapse = ""), fixed = TRUE)
@@ -278,7 +282,18 @@ run_smcfcs <- function(d, plan, smformula, smtype, seed, rjlimit, verbose,
   imp$chainMean <- NULL
   imp$chainVar <- NULL
   list(imp = imp, info = list(method = sm_meth[sm_meth != ""], smtype = smtype,
-                              smCoefIter = res$smCoefIter))
+                              predictorMatrix = pred, smCoefIter = res$smCoefIter))
+}
+
+# The covariate model of each imputed substantive-model covariate must
+# include the other substantive-model covariates (smcfcs's own default);
+# a pruned predictor matrix (quickpred) may have dropped some.
+force_sm_predictors <- function(pred, smformula, outcome, todo) {
+  sm_covs <- intersect(setdiff(all.vars(smformula[[3]]), outcome), colnames(pred))
+  for (v in intersect(sm_covs, rownames(pred)[todo])) {
+    pred[v, setdiff(sm_covs, v)] <- 1L
+  }
+  pred
 }
 
 # A duration in seconds as "12 seconds", "3.5 minutes" or "1.2 hours".

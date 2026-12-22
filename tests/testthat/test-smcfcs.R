@@ -103,3 +103,26 @@ test_that("engine = 'smcfcs' validates its input", {
                                           seed = 1)),
                "fully observed")
 })
+
+test_that("substantive-model covariates stay in the smcfcs covariate models", {
+  vars <- c("time", "event", "age", "bmi", "egfr", "region")
+  pred <- matrix(0L, 6, 6, dimnames = list(vars, vars))
+  pred["bmi", "region"] <- 1L
+  todo <- stats::setNames(vars %in% c("bmi", "egfr"), vars)
+  out <- force_sm_predictors(pred, survival::Surv(time, event) ~ age + bmi + egfr,
+                             c("time", "event"), todo)
+  expect_identical(unname(out["bmi", c("age", "egfr", "region", "bmi")]), c(1L, 1L, 1L, 0L))
+  expect_identical(unname(out["egfr", c("age", "bmi")]), c(1L, 1L))
+  expect_identical(sum(out[c("time", "event", "age", "region"), ]), 0L)
+  expect_identical(sum(out[, c("time", "event")]), 0L)
+
+  skip_if_not_installed("smcfcs")
+  plan <- sm_plan()
+  plan$predictorMatrix["bmi", c("age", "egfr")] <- 0L
+  imp <- suppressMessages(suppressWarnings(mi_impute(
+    miclin_cohort, plan, engine = "smcfcs", maxit = 1, seed = 7, check = FALSE,
+    smformula = survival::Surv(time, event) ~ treated + age + bmi + egfr
+  )))
+  used <- attr(imp, "mi_smcfcs")$predictorMatrix
+  expect_identical(unname(used["bmi", c("treated", "age", "egfr")]), c(1L, 1L, 1L))
+})
