@@ -50,9 +50,10 @@
 #' @param family Outcome model: `"logistic"` (binary outcome), `"linear"` or
 #'   `"poisson"` (counts). For counts over unequal follow-up, put the log
 #'   follow-up in the formula as `offset(log(time))`: predictions under each
-#'   arm then use each patient's observed offset, so the means are expected
-#'   counts over the observed follow-up. Divide by a common follow-up, or
-#'   use `offset(log(time / t0))` with a reference time `t0`, for rates.
+#'   arm then use each patient's observed offset, so the arm means are
+#'   expected counts per patient over the observed follow-up; divided by the
+#'   mean follow-up they are events per unit of person-time. The ratio is
+#'   the same either way.
 #' @param estimand `"ATE"`, `"ATT"` or `"ATC"`.
 #' @param se `"influence"` or `"bootstrap"`; see "Standard errors".
 #' @param R Number of bootstrap resamples per imputation.
