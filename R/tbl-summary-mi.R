@@ -29,7 +29,8 @@
 #' patients. Numbers are rounded half up (as [gtsummary::style_number()]
 #' does). No small-cell suppression is applied: suppress small counts
 #' yourself before sharing tables outside the study team. Factor levels
-#' with no patients in the data or any imputation are dropped.
+#' with no patients in the data or any imputation are dropped unless
+#' `drop_empty_levels = FALSE`.
 #'
 #' @param data A `mids` or `mi_mids` object, or a matched or weighted
 #'   object from [mi_match()] or [mi_weight()]. For the latter, statistics are
@@ -55,6 +56,10 @@
 #'   `"observed"` returns `tbl_summary()` of the original data; `"both"`
 #'   merges the two side by side under the spanning headers "Observed" and
 #'   "Imputed (m = ...)".
+#' @param drop_empty_levels Drop factor levels with no patients in the data
+#'   or any imputation (the default)? With `FALSE` they are shown as
+#'   "0 (0%)" rows, as [gtsummary::tbl_summary()] does. Not used after
+#'   matching or weighting.
 #' @param pool_quantiles How to pool medians, percentiles, minima and maxima:
 #'   `"stacked"` computes them on all imputations stacked together,
 #'   `"average"` averages the per-imputation values.
@@ -87,7 +92,12 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
                            percent = c("column", "row", "cell"),
                            missing = c("original", "no"),
                            show = c("imputed", "observed", "both"),
-                           pool_quantiles = c("stacked", "average")) {
+                           pool_quantiles = c("stacked", "average"),
+                           drop_empty_levels = TRUE) {
+  if (!is.logical(drop_empty_levels) || length(drop_empty_levels) != 1L ||
+      is.na(drop_empty_levels)) {
+    cli::cli_abort("{.arg drop_empty_levels} must be {.code TRUE} or {.code FALSE}.")
+  }
   percent <- rlang::arg_match(percent)
   missing <- rlang::arg_match(missing)
   show <- rlang::arg_match(show)
@@ -96,7 +106,8 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
     return(tbl_summary_df(
       data, by = by, include = include, statistic = statistic,
       digits = digits, label = label, type = type, value = value,
-      sort = sort, percent = percent, missing = missing
+      sort = sort, percent = percent, missing = missing,
+      drop_empty_levels = drop_empty_levels
     ))
   }
   if (is_causal(data)) {
@@ -138,9 +149,11 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
   completed <- lapply(seq_len(data$m), function(i) complete_cols(data, i, cols))
   # Factor levels with no patient in the data or any imputation would show
   # as empty rows ("0 (0%)"): drop them everywhere.
-  keep <- used_levels(c(list(obs), completed))
-  obs <- set_levels(obs, keep)
-  completed <- lapply(completed, set_levels, keep = keep)
+  if (drop_empty_levels) {
+    keep <- used_levels(c(list(obs), completed))
+    obs <- set_levels(obs, keep)
+    completed <- lapply(completed, set_levels, keep = keep)
+  }
 
   if (show == "observed") {
     return(observed_note(summary_tbl(obs, args, missing = obs_missing)))

@@ -1,7 +1,7 @@
 # tbl_summary_mi() for complete data -----------------------------------------
 
 tbl_summary_df <- function(data, by, include, statistic, digits, label, type,
-                           value, sort, percent, missing,
+                           value, sort, percent, missing, drop_empty_levels = TRUE,
                            call = rlang::caller_env()) {
   check_data_frame(data, call = call)
   check_columns(by, data, "by", call = call)
@@ -17,7 +17,7 @@ tbl_summary_df <- function(data, by, include, statistic, digits, label, type,
                sort = sort, percent = percent)
   args <- args[!vapply(args, is.null, logical(1))]
   d <- data[, cols, drop = FALSE]
-  d <- set_levels(d, used_levels(list(d)))
+  if (drop_empty_levels) d <- set_levels(d, used_levels(list(d)))
   x <- observed_note(summary_tbl(d, args, missing = if (missing == "original") "ifany" else "no"))
   x$inputs_mi <- list(data = d, observed = d, by = by, include = include,
                       statistic = statistic, digits = digits, label = label,

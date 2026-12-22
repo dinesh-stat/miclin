@@ -17,7 +17,8 @@ tbl_summary_mi(
   percent = c("column", "row", "cell"),
   missing = c("original", "no"),
   show = c("imputed", "observed", "both"),
-  pool_quantiles = c("stacked", "average")
+  pool_quantiles = c("stacked", "average"),
+  drop_empty_levels = TRUE
 )
 }
 \arguments{
@@ -55,6 +56,11 @@ merges the two side by side under the spanning headers "Observed" and
 \item{pool_quantiles}{How to pool medians, percentiles, minima and maxima:
 \code{"stacked"} computes them on all imputations stacked together,
 \code{"average"} averages the per-imputation values.}
+
+\item{drop_empty_levels}{Drop factor levels with no patients in the data
+or any imputation (the default)? With \code{FALSE} they are shown as
+"0 (0\%)" rows, as \code{\link[gtsummary:tbl_summary]{gtsummary::tbl_summary()}} does. Not used after
+matching or weighting.}
 }
 \value{
 For \code{show = "imputed"}, an object of class
@@ -93,7 +99,8 @@ excluded from the denominator); after imputation they are of all
 patients. Numbers are rounded half up (as \code{\link[gtsummary:style_number]{gtsummary::style_number()}}
 does). No small-cell suppression is applied: suppress small counts
 yourself before sharing tables outside the study team. Factor levels
-with no patients in the data or any imputation are dropped.
+with no patients in the data or any imputation are dropped unless
+\code{drop_empty_levels = FALSE}.
 }
 \examples{
 \donttest{

@@ -12,6 +12,12 @@ test_that("empty factor levels are not shown as 0 (0%) rows (C4)", {
   cc <- cohort_cc()
   cc$smoking <- factor(cc$smoking, levels = c(levels(cc$smoking), "empty"))
   expect_false("empty" %in% tbl_summary_mi(cc, include = "smoking")$table_body$label)
+  # V7: the empty rows can be kept
+  keep <- tbl_summary_mi(imp, by = "treated", include = "smoking", drop_empty_levels = FALSE)
+  expect_true("empty" %in% keep$table_body$label)
+  expect_true("empty" %in% tbl_summary_mi(cc, include = "smoking",
+                                          drop_empty_levels = FALSE)$table_body$label)
+  expect_error(tbl_summary_mi(cc, drop_empty_levels = NA), "drop_empty_levels")
 })
 
 test_that("table footnotes state the denominator, rounding and suppression (D1-D3)", {
