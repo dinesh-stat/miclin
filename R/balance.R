@@ -61,6 +61,14 @@ mi_balance <- function(x, stats = c("mean.diffs", "variance.ratios", "ks.statist
 # in each imputation, and store the result where the binary-treatment code
 # reads it (`Balance`, or `Imputation.Balance` and
 # `Balance.Across.Imputations`). The pairwise tables stay in `Pair.Balance`.
+# The worst value over pairs of arms: the largest absolute difference, or
+# the variance ratio farthest from 1 in either direction (0.7 is further
+# than 1.05), reported as it is.
+pair_worst <- function(r, ratio = FALSE) {
+  if (all(is.na(r))) return(NA_real_)
+  if (ratio) r[which.max(pmax(r, 1 / r))] else max(r, na.rm = TRUE)
+}
+
 flatten_pair_balance <- function(b) {
   pairs <- b$Pair.Balance
   if (is.null(pairs)) return(b)
@@ -76,16 +84,7 @@ flatten_pair_balance <- function(b) {
       vals <- vapply(tabs, function(t) base::abs(as.numeric(t[rownames(base), cl])),
                      numeric(nrow(base)))
       vals <- matrix(vals, nrow = nrow(base))
-      out[[cl]] <- if (startsWith(cl, "V.Ratio")) {
-        # The variance ratio farthest from 1 in either direction (0.7 is
-        # further than 1.05), reported as it is.
-        apply(vals, 1, function(r) {
-          if (all(is.na(r))) return(NA_real_)
-          r[which.max(pmax(r, 1 / r))]
-        })
-      } else {
-        apply(vals, 1, function(r) if (all(is.na(r))) NA_real_ else max(r, na.rm = TRUE))
-      }
+      out[[cl]] <- apply(vals, 1, pair_worst, ratio = startsWith(cl, "V.Ratio"))
     }
     out
   }
@@ -102,7 +101,17 @@ flatten_pair_balance <- function(b) {
     for (cl in c("Diff.Un", "Diff.Adj", "V.Ratio.Adj")) {
       v <- mat(cl)
       if (is.null(v)) next
-      across[[paste0("Mean.", cl)]] <- rowMeans(v)
+      # The mean is taken per pair of arms over imputations first, and the
+      # worst pair chosen from those means: a ratio of 0.70 in one
+      # imputation and 1.40 in another (different pairs) is not 1.05.
+      pm <- vapply(pairs, function(p) {
+        vals <- vapply(p$Imputation.Balance, function(ib) {
+          base::abs(as.numeric(ib$Balance[rownames(across), cl]))
+        }, numeric(nrow(across)))
+        rowMeans(matrix(vals, nrow = nrow(across)))
+      }, numeric(nrow(across)))
+      pm <- matrix(pm, nrow = nrow(across))
+      across[[paste0("Mean.", cl)]] <- apply(pm, 1, pair_worst, ratio = startsWith(cl, "V.Ratio"))
       across[[paste0("Min.", cl)]] <- apply(v, 1, min)
       across[[paste0("Max.", cl)]] <- apply(v, 1, max)
     }

@@ -213,9 +213,13 @@ report_model <- function(fit) {
                                                   fmt_pct(ph$share_p_below_05, 0), " of imputations.") else
              paste0(" (global p = ", signif(ph$p, 2), ")."))
   } else ""
+  ref <- if (!is.null(fit$reference)) {
+    paste0(" Each arm of ", fit$treatment, " was compared with the reference arm ",
+           fit$reference, ".")
+  } else ""
   paste0("The outcome was analysed with a ", model, w, ", using ", fit$variance, ".",
          fixed_weights_note(fit$design, fit$m, isTRUE(fit$bootstrap)),
-         pooled, res, ph_text)
+         ref, pooled, res, ph_text)
 }
 
 truncate_text <- function(tr) {

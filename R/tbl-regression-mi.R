@@ -100,6 +100,9 @@ pooled_note <- function(x, exponentiate = TRUE) {
     paste0(what, " from complete data")
   }
   paste0(head, "; ", design, "; ", x$variance, ".",
+         if (!is.null(x$reference)) paste0(" Each arm of ", x$treatment,
+                                           " is compared with the reference arm ",
+                                           x$reference, "."),
          fixed_weights_note(x$design, x$m, isTRUE(x$bootstrap)))
 }
 

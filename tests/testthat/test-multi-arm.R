@@ -174,10 +174,39 @@ test_that("a multi-arm ATT compares every arm with the focal arm (V5)", {
   expect_identical(fit$reference, "A")
   msgs <- capture_messages(utils::capture.output(print(fit)))
   expect_true(any(grepl("reference arm", msgs) & grepl("A", msgs)))
+  # the regression table, the report and a bootstrap name the reference arm
+  tb <- gtsummary::tbl_regression(fit)
+  expect_match(paste(tb$table_styling$source_note$source_note, collapse = " "),
+               "reference arm A")
+  expect_match(mi_report(wt, fit), "reference arm A")
+  bt <- suppressMessages(mi_bootstrap(wt, survival::Surv(time, event) ~ arm,
+                                      method = "bootstrap", R = 10, seed = 1))
+  expect_identical(bt$reference, "A")
+  expect_true(any(grepl("reference arm", capture_messages(utils::capture.output(print(bt))))))
   # weights do not depend on the level order
   ref <- WeightIt::weightit(mf(), data = d, estimand = "ATT", focal = "A")
   expect_equal(unname(wt$weights), unname(ref$weights), tolerance = 1e-6)
   # without a focal arm the first level stays the reference
   we <- suppressMessages(mi_weight(d, mf()))
   expect_identical(mi_cox(we, survival::Surv(time, event) ~ arm)$reference, "Control")
+})
+
+test_that("imputed multi-arm variance ratios average each pair first (V4)", {
+  tab <- function(v) {
+    list(Balance = data.frame(Type = "Contin.", Diff.Un = 0.1, Diff.Adj = 0.05,
+                              V.Ratio.Adj = v, row.names = "age"))
+  }
+  # pair 1: 0.70 then 0.95; pair 2: 1.05 then 1.40
+  b <- list(Pair.Balance = list(
+    list(Imputation.Balance = list(tab(0.70), tab(0.95))),
+    list(Imputation.Balance = list(tab(1.05), tab(1.40)))
+  ))
+  out <- flatten_pair_balance(b)
+  # pair means 0.825 and 1.225; 1/0.825 = 1.21 < 1.225, so pair 2
+  expect_equal(out$Balance.Across.Imputations["age", "Mean.V.Ratio.Adj"], 1.225)
+  expect_false(isTRUE(all.equal(out$Balance.Across.Imputations["age", "Mean.V.Ratio.Adj"],
+                                1.05)))
+  # per imputation the worst pair is kept as it is
+  expect_equal(out$Imputation.Balance[[1]]$Balance["age", "V.Ratio.Adj"], 0.70)
+  expect_equal(out$Imputation.Balance[[2]]$Balance["age", "V.Ratio.Adj"], 1.40)
 })

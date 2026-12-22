@@ -160,6 +160,7 @@ mi_bootstrap <- function(x, formula, family = c("cox", "logistic", "linear", "po
               approach = if (m > 1L) info$approach else NA_character_,
               estimand = info$estimand, estimand_label = estimand_label(x),
               design = info$type, family = family, treatment = info$treatment,
+              reference = if (isTRUE(info$multi)) info$levels[1],
               formula = formula, cause = NULL, n = n, method = info$method,
               imputed = is_mi_causal(x), bootstrap = TRUE,
               variance_method = method, R = if (method == "bootstrap") R,
