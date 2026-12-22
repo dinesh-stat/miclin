@@ -157,6 +157,7 @@ mi_model <- function(x, formula,
               formula = formula, cause = cause, n = mean(n_used),
               ties = if (family %in% c("cox", "finegray")) ties,
               not_estimable = not_estimable,
+              term_vars = if (length(not_estimable)) term_variables(fits[[1]]),
               method = if (causal) info$method else NA_character_)
   imputed <- mice::is.mids(x) || is_mi_causal(x)
   out$imputed <- imputed

@@ -163,14 +163,37 @@ sparse_events <- function(counts, call = rlang::caller_env()) {
   x
 }
 
-# Model terms belonging to variables that are not estimable.
-not_estimable_terms <- function(terms, vars) {
+# Variables behind each coefficient of a fitted model, from the model
+# matrix's assign attribute and the term labels (a coefficient stage_score is
+# not part of a factor stage). NULL when the model matrix is not available.
+term_variables <- function(fit) {
+  mm <- tryCatch(stats::model.matrix(fit), error = function(e) NULL)
+  tt <- tryCatch(stats::terms(fit), error = function(e) NULL)
+  if (is.null(mm) || is.null(tt)) return(NULL)
+  asg <- attr(mm, "assign")
+  labs <- attr(tt, "term.labels")
+  if (is.null(asg) || length(asg) != ncol(mm)) return(NULL)
+  keep <- asg > 0 & asg <= length(labs)
+  stats::setNames(lapply(asg[keep], function(a) all.vars(str2lang(labs[a]))),
+                  colnames(mm)[keep])
+}
+
+# Model terms belonging to variables that are not estimable: by the model's
+# term-to-variable map, else only a term named exactly like the variable or
+# the variable followed by one of its levels.
+not_estimable_terms <- function(terms, vars, map = NULL, levels = NULL) {
   if (!length(vars)) return(rep(FALSE, length(terms)))
-  Reduce(`|`, lapply(vars, function(v) startsWith(terms, v)))
+  vapply(terms, function(t) {
+    if (!is.null(map) && !is.null(map[[t]])) return(any(map[[t]] %in% vars))
+    any(vapply(vars, function(v) {
+      t == v || t %in% paste0(v, levels[[v]] %||% character())
+    }, logical(1)))
+  }, logical(1), USE.NAMES = FALSE)
 }
 
 blank_not_estimable <- function(out, x) {
-  ne <- not_estimable_terms(as.character(out$term), x$not_estimable %||% character())
+  ne <- not_estimable_terms(as.character(out$term), x$not_estimable %||% character(),
+                            x$term_vars)
   if (any(ne)) {
     cols <- setdiff(names(out), c("term", "df", "fmi"))
     cols <- cols[vapply(out[cols], is.numeric, logical(1))]

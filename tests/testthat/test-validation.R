@@ -150,3 +150,22 @@ test_that("a single imputation works after matching and weighting (M1)", {
     expect_s3_class(mi_balance(obj), "mi_balance")
   }
 })
+
+test_that("only the terms of a non-estimable variable are blanked (V3)", {
+  cc <- val_cc()
+  cc$stage <- factor(cc$stage, ordered = FALSE)
+  cc$event[cc$stage == "IV"] <- 0L
+  cc$stage_score <- as.numeric(cc$stage) + stats::rnorm(nrow(cc), 0, 0.1)
+  w <- capture_warnings(fit <- mi_cox(cc, survival::Surv(time, event) ~ treated + stage +
+                                        stage_score))
+  expect_true(any(grepl("not estimable", w)))
+  td <- tidy(fit)
+  expect_true(all(is.na(td$estimate[startsWith(td$term, "stage") &
+                                     td$term != "stage_score"])))
+  expect_true(is.finite(td$estimate[td$term == "stage_score"]))
+  expect_true(is.finite(td$estimate[td$term == "treated"]))
+  ref <- stats::coef(survival::coxph(survival::Surv(time, event) ~ treated + stage +
+                                       stage_score, data = cc))
+  expect_equal(log(td$estimate[td$term == "stage_score"]), unname(ref["stage_score"]),
+               tolerance = 1e-8)
+})
