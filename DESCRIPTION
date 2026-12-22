@@ -37,12 +37,13 @@ Imports:
     MatchIt (>= 4.7.0),
     MatchThem (>= 1.1.0),
     mice (>= 3.17.0),
-    rlang (>= 1.1.0),
+    rlang (>= 1.1.1),
     stats,
     survival,
     utils,
     WeightIt (>= 2.2.0)
 Suggests:
+    cardx (>= 0.3.3),
     CBPS,
     cmprsk,
     covr,

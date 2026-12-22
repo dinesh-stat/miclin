@@ -1,5 +1,14 @@
+# gtsummary::tbl_svysummary() fails on its own with cards >= 0.9.0 and
+# cardx < 0.3.3 (a cards/cardx incompatibility, not a miclin bug); skip
+# only then. tbl_summary_mi() gives an informative error in that case,
+# tested below.
+skip_if_svy_stack_broken <- function() {
+  if (svy_stack_broken()) skip("cardx < 0.3.3 with cards >= 0.9.0: tbl_svysummary() fails")
+}
+
 test_that("a weighted table with weights of 1 equals the unweighted table", {
   skip_if_not_installed("survey")
+  skip_if_svy_stack_broken()
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   w$weights <- rep(1, nrow(cc))
@@ -13,6 +22,7 @@ test_that("a weighted table with weights of 1 equals the unweighted table", {
 
 test_that("weighted n is the sum of weights averaged over imputations", {
   skip_if_not_installed("survey")
+  skip_if_svy_stack_broken()
   wi <- cohort_wimp()
   tb <- tbl_summary_mi(wi, by = "treated", include = "age")
   sums <- vapply(1:2, function(i) {
@@ -26,6 +36,7 @@ test_that("weighted n is the sum of weights averaged over imputations", {
 
 test_that("show = 'both' adds before and after spanners", {
   skip_if_not_installed("survey")
+  skip_if_svy_stack_broken()
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   tb <- tbl_summary_mi(w, by = "treated", include = c("age", "sex"),
@@ -37,6 +48,7 @@ test_that("show = 'both' adds before and after spanners", {
 
 test_that("add_smd_mi equals cobalt's SMDs", {
   skip_if_not_installed("survey")
+  skip_if_svy_stack_broken()
   cc <- cohort_cc()
   w <- mi_weight(cc, ps_formula())
   tb <- add_smd_mi(tbl_summary_mi(w, by = "treated", include = c("age", "bmi")))
@@ -59,7 +71,16 @@ test_that("add_smd_mi equals cobalt's SMDs", {
 
 test_that("add_p_mi refuses weighted tables", {
   skip_if_not_installed("survey")
+  skip_if_svy_stack_broken()
   wi <- cohort_wimp()
   tb <- tbl_summary_mi(wi, by = "treated", include = "age")
   expect_error(add_p_mi(tb), "does not test")
+})
+
+test_that("a broken cards/cardx pair is detected", {
+  expect_true(svy_stack_broken(package_version("0.9.0"), package_version("0.3.1")))
+  expect_false(svy_stack_broken(package_version("0.9.0"), package_version("0.3.3")))
+  expect_false(svy_stack_broken(package_version("0.8.1"), package_version("0.3.1")))
+  skip_if_not(svy_stack_broken())
+  expect_error(check_svy_stack(), "cardx")
 })

@@ -34,6 +34,7 @@ tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
                                value, sort, percent, show,
                                call = rlang::caller_env()) {
   rlang::check_installed("survey", reason = "for weighted summary tables.")
+  check_svy_stack()
   info <- causal_info(x)
   if (is_mi_causal(x)) {
     base <- x$object
@@ -124,6 +125,29 @@ tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
     return(merge_parts(list(before, out), c("**Before**", after)))
   }
   out
+}
+
+# gtsummary::tbl_svysummary() itself fails ("columns are not present") with
+# cards >= 0.9.0 and cardx < 0.3.3, whose survey methods predate the stricter
+# ARD checks of cards 0.9.0; cardx 0.3.3 works with it. Say so before
+# building the table rather than letting the error surface from deep inside.
+svy_stack_broken <- function(cards = utils::packageVersion("cards"),
+                             cardx = utils::packageVersion("cardx")) {
+  cards >= "0.9.0" && cardx < "0.3.3"
+}
+
+check_svy_stack <- function(call = rlang::caller_env()) {
+  if (!rlang::is_installed("cardx") || !rlang::is_installed("cards")) return(invisible())
+  if (svy_stack_broken()) {
+    cli::cli_abort(c(
+      "Weighted summary tables need {.pkg cardx} 0.3.3 or later with {.pkg cards} \\
+       {utils::packageVersion('cards')}.",
+      "x" = "{.pkg cardx} {utils::packageVersion('cardx')} is installed; with it \\
+             {.fn gtsummary::tbl_svysummary} fails.",
+      "i" = "Update it with {.code install.packages(\"cardx\")}."
+    ), call = call)
+  }
+  invisible()
 }
 
 svy_tbl <- function(d, args) {
