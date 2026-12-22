@@ -1,11 +1,15 @@
-ccw_sim <- function(n, seed = 1) {
+ccw_sim <- function(n, seed = 1, eff = 0) {
   set.seed(seed)
   d <- data.frame(id = seq_len(n), x = stats::rnorm(n))
   # patients with high x start early more often and die sooner; no effect
   # of treatment
   st <- stats::runif(n) < stats::plogis(0.2 + d$x)
   d$treat_time <- ifelse(st, stats::runif(n, 0, 1), NA)
-  t_ev <- stats::rexp(n, 0.2 * exp(0.7 * d$x))
+  t0 <- stats::rexp(n, 0.2 * exp(0.7 * d$x))
+  # treatment changes the hazard by exp(eff) from its start
+  t_ev <- t0
+  a <- !is.na(d$treat_time) & t0 > d$treat_time
+  t_ev[a] <- d$treat_time[a] + (t0[a] - d$treat_time[a]) * exp(-eff)
   cens <- stats::runif(n, 3, 6)
   d$time <- pmin(t_ev, cens)
   d$event <- as.integer(t_ev <= cens)
@@ -96,6 +100,36 @@ test_that("weights remove confounding of a null effect", {
   expect_true(all(tw$weights$max <= w$weights$max))
 })
 
+test_that("a known non-null effect is recovered", {
+  d <- ccw_sim(6000, seed = 4, eff = -0.7)
+  f <- mi_ccw(d, "id", "time", "event", "treat_time", grace = 1, times = c(2, 3),
+              weight_formula = ~x, se = "none")
+  # all starts fall within grace, so no_treat means never treated
+  truth0 <- vapply(c(2, 3), function(t) mean(exp(-0.2 * exp(0.7 * d$x) * t)), numeric(1))
+  est <- f$estimates
+  expect_equal(est$estimate[est$term == "surv_no_treat"], truth0, tolerance = 0.03)
+  expect_true(all(est$estimate[est$term == "risk_difference"] < -0.03))
+})
+
+test_that("grace 0 is inverse probability of treatment weighting at time 0", {
+  d <- ccw_sim(800, seed = 5)
+  d$treat_time[!is.na(d$treat_time) & d$treat_time < 0.5] <- 0
+  f <- mi_ccw(d, "id", "time", "event", "treat_time", grace = 0, times = c(1, 2),
+              interval = 0.5, weight_formula = ~x, se = "none")
+  a0 <- as.integer(!is.na(d$treat_time) & d$treat_time == 0)
+  p <- stats::fitted(stats::glm(a0 ~ d$x, family = stats::binomial()))
+  tg <- pmin(ceiling(d$time / 0.5) * 0.5, 2)
+  ev <- ifelse(d$time > 2, 0, d$event)
+  km <- function(sel, w) {
+    fit <- survival::survfit(survival::Surv(tg[sel], ev[sel]) ~ 1, weights = w[sel])
+    summary(fit, times = c(1, 2))$surv
+  }
+  est <- f$estimates
+  expect_equal(est$estimate[est$term == "surv_treat"], km(a0 == 1, 1 / p), tolerance = 1e-8)
+  expect_equal(est$estimate[est$term == "surv_no_treat"], km(a0 == 0, 1 / (1 - p)),
+               tolerance = 1e-8)
+})
+
 test_that("bootstrap intervals, imputed data and the random stream", {
   skip_on_cran()
   d <- ccw_sim(500, seed = 3)
@@ -144,6 +178,13 @@ test_that("bad input is refused", {
   bad <- d
   bad$event[1] <- 2
   expect_error(mi_ccw(bad, "id", "time", "event", "treat_time", grace = 1, times = 1), "0/1")
+  expect_error(mi_ccw(d, "id", "time", "event", "treat_time", grace = 1, times = 50),
+               "beyond")
+  # follow-up exists but no clone of a strategy reaches the time
+  late <- d
+  late$treat_time <- 0
+  expect_error(mi_ccw(late, "id", "time", "event", "treat_time", grace = 1, times = 2,
+                      se = "none"), "no estimate")
   bad <- d
   bad$x[1] <- NA
   expect_error(mi_ccw(bad, "id", "time", "event", "treat_time", grace = 1, times = 1,

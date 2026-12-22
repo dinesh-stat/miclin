@@ -40,6 +40,11 @@
 #'   on `weight_formula`; after the grace period the treated clones get
 #'   weight \eqn{1 / p}.
 #'
+#' With `grace = 0` the treat strategy means starting at time 0 and
+#' no_treat not starting at time 0; the weights are then \eqn{1 / P(\mathrm{start~at~0}
+#' \mid L)} and \eqn{1 / \{1 - P(\mathrm{start~at~0} \mid L)\}} from one logistic
+#' model, as in inverse probability of treatment weighting.
+#'
 #' Weights use baseline covariates only (time-varying confounding of the
 #' treatment decision is not handled). With `trim`, weights are truncated
 #' at that upper quantile.
@@ -166,6 +171,14 @@ mi_ccw <- function(x, id, time, event, treat_time, grace, times,
   per <- with_kept_seed(if (se == "bootstrap") seed else NULL, lapply(seq_len(m), function(i) {
     d <- datas[[i]]
     est <- ccw_one(d, spec, keep = i == 1L)
+    s_at <- est$s_at
+    if (any(is.na(s_at))) {
+      miss <- which(is.na(s_at), arr.ind = TRUE)
+      cli::cli_abort(c(
+        "The {.val {colnames(s_at)[miss[1, 2]]}} strategy has no estimate at time {spec$times[miss[1, 1]]}{if (m > 1L) paste0(' (imputation ', i, ')') else ''}.",
+        "i" = "No clone of that strategy is followed to that time, or nobody could follow it (see the censoring weights). Choose earlier {.arg times}."
+      ))
+    }
     if (se == "bootstrap") {
       reps <- boot_reps(nrow(d), R, function(idx) {
         b <- d[idx, , drop = FALSE]
@@ -230,6 +243,12 @@ ccw_checks <- function(d, spec, imputation = NULL) {
   if (anyNA(ev) || !all(ev %in% c(0, 1))) {
     cli::cli_abort("{.arg event} must be coded 0/1 and not missing{where}.")
   }
+  if (max(spec$times) > max(tt)) {
+    cli::cli_abort(c(
+      "{.arg times} goes beyond the follow-up{where}.",
+      "x" = "The longest follow-up is {signif(max(tt), 4)}."
+    ))
+  }
   if (!is.numeric(tr) || any(tr[!is.na(tr)] < 0)) {
     cli::cli_abort("{.arg treat_time} must be non-negative times or {.code NA}{where}.")
   }
@@ -292,6 +311,7 @@ ccw_one <- function(d, spec, keep = FALSE) {
   fit_logit <- function(y, X, intervals = NULL) {
     dd <- if (length(wcov)) X[, wcov, drop = FALSE] else data.frame(row.names = seq_along(y))
     dd$.y <- y
+    if (!is.null(intervals) && length(unique(intervals)) < 2L) intervals <- NULL
     rhs <- c(if (!is.null(intervals)) ".j", if (length(wcov)) labels(stats::terms(spec$wf)))
     if (!is.null(intervals)) dd$.j <- factor(intervals)
     f <- stats::reformulate(if (length(rhs)) rhs else "1", response = ".y")
@@ -320,6 +340,11 @@ ccw_one <- function(d, spec, keep = FALSE) {
         if (J > K) w0[, (K + 1L):J] <- cumw[, K]
       }
     }
+  } else if (any(c0$artificial)) {
+    # grace 0: the no_treat arm loses those who start at time 0
+    fit0 <- fit_logit(as.integer(c0$artificial), d)
+    p0 <- stats::predict(fit0, newdata = d, type = "response")
+    w0[] <- 1 / pmax(1 - p0, 1e-8)
   }
   # treat weights: probability of having started by the end of grace
   c1 <- cl[cl$strategy == "treat", ]
@@ -339,9 +364,14 @@ ccw_one <- function(d, spec, keep = FALSE) {
     w1[, (K + 1L):J] <- 1 / pmax(p, 1e-8)
   }
   wt <- list(no_treat = w0, treat = w1)
+  # patient-intervals in follow-up in each arm
+  cells <- function(s) {
+    cs <- cl[cl$strategy == s, ]
+    cbind(rep(seq_len(n), cs$last), unlist(lapply(cs$last, seq_len)))
+  }
   if (!is.null(spec$trim)) {
     for (s in names(wt)) {
-      cap <- stats::quantile(wt[[s]], spec$trim, na.rm = TRUE)
+      cap <- stats::quantile(wt[[s]][cells(s)], spec$trim, na.rm = TRUE, names = FALSE)
       wt[[s]] <- pmin(wt[[s]], cap)
     }
   }
@@ -407,7 +437,7 @@ ccw_one <- function(d, spec, keep = FALSE) {
     contrast = c(rep(FALSE, 2 * nt), rep(TRUE, 2 * nt), rep(FALSE, 2 * J)),
     stringsAsFactors = FALSE
   )
-  out <- list(q = q, key = key)
+  out <- list(q = q, key = key, s_at = cbind(treat = S1, no_treat = S0))
   if (keep) {
     clones <- data.frame(id = d[[spec$id]][cl$row], strategy = cl$strategy, end = cl$end,
                          event = cl$event, artificial = cl$artificial,
@@ -418,6 +448,7 @@ ccw_one <- function(d, spec, keep = FALSE) {
       li <- rep(seq_len(n), cs$last)
       jj <- unlist(lapply(cs$last, seq_len))
       w <- wt[[s]][cbind(li, jj)]
+      if (!length(w)) w <- NA_real_
       data.frame(strategy = s, min = min(w), mean = mean(w), max = max(w))
     }))
     out$clones <- clones
@@ -439,7 +470,8 @@ print.mi_ccw <- function(x, ...) {
     "*" = "Artificially censored clones: treat {art[['treat']]}, no_treat {art[['no_treat']]}{if (m > 1L) ' (first imputation)' else ''}.",
     "*" = if (m > 1L) "{m} imputations pooled by Rubin's rules; standard errors: {se}." else
       "Complete data; standard errors: {se}.",
-    "i" = "Risk = 1 - survival; risk_difference is treat minus no_treat."
+    "i" = "Risk = 1 - survival; risk_difference is treat minus no_treat.",
+    "i" = if (attr(x, "se") == "bootstrap") "Survival is pooled on the cloglog scale and risk ratios on the log scale; their std.error is on that scale."
   ))
   show <- x$estimates
   show[] <- lapply(show, function(v) if (is.numeric(v)) signif(v, 3) else v)

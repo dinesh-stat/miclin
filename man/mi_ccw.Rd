@@ -119,6 +119,11 @@ on \code{weight_formula}; after the grace period the treated clones get
 weight \eqn{1 / p}.
 }
 
+With \code{grace = 0} the treat strategy means starting at time 0 and
+no_treat not starting at time 0; the weights are then \eqn{1 / P(\mathrm{start~at~0}
+\mid L)} and \eqn{1 / \{1 - P(\mathrm{start~at~0} \mid L)\}} from one logistic
+model, as in inverse probability of treatment weighting.
+
 Weights use baseline covariates only (time-varying confounding of the
 treatment decision is not handled). With \code{trim}, weights are truncated
 at that upper quantile.

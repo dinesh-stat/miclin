@@ -119,6 +119,16 @@ test_that("imputed data are pooled and the random stream is kept", {
   expect_equal(nrow(attr(p, "per_imputation")), 3L)
 })
 
+test_that("a factor exposure gives the same estimates as 0/1 coding", {
+  d <- med_lin(n = 300)
+  d$grp <- factor(ifelse(d$A == 1, "yes", "no"), levels = c("yes", "no"))
+  a <- mi_mediation(d, "A", "M1", "Y", covariates = "C", R = 5, seed = 1)
+  b <- mi_mediation(d, "grp", "M1", "Y", covariates = "C", exposed_level = "yes", R = 5,
+                    seed = 1)
+  expect_equal(b$estimate, a$estimate, tolerance = 1e-10)
+  expect_output(print(a[, c("term", "estimate")]), "estimate")
+})
+
 test_that("bad input is refused", {
   d <- med_lin(n = 200)
   d$Mf <- factor(d$M1 > 0)

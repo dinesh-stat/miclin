@@ -116,6 +116,21 @@ test_that("imputed data are matched in each imputation", {
   expect_length(ms, 2L)
   expect_s3_class(ms[[1]], "mi_riskset")
   expect_output(print(ms), "imputation 2")
+  # with default methods mice fills in the exposure dates too (NA = never
+  # exposed): the observed dates are used
+  d2 <- pop[, c("sex", "by", "entry", "exit", "expo")]
+  d2$sex <- factor(d2$sex)
+  d2$idn <- seq_len(nrow(d2))
+  imp2 <- suppressWarnings(mice::mice(d2, m = 1, maxit = 1, printFlag = FALSE, seed = 1))
+  expect_false(anyNA(mice::complete(imp2, 1)$expo))
+  ms2 <- mi_riskset_match(imp2, "idn", "expo", "entry", "exit", exact = "sex", seed = 1)
+  expect_identical(attr(ms2[[1]], "counts")[["exposed"]], sum(!is.na(pop$expo)))
+})
+
+test_that("column subsets print as plain data frames", {
+  ms <- mi_riskset_match(rs_pop(), "id", "expo", "entry", "exit", ratio = 2, seed = 1)
+  expect_output(print(ms[, c("id", ".set")]), ".set")
+  expect_output(suppressMessages(print(ms)), "case")
 })
 
 test_that("bad input is refused", {

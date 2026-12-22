@@ -38,16 +38,19 @@
 #' (`.index_date`). A control who becomes exposed later keeps their
 #' `exposure_date`: censor their follow-up as a control at that date, and
 #' cluster the variance on the patient id, since patients can appear in
-#' several sets. On imputed data the sets can differ between imputations
-#' (when `exact` or `tier_var` are imputed), so the result is one matched
-#' data set per imputation: fit the model in each and pool by Rubin's
-#' rules, as in the example.
+#' several sets. On imputed data the sets differ between imputations (the
+#' random draws continue from one imputation to the next, and imputed
+#' `exact` or `tier_var` values change who is eligible), so the result is
+#' one matched data set per imputation: fit the model in each and pool by
+#' Rubin's rules, as in the example.
 #'
 #' @param x A data frame with one row per patient, or a `mids` or `mi_mids`
 #'   object.
 #' @param id Name of the patient identifier column.
 #' @param exposure_date Name of the column with the date (or time) the
-#'   patient becomes exposed; `NA` for never exposed.
+#'   patient becomes exposed; `NA` for never exposed. For imputed data it is
+#'   always taken from the original data, since `NA` means never exposed,
+#'   not missing.
 #' @param entry,exit Names of the columns with the start and end of
 #'   follow-up (enrolment). Dates or numbers, like `exposure_date`.
 #' @param exact Names of columns that must match exactly.
@@ -81,7 +84,8 @@
 #'   sex = sample(c("F", "M"), n, replace = TRUE),
 #'   birth_year = sample(1950:1980, n, replace = TRUE),
 #'   entry = 0,
-#'   exit = round(stats::runif(n, 5, 10), 2)
+#'   exit = round(stats::runif(n, 5, 10), 2),
+#'   event = stats::rbinom(n, 1, 0.3)  # outcome at exit
 #' )
 #' pop$exposure_date <- ifelse(stats::runif(n) < 0.2,
 #'                             round(stats::runif(n, 0, 5), 2), NA)
@@ -95,11 +99,24 @@
 #' # Imputed data: match in each imputation, fit, pool by Rubin's rules
 #' imp <- mice::mice(transform(pop, birth_year = replace(birth_year, 1:20, NA)),
 #'                   m = 2, maxit = 2, printFlag = FALSE, seed = 1,
-#'                   predictorMatrix = matrix(0, 6, 6))
+#'                   predictorMatrix = matrix(0, 7, 7))
 #' msl <- mi_riskset_match(imp, id = "id", exposure_date = "exposure_date",
 #'                         entry = "entry", exit = "exit", exact = "sex",
 #'                         tier_var = "birth_year", tiers = c(0, 2), seed = 42)
 #' msl
+#' # Cox model in each matched data set: follow-up from the index date, a
+#' # control who becomes exposed later is censored then, variance
+#' # clustered on the patient
+#' fits <- lapply(msl, function(ms) {
+#'   ms$exposed <- as.integer(ms$.role == "case")
+#'   later <- ms$.role == "control" & !is.na(ms$exposure_date) &
+#'     ms$exposure_date < ms$exit
+#'   ms$stop <- ifelse(later, ms$exposure_date, ms$exit)
+#'   ms$event[later] <- 0L
+#'   survival::coxph(survival::Surv(stop - .index_date, event) ~ exposed,
+#'                   data = ms, cluster = id)
+#' })
+#' summary(mice::pool(mice::as.mira(fits)))
 #' }
 mi_riskset_match <- function(x, id, exposure_date, entry, exit, exact = NULL,
                              tier_var = NULL, tiers = 0, ratio = 1L, reuse = TRUE,
@@ -139,7 +156,11 @@ mi_riskset_match <- function(x, id, exposure_date, entry, exit, exact = NULL,
     if (mice::is.mids(x)) {
       m <- x$m
       out <- lapply(seq_len(m), function(i) {
-        riskset_one(mice::complete(x, action = i), args, imputation = i)
+        d <- mice::complete(x, action = i)
+        # NA means never exposed: keep the observed dates, even if the
+        # imputation model filled them in.
+        if (exposure_date %in% names(x$data)) d[[exposure_date]] <- x$data[[exposure_date]]
+        riskset_one(d, args, imputation = i)
       })
       structure(out, class = "mi_riskset_list", m = m, ratio = as.integer(ratio),
                 seed = seed)
@@ -267,8 +288,9 @@ riskset_one <- function(d, args, imputation = NULL, call = rlang::caller_env(2))
 }
 
 #' @export
-print.mi_riskset <- function(x, ...) {
+print.mi_riskset <- function(x, n = 6L, ...) {
   cn <- attr(x, "counts")
+  if (is.null(cn)) return(NextMethod())
   cli::cli_h1("Sequential risk-set matching")
   cli::cli_bullets(c(
     "*" = "{cn[['exposed']]} exposed patient{?s}: {cn[['full']]} matched to {attr(x, 'ratio')} control{?s}, {cn[['partial']]} to fewer, {cn[['unmatched']]} unmatched, {cn[['excluded']]} excluded (exposure outside follow-up).",
@@ -279,6 +301,11 @@ print.mi_riskset <- function(x, ...) {
     cli::cli_text("")
     cli::cli_text("Controls by tolerance of {.field {attr(x, 'tier_var')}}:")
     print(attr(x, "summary"), row.names = FALSE)
+  }
+  if (nrow(x)) {
+    cli::cli_text("")
+    cli::cli_text("First {min(n, nrow(x))} row{?s}:")
+    print(utils::head(as.data.frame(unclass(x))[, names(x), drop = FALSE], n))
   }
   invisible(x)
 }

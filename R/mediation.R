@@ -378,6 +378,7 @@ mediation_simulate <- function(d, spec, R) {
 
 #' @export
 print.mi_mediation <- function(x, ...) {
+  if (is.null(attr(x, "method"))) return(NextMethod())
   meth <- if (attr(x, "method") == "weighting") "weighting (natural effects)" else
     "product of coefficients"
   cli::cli_h1("Mediation analysis: {meth}")
