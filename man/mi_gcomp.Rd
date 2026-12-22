@@ -43,7 +43,11 @@ Interactions with the treatment are allowed.}
 taken from the left side of \code{ps_formula} when not given.}
 
 \item{family}{Outcome model: \code{"logistic"} (binary outcome), \code{"linear"} or
-\code{"poisson"} (counts or rates).}
+\code{"poisson"} (counts). For counts over unequal follow-up, put the log
+follow-up in the formula as \code{offset(log(time))}: predictions under each
+arm then use each patient's observed offset, so the means are expected
+counts over the observed follow-up. Divide by a common follow-up, or
+use \code{offset(log(time / t0))} with a reference time \code{t0}, for rates.}
 
 \item{estimand}{\code{"ATE"}, \code{"ATT"} or \code{"ATC"}.}
 

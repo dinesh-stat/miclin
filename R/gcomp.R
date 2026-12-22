@@ -48,7 +48,11 @@
 #' @param ps_formula For `mi_aipw()`: propensity score model
 #'   `treatment ~ covariates`, fitted by logistic regression.
 #' @param family Outcome model: `"logistic"` (binary outcome), `"linear"` or
-#'   `"poisson"` (counts or rates).
+#'   `"poisson"` (counts). For counts over unequal follow-up, put the log
+#'   follow-up in the formula as `offset(log(time))`: predictions under each
+#'   arm then use each patient's observed offset, so the means are expected
+#'   counts over the observed follow-up. Divide by a common follow-up, or
+#'   use `offset(log(time / t0))` with a reference time `t0`, for rates.
 #' @param estimand `"ATE"`, `"ATT"` or `"ATC"`.
 #' @param se `"influence"` or `"bootstrap"`; see "Standard errors".
 #' @param R Number of bootstrap resamples per imputation.
@@ -263,21 +267,31 @@ effect_one <- function(d, formula, treatment, ps_formula, family, estimand, meth
   X <- X[, keep, drop = FALSE]
   b <- b[keep]
   tt <- stats::delete.response(stats::terms(fit))
+  # An offset (such as log follow-up in a Poisson model of counts) is part
+  # of every linear predictor: predictions are on the observed offset.
+  off_of <- function(mf) {
+    o <- stats::model.offset(mf)
+    if (is.null(o)) rep(0, nrow(mf)) else o
+  }
+  off <- off_of(stats::model.frame(fit))
   design_at <- function(level) {
     nd <- d
     nd[[treatment]] <- level
-    mm <- stats::model.matrix(tt, stats::model.frame(tt, nd, xlev = fit$xlevels))
-    mm[, keep, drop = FALSE]
+    mf <- stats::model.frame(tt, nd, xlev = fit$xlevels)
+    list(X = stats::model.matrix(tt, mf)[, keep, drop = FALSE], off = off_of(mf))
   }
-  X1 <- design_at(1)
-  X0 <- design_at(0)
+  D1 <- design_at(1)
+  D0 <- design_at(0)
+  X1 <- D1$X
+  X0 <- D0$X
   linkinv <- fam$linkinv
   mu.eta <- fam$mu.eta
-  eta1 <- drop(X1 %*% b)
-  eta0 <- drop(X0 %*% b)
+  eta1 <- drop(X1 %*% b) + D1$off
+  eta0 <- drop(X0 %*% b) + D0$off
+  eta <- drop(X %*% b) + off
   mu1 <- linkinv(eta1)
   mu0 <- linkinv(eta0)
-  mu <- linkinv(drop(X %*% b))
+  mu <- linkinv(eta)
   target <- switch(estimand, ATE = rep(TRUE, n), ATT = a == 1, ATC = a == 0)
   pt <- mean(target)
 
@@ -285,9 +299,9 @@ effect_one <- function(d, formula, treatment, ps_formula, family, estimand, meth
     psi1 <- mean(mu1[target])
     psi0 <- mean(mu0[target])
     # Influence of the GLM coefficients (canonical links: score x (y - mu)).
-    w <- mu.eta(drop(X %*% b))^2 / fam$variance(mu)
+    w <- mu.eta(eta)^2 / fam$variance(mu)
     bread <- solve(crossprod(X * sqrt(w)) / n)
-    score <- X * ((y - mu) * mu.eta(drop(X %*% b)) / fam$variance(mu))
+    score <- X * ((y - mu) * mu.eta(eta) / fam$variance(mu))
     if_beta <- score %*% bread
     g1 <- colMeans(X1[target, , drop = FALSE] * mu.eta(eta1[target])) * 1
     g0 <- colMeans(X0[target, , drop = FALSE] * mu.eta(eta0[target]))
