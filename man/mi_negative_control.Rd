@@ -41,7 +41,8 @@ An object of class \code{"mi_negative_control"}: a list with
 \code{estimates} (one row per negative control with \code{outcome}, \code{term},
 \code{estimate}, \code{std.error} (log scale for ratios), \code{conf.low},
 \code{conf.high}, \code{p.value} and \code{excludes_null}), \code{null} (the empirical null
-\code{mean} and \code{sd} on the log scale, or \code{NULL} with fewer than three
+\code{mean}, \code{sd} and the standard error of the mean \code{se_mean}, on the log
+scale, or \code{NULL} with fewer than three
 outcomes) and \code{calibrated} (the calibrated primary estimate, or
 \code{NULL}). It has \code{print()} and \code{tidy()} methods.
 }
@@ -64,10 +65,12 @@ modelled as normal with mean \eqn{\mu} (systematic error) and variance
 \eqn{\tau^2} plus their own squared standard error, fitted by maximum
 likelihood (Schuemie et al. 2014). When \code{primary} is given, its estimate
 is then \strong{calibrated}: the log estimate minus \eqn{\mu}, with standard
-error \eqn{\sqrt{se^2 + \tau^2}}{sqrt(se^2 + tau^2)}, giving a
-calibrated confidence interval and p-value. With few negative controls
-the empirical null is itself imprecise; treat the calibration as a
-sensitivity analysis.
+error \eqn{\sqrt{se^2 + \tau^2 + se(\hat\mu)^2}}{sqrt(se^2 + tau^2 + se(mu)^2)},
+where \eqn{se(\hat\mu)} is the standard error of the estimated
+systematic error, giving a calibrated confidence interval and p-value.
+With fewer than 5 negative controls a warning says that the empirical
+null is imprecise (its SD is often estimated as 0); treat the calibration
+as a sensitivity analysis.
 }
 \examples{
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]

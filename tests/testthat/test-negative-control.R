@@ -19,7 +19,7 @@ nc_formulas <- function() {
 test_that("mi_negative_control() repeats the analysis for each outcome", {
   d <- nc_data()
   w <- mi_weight(d, treated ~ age + sex + diabetes + stage)
-  nc <- mi_negative_control(w, nc_formulas())
+  expect_warning(nc <- mi_negative_control(w, nc_formulas()), "Only 3")
   est <- nc$estimates
   expect_identical(est$outcome, c("nc1", "nc2", "nc3"))
   ref <- tidy(mi_cox(w, nc_formulas()$nc2))
@@ -27,7 +27,7 @@ test_that("mi_negative_control() repeats the analysis for each outcome", {
   expect_equal(est$std.error[2], ref$std.error[ref$term == "treated"])
   expect_identical(est$excludes_null, est$conf.low > 1 | est$conf.high < 1)
   expect_true(all(abs(log(est$estimate)) < 0.5))
-  expect_named(nc$null, c("mean", "sd"))
+  expect_named(nc$null, c("mean", "sd", "se_mean"))
   expect_null(nc$calibrated)
   expect_message(utils::capture.output(print(nc)), "3 negative control")
   expect_s3_class(tidy(nc), "tbl_df")
@@ -51,11 +51,12 @@ test_that("the primary estimate is calibrated with the empirical null", {
   d <- nc_data()
   w <- mi_weight(d, treated ~ age + sex + diabetes + stage)
   primary <- mi_cox(w, survival::Surv(time, event) ~ treated)
-  nc <- mi_negative_control(w, nc_formulas(), primary = primary)
+  expect_warning(nc <- mi_negative_control(w, nc_formulas(), primary = primary), "Only 3")
   cal <- nc$calibrated
   p <- tidy(primary)
   b <- log(p$estimate[p$term == "treated"])
-  se <- sqrt(p$std.error[p$term == "treated"]^2 + nc$null[["sd"]]^2)
+  se <- sqrt(p$std.error[p$term == "treated"]^2 + nc$null[["sd"]]^2 +
+               nc$null[["se_mean"]]^2)
   expect_equal(cal$calibrated, exp(b - nc$null[["mean"]]))
   expect_equal(cal$std.error, se)
   expect_equal(cal$conf.high, exp(b - nc$null[["mean"]] + stats::qnorm(0.975) * se))
@@ -91,4 +92,19 @@ test_that("mi_negative_control() validates its input", {
   nc <- mi_negative_control(d, list(nc_event1 ~ treated + age), family = "logistic",
                             term = "treated")
   expect_identical(nc$estimates$outcome, "nc_event1")
+})
+
+test_that("few controls warn and the calibration keeps the null's uncertainty (V6)", {
+  d <- nc_data()
+  w <- mi_weight(d, treated ~ age + sex + diabetes + stage)
+  primary <- mi_cox(w, survival::Surv(time, event) ~ treated)
+  expect_warning(nc <- mi_negative_control(w, nc_formulas(), primary = primary),
+                 "Only 3 negative control")
+  p <- tidy(primary)
+  se_p <- p$std.error[p$term == "treated"]
+  expect_gt(nc$calibrated$std.error, se_p)
+  expect_gt(nc$null[["se_mean"]], 0)
+  emp0 <- empirical_null(c(0.1, 0.1, 0.1), c(0.5, 0.5, 0.5))
+  expect_identical(emp0[["sd"]], 0)
+  expect_equal(emp0[["se_mean"]], 0.5 / sqrt(3))
 })

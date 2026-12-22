@@ -17,10 +17,12 @@
 #' \eqn{\tau^2} plus their own squared standard error, fitted by maximum
 #' likelihood (Schuemie et al. 2014). When `primary` is given, its estimate
 #' is then **calibrated**: the log estimate minus \eqn{\mu}, with standard
-#' error \eqn{\sqrt{se^2 + \tau^2}}{sqrt(se^2 + tau^2)}, giving a
-#' calibrated confidence interval and p-value. With few negative controls
-#' the empirical null is itself imprecise; treat the calibration as a
-#' sensitivity analysis.
+#' error \eqn{\sqrt{se^2 + \tau^2 + se(\hat\mu)^2}}{sqrt(se^2 + tau^2 + se(mu)^2)},
+#' where \eqn{se(\hat\mu)} is the standard error of the estimated
+#' systematic error, giving a calibrated confidence interval and p-value.
+#' With fewer than 5 negative controls a warning says that the empirical
+#' null is imprecise (its SD is often estimated as 0); treat the calibration
+#' as a sensitivity analysis.
 #'
 #' @param x A data frame, a `mids` or `mi_mids`, or a result of [mi_match()]
 #'   or [mi_weight()]: the data and design of the primary analysis.
@@ -40,7 +42,8 @@
 #'   `estimates` (one row per negative control with `outcome`, `term`,
 #'   `estimate`, `std.error` (log scale for ratios), `conf.low`,
 #'   `conf.high`, `p.value` and `excludes_null`), `null` (the empirical null
-#'   `mean` and `sd` on the log scale, or `NULL` with fewer than three
+#'   `mean`, `sd` and the standard error of the mean `se_mean`, on the log
+#'   scale, or `NULL` with fewer than three
 #'   outcomes) and `calibrated` (the calibrated primary estimate, or
 #'   `NULL`). It has `print()` and `tidy()` methods.
 #' @references Lipsitch M, Tchetgen Tchetgen E, Cohen T (2010). Negative
@@ -117,12 +120,19 @@ mi_negative_control <- function(x, outcomes, family = "cox", term = NULL,
   if (nrow(est) >= 3L) {
     b <- if (ratio) log(est$estimate) else est$estimate
     emp <- empirical_null(b, est$std.error)
+    if (nrow(est) < 5L) {
+      cli::cli_warn(c(
+        "Only {nrow(est)} negative control outcomes: the empirical null is imprecise{if (emp[['sd']] == 0) ' and its SD is estimated as 0' else ''}.",
+        "i" = "Use 5 or more for calibration; the calibrated interval includes the \\
+               uncertainty of the null mean but not of its SD."
+      ))
+    }
     if (!is.null(primary)) {
       ps <- tidy(primary, conf.int = TRUE, conf.level = conf.level, exponentiate = ratio)
       trm <- term %||% primary$treatment
       i <- resolve_term(trm, as.character(ps$term), given = !is.null(term))
       bp <- if (ratio) log(ps$estimate[i]) else ps$estimate[i]
-      se <- sqrt(ps$std.error[i]^2 + emp[["sd"]]^2)
+      se <- sqrt(ps$std.error[i]^2 + emp[["sd"]]^2 + emp[["se_mean"]]^2)
       bc <- bp - emp[["mean"]]
       z <- stats::qnorm(1 - (1 - conf.level) / 2)
       back <- if (ratio) exp else identity
@@ -152,7 +162,9 @@ empirical_null <- function(b, se) {
   upper <- max(stats::sd(b) * 3, max(se), 1e-3)
   tau <- stats::optimize(nll, c(0, upper), tol = 1e-8)$minimum
   if (nll(0) <= nll(tau)) tau <- 0
-  c(mean = mu_at(tau), sd = tau)
+  # Standard error of the estimated systematic error mu: never zero, so the
+  # calibrated interval keeps the uncertainty of the null even when tau = 0.
+  c(mean = mu_at(tau), sd = tau, se_mean = sqrt(1 / sum(1 / (tau^2 + se^2))))
 }
 
 #' @export
