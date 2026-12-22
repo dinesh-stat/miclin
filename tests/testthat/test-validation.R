@@ -12,6 +12,8 @@ test_that("survival times must be positive and finite (S1)", {
   bad <- cc
   bad$time[1] <- 0
   expect_error(mi_cox(bad, surv_tr()), "positive and finite")
+  # V8: a zero time suggests a small floor
+  expect_error(mi_cox(bad, surv_tr()), "small positive floor")
   expect_error(mi_km(bad, surv_tr()), "positive and finite")
   bad$time[1] <- -1
   expect_error(mi_cox(bad, surv_tr()), "zero or negative")

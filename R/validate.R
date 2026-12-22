@@ -43,7 +43,11 @@ check_surv_data <- function(d, formula, family, call = rlang::caller_env()) {
       bad <- bad[bad > 0]
       cli::cli_abort(c(
         "Survival times in {.val {as.character(a)}} must be positive and finite.",
-        "x" = "Found {paste(bad, names(bad), collapse = ' and ')} value{?s}."
+        "x" = "Found {paste(bad, names(bad), collapse = ' and ')} value{?s}.",
+        "i" = if ("zero or negative" %in% names(bad) && !any(v[is.finite(v)] < 0))
+          "Times of 0 (an event or censoring on the day of entry) can be set to a \\
+           small positive floor, for example {.code pmax({as.character(a)}, 0.5)} in \\
+           days or half a day in the time unit used."
       ), call = call)
     }
   }
