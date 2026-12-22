@@ -19,6 +19,32 @@
 
 ## New features
 
+* `mi_gcomp_surv()` (g-computation) and `mi_aipw_surv()` (augmented inverse
+  probability weighting) estimate marginal survival curves, survival and
+  risk differences and ratios at chosen times, and restricted mean
+  survival times from Cox outcome models, for the ATE, ATT or ATC, with
+  influence-function or bootstrap standard errors pooled over imputations.
+
+* `mi_riskset_match()` matches each exposed patient, on the date of
+  exposure, to controls eligible on that date (not yet exposed, in
+  follow-up, equal exact keys, an optional rule), with widening tolerance
+  tiers for a numeric key, several controls per set, optional reuse across
+  sets and reproducible draws; one matched data set per imputation.
+
+* `mi_mediation()` splits an exposure effect into direct and indirect
+  effects: by mediator-probability weighting (natural effects, with
+  sequential path-specific effects for several ordered mediators) or by
+  the product of coefficients (linear models, or Aalen additive hazards
+  for survival), with bootstrap or simulation standard errors pooled over
+  imputations.
+
+* `mi_ccw()` emulates a target trial with clone-censor-weight: clones of
+  each patient follow a treat-within-grace and a no-treatment strategy, are
+  censored at deviation and weighted by inverse probability of censoring,
+  and give survival curves, risk differences and risk ratios, with a
+  patient-level bootstrap pooled over imputations. A new article,
+  "Risk-set matching and target trial emulation", shows both designs.
+
 * `mi_export()` writes gtsummary tables, data frames and plots to Word
   (`.docx`, with 'flextable' and 'officer') or Excel (`.xlsx`, with
   'openxlsx'), one heading or worksheet per table, keeping footnotes and

@@ -1,0 +1,119 @@
+---
+title: "Risk-set matching and target trial emulation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Risk-set matching and target trial emulation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+```
+
+When treatment starts at different times during follow-up, comparing
+"ever treated" with "never treated" from a common start gives the treated
+an immortal period: they had to survive until they were treated. Two
+designs avoid this. **Sequential risk-set matching** compares each patient,
+on the day they start treatment, with patients still untreated and in
+follow-up on that day. **Clone-censor-weight** emulates a trial of
+treatment strategies ("start within a grace period" against "do not
+start"), giving every patient a time zero in both. This article shows both
+on a small simulated cohort.
+
+```{r}
+library(miclin)
+library(survival)
+set.seed(2024)
+n <- 600
+cohort <- data.frame(
+  id = seq_len(n),
+  sex = sample(c("F", "M"), n, replace = TRUE),
+  birth_year = sample(1940:1970, n, replace = TRUE),
+  frailty = stats::rnorm(n)
+)
+# frail patients start treatment more often and die sooner; treatment
+# itself has no effect
+starts <- stats::runif(n) < stats::plogis(-0.3 + cohort$frailty)
+cohort$treat_time <- ifelse(starts, round(stats::runif(n, 0, 1), 3), NA)
+t_death <- stats::rexp(n, 0.15 * exp(0.6 * cohort$frailty))
+cohort$exit <- pmin(t_death, 5)
+cohort$death <- as.integer(t_death <= 5)
+cohort$entry <- 0
+```
+
+## Sequential risk-set matching
+
+Each treated patient is matched on their start date to two controls of the
+same sex who are alive, in follow-up and not yet treated on that date,
+with birth years within 0, 2 and then 5 years. Controls take the treated
+patient's date as their own time zero.
+
+```{r}
+sets <- mi_riskset_match(cohort, id = "id", exposure_date = "treat_time",
+                         entry = "entry", exit = "exit", exact = "sex",
+                         tier_var = "birth_year", tiers = c(0, 2, 5),
+                         ratio = 2, seed = 1)
+sets
+```
+
+A control can start treatment later. Censor them as a control at that date,
+measure follow-up from the set's index date, and cluster on the patient,
+who can appear in several sets:
+
+```{r}
+sets$treated <- as.integer(sets$.role == "case")
+later <- sets$.role == "control" & !is.na(sets$treat_time) &
+  sets$treat_time < sets$exit
+sets$stop <- ifelse(later, sets$treat_time, sets$exit) - sets$.index_date
+sets$event <- ifelse(later, 0L, sets$death)
+fit <- coxph(Surv(stop, event) ~ treated, data = sets, cluster = id)
+summary(fit)$conf.int
+```
+
+The hazard ratio is far from 1 although treatment has no effect: frailty,
+which drives both starting treatment and dying, is not a matching key.
+Risk-set matching removes immortal time, not confounding; match on the
+confounders too, or adjust for them:
+
+```{r}
+fit_adj <- coxph(Surv(stop, event) ~ treated + frailty, data = sets, cluster = id)
+summary(fit_adj)$conf.int["treated", ]
+```
+
+With imputed data, `mi_riskset_match()` returns one matched data set per
+imputation; fit the model in each and pool with `mice::pool()` (see the
+example in `?mi_riskset_match`).
+
+## Clone-censor-weight
+
+Every patient is cloned into both strategies. The "treat" clone is censored
+at the end of the grace period if treatment has not started by then; the
+"no_treat" clone is censored when treatment starts within it. Because frail
+patients start more often, the censoring is informative, and inverse
+probability of censoring weights on frailty correct for it.
+
+```{r}
+trial <- mi_ccw(cohort, id = "id", time = "exit", event = "death",
+                treat_time = "treat_time", grace = 1, times = c(2, 4),
+                weight_formula = ~ frailty, R = 50, seed = 1)
+trial
+```
+
+Without the weights, the comparison is confounded by frailty:
+
+```{r}
+naive <- mi_ccw(cohort, id = "id", time = "exit", event = "death",
+                treat_time = "treat_time", grace = 1, times = c(2, 4),
+                se = "none")
+naive$estimates[naive$estimates$term == "risk_difference", c("time", "estimate")]
+```
+
+```{r, eval = has_ggplot, fig.width = 6, fig.height = 4}
+plot(trial)
+```
+
+`mi_ccw()` takes imputed data the same way and pools the bootstrap results
+by Rubin's rules. The treatment times are always taken from the original
+data, since a missing treatment time means "never treated".
