@@ -13,6 +13,11 @@
 #' whether the covariate is balanced (absolute SMD below the threshold in
 #' every imputation).
 #'
+#' For a multi-arm treatment cobalt compares every pair of arms; each
+#' covariate is summarised by its largest absolute SMD over the pairs and by
+#' the variance ratio farthest from 1 in either direction (a ratio of 0.7 is
+#' further from balance than 1.05), shown as it is, not inverted.
+#'
 #' [mi_love_plot()] draws a love plot.
 #'
 #' @param x A result of [mi_match()] or [mi_weight()]. `tbl_balance()` also
@@ -71,7 +76,16 @@ flatten_pair_balance <- function(b) {
       vals <- vapply(tabs, function(t) base::abs(as.numeric(t[rownames(base), cl])),
                      numeric(nrow(base)))
       vals <- matrix(vals, nrow = nrow(base))
-      out[[cl]] <- apply(vals, 1, function(r) if (all(is.na(r))) NA_real_ else max(r, na.rm = TRUE))
+      out[[cl]] <- if (startsWith(cl, "V.Ratio")) {
+        # The variance ratio farthest from 1 in either direction (0.7 is
+        # further than 1.05), reported as it is.
+        apply(vals, 1, function(r) {
+          if (all(is.na(r))) return(NA_real_)
+          r[which.max(pmax(r, 1 / r))]
+        })
+      } else {
+        apply(vals, 1, function(r) if (all(is.na(r))) NA_real_ else max(r, na.rm = TRUE))
+      }
     }
     out
   }
@@ -178,7 +192,7 @@ tbl_balance <- function(x, threshold = NULL, ...) {
     tbl, paste0("SMD = standardized mean difference; binary covariates use the ",
                 "standardized difference in proportions. Balance after ", design, ".",
                 if (isTRUE(attr(x, "mi_pairwise_max")))
-                  " Multi-arm treatment: each value is the largest absolute value over all pairs of arms." else "")
+                  " Multi-arm treatment: each SMD is the largest absolute value over all pairs of arms, and each variance ratio the one farthest from 1 (above or below) over the pairs." else "")
   )
   class(tbl) <- c("tbl_balance", "gtsummary")
   tbl

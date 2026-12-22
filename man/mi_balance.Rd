@@ -54,6 +54,11 @@ adjustment in any imputation, the variance ratio after adjustment and
 whether the covariate is balanced (absolute SMD below the threshold in
 every imputation).
 
+For a multi-arm treatment cobalt compares every pair of arms; each
+covariate is summarised by its largest absolute SMD over the pairs and by
+the variance ratio farthest from 1 in either direction (a ratio of 0.7 is
+further from balance than 1.05), shown as it is, not inverted.
+
 \code{\link[=mi_love_plot]{mi_love_plot()}} draws a love plot.
 }
 \examples{

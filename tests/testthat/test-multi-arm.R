@@ -146,3 +146,19 @@ test_that("mi_bootstrap() stops when every resample fails (V2)", {
                                              method = "bootstrap", R = 5, seed = 1)),
                "resamples failed")
 })
+
+test_that("the multi-arm variance ratio is the one farthest from 1 (V4)", {
+  b <- list(Pair.Balance = lapply(c(0.712, 0.743, 1.045), function(v) {
+    list(Balance = data.frame(Type = "Contin.", Diff.Adj = 0.05, V.Ratio.Adj = v,
+                              row.names = "age"))
+  }))
+  out <- flatten_pair_balance(b)
+  expect_equal(out$Balance["age", "V.Ratio.Adj"], 0.712)
+  b$Pair.Balance[[1]]$Balance$V.Ratio.Adj <- 1.5
+  expect_equal(flatten_pair_balance(b)$Balance["age", "V.Ratio.Adj"], 1.5)
+  d <- multi_cc()
+  w <- suppressMessages(mi_weight(d, mf()))
+  real <- mi_balance(w)
+  vr <- vapply(real$Pair.Balance, function(p) p$Balance["age", "V.Ratio.Adj"], numeric(1))
+  expect_equal(real$Balance["age", "V.Ratio.Adj"], unname(vr[which.max(pmax(vr, 1 / vr))]))
+})
