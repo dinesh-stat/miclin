@@ -9,7 +9,9 @@
 
 * For a multi-arm ATT the focal arm (`treated_level`) is now the
   reference level of the treatment, so outcome models compare every other
-  arm with it; before, they were compared with the first level.
+  arm with it; before, they were compared with the first level. Model
+  prints, regression table notes, `mi_report()` and `mi_bootstrap()` name
+  the reference arm of a multi-arm treatment.
 
 * The calibrated standard error of `mi_negative_control()` now includes
   the standard error of the empirical null mean, so calibrated intervals
@@ -96,11 +98,13 @@
 
 * Multi-arm balance tables report, for each covariate, the variance ratio
   farthest from 1 over the pairs of arms in either direction (0.71 rather
-  than 1.05); before, the largest ratio was taken.
+  than 1.05); before, the largest ratio was taken. With imputed data each
+  pair is averaged over imputations before the worst pair is chosen. Two
+  arms are unchanged (cobalt's ratio, averaged over imputations).
 
-* `mi_negative_control()` warns with fewer than 5 negative controls, where
-  the empirical null SD is often estimated as 0, and returns the standard
-  error of the null mean (`se_mean`).
+* `mi_negative_control()` warns with fewer than 5 negative controls, and
+  whenever the empirical null SD is estimated as 0, and returns the
+  standard error of the null mean (`se_mean`).
 
 * `tbl_summary_mi()` gains `drop_empty_levels` (default `TRUE`); `FALSE`
   keeps empty factor levels as "0 (0%)" rows.
