@@ -108,3 +108,31 @@ test_that("few controls warn and the calibration keeps the null's uncertainty (V
   expect_identical(emp0[["sd"]], 0)
   expect_equal(emp0[["se_mean"]], 0.5 / sqrt(3))
 })
+
+test_that("an empirical null SD of 0 is never silent, also with 5 controls (V6)", {
+  d <- cohort_cc()
+  withr::with_seed(22, {
+    for (k in 1:5) {
+      rate <- exp(-4 + 0.03 * d$age)
+      d[[paste0("t", k)]] <- pmin(stats::rexp(nrow(d), rate), 8)
+      d[[paste0("e", k)]] <- as.integer(d[[paste0("t", k)]] < 8)
+    }
+  })
+  fs <- lapply(1:5, function(k) {
+    stats::as.formula(paste0("survival::Surv(t", k, ", e", k, ") ~ treated"))
+  })
+  names(fs) <- paste0("nc", 1:5)
+  w <- suppressMessages(mi_weight(d, treated ~ age + sex + diabetes + stage))
+  ws <- capture_warnings(nc <- mi_negative_control(w, fs))
+  if (nc$null[["sd"]] == 0) {
+    expect_true(any(grepl("SD is estimated as 0", ws)))
+  } else {
+    expect_false(any(grepl("Only", ws)))
+  }
+  # the decision itself, with a null whose SD is 0 and 6 controls
+  emp <- empirical_null(rep(0.1, 6), rep(0.5, 6))
+  expect_identical(emp[["sd"]], 0)
+  expect_warning(warn_empirical_null(emp, 6L), "SD is estimated as 0")
+  expect_warning(warn_empirical_null(emp, 3L), "Only 3")
+  expect_no_warning(warn_empirical_null(c(mean = 0, sd = 0.1, se_mean = 0.05), 6L))
+})

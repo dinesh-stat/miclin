@@ -120,13 +120,7 @@ mi_negative_control <- function(x, outcomes, family = "cox", term = NULL,
   if (nrow(est) >= 3L) {
     b <- if (ratio) log(est$estimate) else est$estimate
     emp <- empirical_null(b, est$std.error)
-    if (nrow(est) < 5L) {
-      cli::cli_warn(c(
-        "Only {nrow(est)} negative control outcomes: the empirical null is imprecise{if (emp[['sd']] == 0) ' and its SD is estimated as 0' else ''}.",
-        "i" = "Use 5 or more for calibration; the calibrated interval includes the \\
-               uncertainty of the null mean but not of its SD."
-      ))
-    }
+    warn_empirical_null(emp, nrow(est))
     if (!is.null(primary)) {
       ps <- tidy(primary, conf.int = TRUE, conf.level = conf.level, exponentiate = ratio)
       trm <- term %||% primary$treatment
@@ -148,6 +142,25 @@ mi_negative_control <- function(x, outcomes, family = "cox", term = NULL,
   structure(list(estimates = est, null = emp, calibrated = cal, ratio = ratio,
                  family = family, conf.level = conf.level),
             class = "mi_negative_control")
+}
+
+# Say when the empirical null is imprecise (few controls) or has SD 0.
+warn_empirical_null <- function(emp, k) {
+  if (k < 5L) {
+    cli::cli_warn(c(
+      "Only {k} negative control outcomes: the empirical null is imprecise{if (emp[['sd']] == 0) ' and its SD is estimated as 0' else ''}.",
+      "i" = "Use 5 or more for calibration; the calibrated interval includes the \\
+             uncertainty of the null mean but not of its SD."
+    ))
+  } else if (emp[["sd"]] == 0) {
+    cli::cli_warn(c(
+      "The empirical null SD is estimated as 0: the negative control estimates \\
+       vary no more than their standard errors.",
+      "i" = "Calibration then only shifts the estimate by the null mean and adds \\
+             its standard error."
+    ))
+  }
+  invisible()
 }
 
 # Maximum likelihood estimate of the empirical null: b_i ~ N(mu, tau^2 +
