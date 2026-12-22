@@ -35,7 +35,9 @@ test_that("mi_weight() weights a multi-arm treatment like WeightIt", {
   # ATT with a focal arm
   wt <- suppressMessages(mi_weight(d, mf(), estimand = "ATT", treated_level = "A"))
   ref_t <- WeightIt::weightit(mf(), data = d, method = "glm", estimand = "ATT", focal = "A")
-  expect_equal(wt$weights, ref_t$weights)
+  # the focal arm is the reference level here, so the same multinomial model
+  # is fitted with another baseline: equal up to optimiser precision
+  expect_equal(wt$weights, ref_t$weights, tolerance = 1e-6)
   expect_true(all(wt$weights[d$arm == "A"] == 1))
 })
 
@@ -174,7 +176,7 @@ test_that("a multi-arm ATT compares every arm with the focal arm (V5)", {
   expect_true(any(grepl("reference arm", msgs) & grepl("A", msgs)))
   # weights do not depend on the level order
   ref <- WeightIt::weightit(mf(), data = d, estimand = "ATT", focal = "A")
-  expect_equal(unname(wt$weights), unname(ref$weights), tolerance = 1e-8)
+  expect_equal(unname(wt$weights), unname(ref$weights), tolerance = 1e-6)
   # without a focal arm the first level stays the reference
   we <- suppressMessages(mi_weight(d, mf()))
   expect_identical(mi_cox(we, survival::Surv(time, event) ~ arm)$reference, "Control")

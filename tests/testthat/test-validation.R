@@ -166,8 +166,8 @@ test_that("only the terms of a non-estimable variable are blanked (V3)", {
                                      td$term != "stage_score"])))
   expect_true(is.finite(td$estimate[td$term == "stage_score"]))
   expect_true(is.finite(td$estimate[td$term == "treated"]))
-  ref <- stats::coef(survival::coxph(survival::Surv(time, event) ~ treated + stage +
-                                       stage_score, data = cc))
+  ref <- stats::coef(suppressWarnings(survival::coxph(
+    survival::Surv(time, event) ~ treated + stage + stage_score, data = cc)))
   expect_equal(log(td$estimate[td$term == "stage_score"]), unname(ref["stage_score"]),
                tolerance = 1e-8)
 })
