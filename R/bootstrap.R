@@ -223,8 +223,11 @@ redo_ps <- function(d, info) {
     withCallingHandlers(expr, miclin_extreme_ps = function(w) invokeRestart("muffleWarning"))
   }
   quiet_ps(suppressMessages(if (info$type == "weighting") {
+    # A multi-arm ATT needs its focal arm again; a binary treatment is
+    # already coded 0/1 in d.
     w <- mi_weight(d, info$formula, method = info$method, estimand = info$estimand,
-                   stabilize = info$stabilize, trim = info$trim, restrict = info$restrict)
+                   stabilize = info$stabilize, trim = info$trim, restrict = info$restrict,
+                   treated_level = if (isTRUE(info$multi)) info$treated)
     tr <- info$truncate
     if (!is.null(tr) && is.null(info$trim)) {
       w <- apply_trim(w, trim_spec(tr$upper, tr$lower, tr$type, tr$by_arm))
@@ -265,8 +268,22 @@ boot_one <- function(x, i, info, formula, family, seeds, parallel) {
   }
   reps <- do.call(rbind, reps)
   ok <- stats::complete.cases(reps)
+  if (sum(ok) < 2L) {
+    err <- tryCatch({
+      set.seed(seeds[1])
+      db <- d[sample.int(nrow(d), replace = TRUE), , drop = FALSE]
+      outcome_coef(redo_ps(db, info), formula, family)
+      NULL
+    }, error = function(e) conditionMessage(e))
+    cli::cli_abort(c(
+      "{sum(!ok)} of {length(seeds)} bootstrap resamples failed in imputation {i}; \\
+       no variance can be computed.",
+      "x" = if (!is.null(err)) "First failure: {err}"
+    ))
+  }
   if (sum(ok) < 0.9 * length(seeds)) {
-    cli::cli_warn("{sum(!ok)} of {length(seeds)} bootstrap resample{?s} failed in imputation {i}.")
+    cli::cli_warn("{sum(!ok)} of {length(seeds)} bootstrap resample{?s} failed in imputation {i}; \\
+                   the variance uses the other {sum(ok)}.")
   }
   v <- apply(reps[ok, , drop = FALSE], 2, stats::var)
   names(v) <- names(point$coef)

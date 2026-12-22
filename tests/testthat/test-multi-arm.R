@@ -124,3 +124,25 @@ test_that("M-estimation accounts for the multinomial propensity score", {
   expect_equal(tidy(fit)$estimate, naive$estimate, tolerance = 1e-3)
   expect_false(isTRUE(all.equal(tidy(fit)$std.error, naive$std.error)))
 })
+
+test_that("mi_bootstrap() refits a multi-arm ATT with its focal arm (V2)", {
+  d <- multi_cc()
+  wt <- suppressMessages(mi_weight(d, mf(), estimand = "ATT", treated_level = "A",
+                                   method = "glm"))
+  b <- suppressMessages(mi_bootstrap(wt, survival::Surv(time, event) ~ arm,
+                                     method = "bootstrap", R = 20, seed = 1))
+  td <- tidy(b)
+  expect_true(all(is.finite(td$std.error)))
+  expect_true(all(is.finite(td$p.value)))
+})
+
+test_that("mi_bootstrap() stops when every resample fails (V2)", {
+  d <- multi_cc()
+  w <- suppressMessages(mi_weight(d, mf()))
+  info <- attr(w, "mi_causal_info")
+  info$method <- "not-a-method"
+  attr(w, "mi_causal_info") <- info
+  expect_error(suppressMessages(mi_bootstrap(w, survival::Surv(time, event) ~ arm,
+                                             method = "bootstrap", R = 5, seed = 1)),
+               "resamples failed")
+})
