@@ -55,6 +55,7 @@ Suggests:
     gbm,
     ggplot2,
     knitr,
+    mediation,
     mitml,
     officer,
     openxlsx,
