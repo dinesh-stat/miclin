@@ -1,5 +1,22 @@
 # miclin (development version)
 
+## Breaking changes
+
+* Survival times must be positive and finite: times of 0 (an event or
+  censoring on the day of entry) are now an error instead of being passed
+  to the model. The error suggests a small positive floor, such as
+  `pmax(time, 0.5)` for times in days.
+
+* For a multi-arm ATT the focal arm (`treated_level`) is now the
+  reference level of the treatment, so outcome models compare every other
+  arm with it; before, they were compared with the first level.
+
+* The calibrated standard error of `mi_negative_control()` now includes
+  the standard error of the empirical null mean, so calibrated intervals
+  are wider than before, most with few negative controls.
+
+## New features
+
 * `mi_export()` writes gtsummary tables, data frames and plots to Word
   (`.docx`, with 'flextable' and 'officer') or Excel (`.xlsx`, with
   'openxlsx'), one heading or worksheet per table, keeping footnotes and
@@ -60,6 +77,49 @@
   summarised by the largest absolute SMD over all pairs of arms.
   `mi_match()` (as 'MatchIt'), `restrict`, `mi_ps_plot()`, `mi_overlap()`,
   `mi_rmst()` and `mi_surv_contrast()` stay binary-only and say so.
+
+## Fixes from a second review
+
+* `mi_gcomp()` and `mi_aipw()` include `offset()` terms of the outcome
+  model (such as log follow-up in a Poisson model) in every prediction,
+  influence function and augmentation term, so the arm means are expected
+  counts over the observed follow-up. They ignored the offset before,
+  giving wrong estimates and standard errors.
+
+* `mi_bootstrap()` refits the propensity score of a multi-arm ATT with its
+  focal arm; every resample failed before. A bootstrap in which every
+  resample fails is now an error naming the first failure.
+
+* A covariate that is not estimable (no events at a level) no longer
+  blanks other variables whose names start with its name (`stage_score`
+  after `stage`): terms are mapped to variables through the model matrix.
+
+* Multi-arm balance tables report, for each covariate, the variance ratio
+  farthest from 1 over the pairs of arms in either direction (0.71 rather
+  than 1.05); before, the largest ratio was taken.
+
+* `mi_negative_control()` warns with fewer than 5 negative controls, where
+  the empirical null SD is often estimated as 0, and returns the standard
+  error of the null mean (`se_mean`).
+
+* `tbl_summary_mi()` gains `drop_empty_levels` (default `TRUE`); `FALSE`
+  keeps empty factor levels as "0 (0%)" rows.
+
+* `ipcw_split()` returns a summary of the weights (attribute
+  `ipcw_summary`), truncates them at an upper quantile with `trim`, and
+  warns when a Cox censoring weight is above 20.
+
+* `mi_impute(engine = "smcfcs")` keeps every other covariate of the
+  substantive model in the covariate model of each imputed one, even
+  where the plan's (quickpred) predictor matrix left it out, and stores
+  the predictor matrix given to 'smcfcs'.
+
+* Weighted summary tables (`tbl_summary_mi()` after matching or
+  weighting) stop with an informative error when 'cardx' older than 0.3.3
+  is installed with 'cards' 0.9.0 or later, a combination in which
+  `gtsummary::tbl_svysummary()` itself fails; 'cardx' (>= 0.3.3) is
+  listed in Suggests and the minimum 'rlang' is now 1.1.1, as required by
+  gtsummary 2.1.0.
 
 ## Fixes from an independent review
 
