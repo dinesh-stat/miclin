@@ -117,3 +117,27 @@ test_that("pooling a curve with a survival of 1 in some imputations keeps a CI",
   expect_true(r[2] >= 0 && r[3] <= 1)
   expect_equal(pool_cloglog(c(1, 1), c(0, 0), 0.95, 1.96), c(1, 1, 1))
 })
+
+test_that("vectorised pooling of curves equals pooling row by row", {
+  set.seed(4)
+  m <- 5
+  s <- matrix(stats::runif(300, 0.05, 0.95), ncol = m)
+  se <- matrix(stats::runif(300, 0.01, 0.05), ncol = m)
+  s[3, 2] <- NA
+  s[4, ] <- 1
+  se[5, 1] <- 0
+  s[6, ] <- s[6, 1]
+  n <- stats::runif(nrow(s), 50, 500)
+  n[7] <- Inf
+  z <- stats::qnorm(0.975)
+  vec <- pool_cloglog_rows(s, se, n, 0.95)
+  rowwise <- t(vapply(seq_len(nrow(s)), function(r) {
+    pool_cloglog(s[r, ], se[r, ], 0.95, z, n = n[r])
+  }, numeric(3)))
+  expect_equal(vec, rowwise, tolerance = 1e-12)
+  one <- pool_cloglog_rows(s[, 1, drop = FALSE], se[, 1, drop = FALSE], n, 0.9)
+  ref1 <- t(vapply(seq_len(nrow(s)), function(r) {
+    pool_cloglog(s[r, 1], se[r, 1], 0.9, stats::qnorm(0.95), n = n[r])
+  }, numeric(3)))
+  expect_equal(one, ref1, tolerance = 1e-12)
+})

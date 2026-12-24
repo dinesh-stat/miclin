@@ -220,20 +220,20 @@ curve_at <- function(fit, times, type, cause) {
 
 pool_curves <- function(fits, times, type, cause, conf.level) {
   per <- lapply(fits, curve_at, times = times, type = type, cause = cause)
-  key <- paste(per[[1]]$strata, per[[1]]$time, sep = "\r")
-  s <- vapply(per, function(p) p$s[match(key, paste(p$strata, p$time, sep = "\r"))],
-              numeric(length(key)))
-  se <- vapply(per, function(p) p$se[match(key, paste(p$strata, p$time, sep = "\r"))],
-               numeric(length(key)))
-  n <- vapply(per, function(p) p$n[match(key, paste(p$strata, p$time, sep = "\r"))],
-              numeric(length(key)))
-  s <- matrix(s, nrow = length(key))
-  se <- matrix(se, nrow = length(key))
-  n <- matrix(n, nrow = length(key))
-  z <- stats::qnorm(1 - (1 - conf.level) / 2)
-  res <- t(vapply(seq_len(nrow(s)), function(r) {
-    pool_cloglog(s[r, ], se[r, ], conf.level, z, n = mean(n[r, ]))
-  }, numeric(3)))
+  ref <- per[[1]]
+  nk <- nrow(ref)
+  key <- NULL
+  # the rows are usually in the same order in every imputation; match by
+  # stratum and time only when they are not
+  column <- function(p, col) {
+    if (identical(p$strata, ref$strata) && identical(p$time, ref$time)) return(p[[col]])
+    key <<- key %||% paste(ref$strata, ref$time, sep = "\r")
+    p[[col]][match(key, paste(p$strata, p$time, sep = "\r"))]
+  }
+  s <- matrix(vapply(per, column, numeric(nk), col = "s"), nrow = nk)
+  se <- matrix(vapply(per, column, numeric(nk), col = "se"), nrow = nk)
+  n <- matrix(vapply(per, column, numeric(nk), col = "n"), nrow = nk)
+  res <- pool_cloglog_rows(s, se, rowMeans(n), conf.level)
   est <- res[, 1]
   lo <- res[, 2]
   hi <- res[, 3]
@@ -283,6 +283,45 @@ check_within_followup <- function(fits, times, call = rlang::caller_env()) {
 # Pool survival probabilities on the complementary log-log scale. `n` is
 # the number of patients in the group, the complete-data sample size for
 # the Barnard-Rubin degrees of freedom.
+# pool_cloglog() for every row of matrices of survival probabilities and
+# their standard errors (one column per imputation) at once; rows that need
+# special handling (an imputation without a value, a probability of 0 or
+# 1, a zero standard error) go through pool_cloglog().
+pool_cloglog_rows <- function(s, se, n, conf.level) {
+  z <- stats::qnorm(1 - (1 - conf.level) / 2)
+  m <- ncol(s)
+  out <- matrix(NA_real_, nrow(s), 3L)
+  regular <- rowSums(!(is.finite(s) & s > 0 & s < 1 & is.finite(se) & se > 0)) == 0L
+  if (any(regular)) {
+    sr <- s[regular, , drop = FALSE]
+    q <- log(-log(sr))
+    u <- (se[regular, , drop = FALSE] / (sr * log(sr)))^2
+    qbar <- rowMeans(q)
+    if (m == 1L) {
+      half <- z * sqrt(u[, 1])
+    } else {
+      ubar <- rowMeans(u)
+      b <- rowSums((q - qbar)^2) / (m - 1)
+      tv <- ubar + (m + 1) * b / m
+      # Barnard-Rubin degrees of freedom, as mice::pool.scalar(n = n, k = 1)
+      dfcom <- n[regular] - 1
+      lambda <- (1 + 1 / m) * b / tv
+      dfold <- (m - 1) / lambda^2
+      tmp <- (1 - lambda) * (1 + dfcom) * dfcom
+      df <- ifelse(is.infinite(dfcom), dfold,
+                   (m - 1) * tmp / ((dfcom + 3) * (m - 1) + lambda^2 * tmp))
+      crit <- ifelse(is.finite(df), stats::qt(1 - (1 - conf.level) / 2, df), z)
+      half <- crit * sqrt(tv)
+    }
+    back <- function(v) exp(-exp(v))
+    out[regular, ] <- cbind(back(qbar), back(qbar + half), back(qbar - half))
+  }
+  for (r in which(!regular)) {
+    out[r, ] <- pool_cloglog(s[r, ], se[r, ], conf.level, z, n = n[r])
+  }
+  out
+}
+
 pool_cloglog <- function(s, se, conf.level, z, n = Inf) {
   keep <- is.finite(s)
   s <- s[keep]
