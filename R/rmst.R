@@ -78,7 +78,8 @@ mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95,
     tab <- summary(cv$fits[[i]], rmean = tau)$table
     if (is.null(dim(tab))) tab <- matrix(tab, nrow = 1L, dimnames = list("Overall", names(tab)))
     infl <- rmst_influence(rmst_data(cv, i), formula, tau, rownames(tab))
-    list(est = tab[, "rmean"], infl = infl, groups = rownames(tab), n = tab[, "n.max"])
+    list(est = tab[, "rmean"], infl = infl, groups = rownames(tab), n = tab[, "n.max"],
+         sd = restricted_sd(cv$fits[[i]], tau))
   })
   groups <- strata_label(per[[1]]$groups)
   ng <- length(groups)
@@ -105,7 +106,9 @@ mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95,
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
+  sds <- matrix(vapply(per, function(p) unname(p$sd), numeric(ng)), nrow = ng)
   structure(out, class = c("mi_rmst", "data.frame"), tau = tau, m = cv$m,
+            sd = stats::setNames(sqrt(rowMeans(sds^2)), groups),
             design = cv$design, estimand = cv$estimand, conf.level = conf.level)
 }
 
@@ -243,4 +246,21 @@ tidy.mi_rmst <- function(x, ...) {
   out <- as.data.frame(unclass(x))
   for (a in c("tau", "m", "design", "estimand", "conf.level")) attr(out, a) <- NULL
   dplyr::as_tibble(out)
+}
+
+# Standard deviation of the restricted survival time min(T, tau) in each
+# stratum of a Kaplan-Meier fit: Var = 2 * int_0^tau t S(t) dt - RMST^2.
+restricted_sd <- function(fit, tau) {
+  one <- function(time, surv) {
+    keep <- time < tau
+    t <- c(0, time[keep], tau)
+    s <- c(1, surv[keep])
+    mu <- sum(s * diff(t))
+    m2 <- sum(s * diff(t^2))
+    sqrt(max(m2 - mu^2, 0))
+  }
+  if (is.null(fit$strata)) return(c(Overall = one(fit$time, fit$surv)))
+  k <- rep(seq_along(fit$strata), fit$strata)
+  vapply(seq_along(fit$strata), function(j) one(fit$time[k == j], fit$surv[k == j]),
+         numeric(1))
 }

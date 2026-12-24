@@ -85,7 +85,14 @@ mi_surv_contrast <- function(x, formula, times, type = c("km", "cif"), cause = N
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
+  # probability of the event in the reference group, averaged over
+  # imputations (for E-values of differences)
+  ref_risk <- vapply(sort(unique(times)), function(t) {
+    s0 <- vapply(per, get, numeric(1), g = groups[1], t = t, col = "s")
+    mean(1 - s0)
+  }, numeric(1))
   structure(out, class = c("mi_surv_contrast", "data.frame"), type = type,
+            ref_risk = data.frame(time = sort(unique(times)), risk = ref_risk),
             cause = cause, measure = measure, m = cv$m, design = cv$design,
             estimand = cv$estimand, conf.level = conf.level)
 }

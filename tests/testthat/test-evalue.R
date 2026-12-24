@@ -98,3 +98,59 @@ test_that("mi_sensitivity() needs term without a declared treatment (F5)", {
   expect_error(mi_sensitivity(plain, "bmi", delta = 1, formula = treated ~ bmi + age,
                               family = "logistic"), "Give `term`")
 })
+
+test_that("E-values for risk differences convert with the reference risk", {
+  e <- mi_evalue(-0.08, -0.14, -0.02, type = "RD", p0 = 0.27)
+  expect_equal(e$rr, (0.27 - 0.08) / 0.27)
+  skip_if_not_installed("EValue")
+  ref <- EValue::evalues.RR((0.27 - 0.08) / 0.27, (0.27 - 0.14) / 0.27, (0.27 - 0.02) / 0.27)
+  expect_equal(e$evalue_estimate, unname(ref["E-values", "point"]))
+  expect_equal(e$evalue_ci, unname(ref["E-values", "upper"]))
+  expect_equal(mi_evalue(0.05, -0.01, 0.1, type = "RD", p0 = 0.2)$evalue_ci, 1)
+  expect_error(mi_evalue(-0.08, type = "RD"), "p0")
+  expect_error(mi_evalue(-0.3, type = "RD", p0 = 0.2), "between 0 and 1")
+})
+
+test_that("E-values for mean differences match EValue::evalues.MD", {
+  skip_if_not_installed("EValue")
+  e <- mi_evalue(0.5, 0.5 - 1.96 * 0.2, 0.5 + 1.96 * 0.2, type = "MD", sd = 1)
+  ref <- EValue::evalues.MD(0.5, 0.2)
+  expect_equal(e$evalue_estimate, unname(ref["E-values", "point"]))
+  # EValue rounds 0.91 * 1.96 to 1.78
+  expect_equal(e$evalue_ci, unname(ref["E-values", "lower"]), tolerance = 5e-3)
+  # unstandardized: the SD rescales
+  e2 <- mi_evalue(1, 1 - 1.96 * 0.4, 1 + 1.96 * 0.4, type = "MD", sd = 2)
+  expect_equal(e2$evalue_estimate, e$evalue_estimate)
+  expect_error(mi_evalue(1, type = "MD"), "sd")
+})
+
+test_that("E-values for survival contrasts and RMST differences", {
+  cc <- cohort_cc()
+  w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
+  sc <- mi_surv_contrast(w, survival::Surv(time, event) ~ treated, times = c(1, 3))
+  e <- mi_evalue(sc)
+  expect_equal(nrow(e), 2)
+  km <- mi_km(w, survival::Surv(time, event) ~ treated)
+  p0 <- 1 - summary(km$fits[[1]], times = 3)$surv[1]
+  rd <- -sc$estimate[2]
+  expect_equal(e$rr[2], (p0 + rd) / p0, tolerance = 1e-8)
+  expect_equal(e$type, c("RD", "RD"))
+  r <- suppressMessages(mi_rmst(w, survival::Surv(time, event) ~ treated, tau = 3))
+  er <- mi_evalue(r)
+  sds <- attr(r, "sd")
+  expect_length(sds, 2)
+  # the SD is that of min(T, tau) in each group
+  d <- causal_data(w, 1)
+  f0 <- survival::survfit(survival::Surv(time, event) ~ 1, data = d[d$treated == 0, ],
+                          weights = weights)
+  expect_equal(unname(sds[1]), unname(restricted_sd(f0, 3)), tolerance = 1e-8)
+  k <- grep(" vs ", r$term)
+  expect_equal(er$rr, exp(0.91 * r$estimate[k] / sqrt(mean(sds^2))))
+  expect_message(utils::capture.output(print(er)), "mean difference")
+  cif <- add_status(cc)
+  sr <- mi_surv_contrast(cif, survival::Surv(time, status) ~ treated, times = 3,
+                         type = "cif", cause = "relapse", measure = "ratio")
+  expect_equal(mi_evalue(sr)$type, "RR")
+  expect_error(mi_evalue(mi_surv_contrast(cc, survival::Surv(time, event) ~ treated,
+                                          times = 3, measure = "ratio")), "difference")
+})

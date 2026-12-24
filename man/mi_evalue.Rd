@@ -11,18 +11,21 @@ mi_evalue(
   type = NULL,
   rare = FALSE,
   term = NULL,
-  true = 1,
+  true = NULL,
+  p0 = NULL,
+  sd = NULL,
   ...
 )
 }
 \arguments{
 \item{x}{An \code{mi_pooled} or \code{mi_single} model (Cox, Fine-Gray, logistic or
-Poisson), or a ratio estimate.}
+Poisson), a result of \code{\link[=mi_surv_contrast]{mi_surv_contrast()}} or \code{\link[=mi_rmst]{mi_rmst()}}, or a single
+estimate.}
 
 \item{conf.low, conf.high}{For a numeric \code{x}: its confidence limits.}
 
-\item{type}{\code{"HR"}, \code{"OR"} or \code{"RR"}. Taken from the model family when
-\code{x} is a model.}
+\item{type}{\code{"HR"}, \code{"OR"}, \code{"RR"}, \code{"RD"} (risk difference) or \code{"MD"}
+(mean difference). Taken from \code{x} when it is a model or a result.}
 
 \item{rare}{Is the outcome rare? Matters for hazard and odds ratios.}
 
@@ -30,7 +33,14 @@ Poisson), or a ratio estimate.}
 \code{\link[=mi_match]{mi_match()}} or \code{\link[=mi_weight]{mi_weight()}}, or declared in \code{\link[=mi_impute]{mi_impute()}}); for other
 models give it explicitly.}
 
-\item{true}{The ratio to test against; 1 for no effect.}
+\item{true}{The value to test against: by default 1 for ratios and 0
+for differences (no effect).}
+
+\item{p0}{For \code{type = "RD"} with a number: the risk in the reference
+group.}
+
+\item{sd}{For \code{type = "MD"} with a number, or to override the default
+for an RMST difference: the standard deviation of the outcome.}
 
 \item{...}{Not used.}
 }
@@ -58,10 +68,32 @@ used as they are;
 \item common outcome: \eqn{RR \approx \sqrt{OR}} and
 \eqn{RR \approx (1 - 0.5^{\sqrt{HR}}) / (1 - 0.5^{\sqrt{1/HR}})}.
 }
+
+Differences are converted to the risk ratio scale as well:
+\itemize{
+\item a \strong{risk difference} \eqn{RD} with reference-group risk \eqn{p_0}
+gives \eqn{RR = (p_0 + RD) / p_0}, applied to the estimate and to each
+confidence limit with \eqn{p_0} treated as known. For
+\code{\link[=mi_surv_contrast]{mi_surv_contrast()}} \eqn{p_0} is the reference group's risk of the
+event at each time (one minus survival, or the cumulative incidence),
+averaged over imputations, and a difference in survival is read as minus
+the difference in risk;
+\item a \strong{mean difference} \eqn{MD} (such as an RMST difference) is
+standardized by the outcome's standard deviation, \eqn{d = MD / SD}, and
+converted with \eqn{RR \approx \exp(0.91 d)} (VanderWeele and Ding
+2017, after Hasselblad and Hedges 1995), as in \code{EValue::evalues.MD()}.
+For \code{\link[=mi_rmst]{mi_rmst()}} the SD is that of the restricted survival time
+\eqn{\min(T, \tau)}, from the Kaplan-Meier curves
+(\eqn{2\int_0^\tau t S(t) dt - RMST^2}), pooled over the groups and
+imputations. The conversion assumes a roughly normal outcome, which a
+restricted time with many patients at \eqn{\tau} is not, so read it as
+approximate.
+}
 }
 \examples{
 mi_evalue(3.9, 1.8, 8.7, type = "RR")
 mi_evalue(0.70, 0.55, 0.89, type = "HR")
+mi_evalue(-0.08, -0.14, -0.02, type = "RD", p0 = 0.27)
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
 w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
 mi_evalue(mi_cox(w, survival::Surv(time, event) ~ treated))
