@@ -8,6 +8,11 @@
 #'   with its DeLong standard error, pooled with Rubin's rules on the logit
 #'   scale. Values near 0.5 mean the arms look alike; values near 1 mean
 #'   little overlap and extreme weights.
+#' * the weighted c-statistic: the same area under the ROC curve with each
+#'   patient weighted by the matching or weighting weight. After good
+#'   adjustment the propensity score no longer separates the weighted arms,
+#'   so it is near 0.5 (Austin and Stuart 2015); averaged over imputations.
+#'   [mi_roc_plot()] draws both curves.
 #' * the share of patients outside the region of common support, the range
 #'   of propensity scores shared by both arms (from the larger of the two
 #'   arm minima to the smaller of the two arm maxima).
@@ -22,14 +27,19 @@
 #' @param x A result of [mi_match()] or [mi_weight()].
 #' @param conf.level Confidence level for the pooled c-statistic.
 #' @return An object of class `"mi_overlap"`: a list with `cstat` (pooled
-#'   estimate, `conf.low`, `conf.high`, `m`), `per_imputation` (one row per
-#'   imputation: `cstat`, `se`, `support_lo`, `support_hi`,
-#'   `pct_outside`), `weights` (one row per imputation and arm: `n`,
+#'   estimate, `conf.low`, `conf.high`, `m`), `cstat_weighted` (mean over
+#'   imputations), `per_imputation` (one row per imputation: `cstat`, `se`,
+#'   `cstat_weighted`, `support_lo`, `support_hi`, `pct_outside`), `weights` (one row per imputation and arm: `n`,
 #'   `n_kept`, `ess`, `max`, `p50`, `p90`, `p99`) and `weights_mean` (the
 #'   same averaged over imputations). It has `print()` and `tidy()` methods.
 #' @references DeLong ER, DeLong DM, Clarke-Pearson DL (1988). Comparing the
 #'   areas under two or more correlated receiver operating characteristic
 #'   curves: a nonparametric approach. *Biometrics* 44, 837-845.
+#'
+#'   Austin PC, Stuart EA (2015). Moving towards best practice when using
+#'   inverse probability of treatment weighting (IPTW) using the propensity
+#'   score to estimate causal treatment effects in observational studies.
+#'   *Statistics in Medicine* 34, 3661-3679.
 #' @export
 #' @examples
 #' cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
@@ -52,6 +62,7 @@ mi_overlap <- function(x, conf.level = 0.95) {
     lo <- max(tapply(p$ps, p$treated, min))
     hi <- min(tapply(p$ps, p$treated, max))
     data.frame(imputation = i, cstat = auc$auc, se = auc$se,
+               cstat_weighted = weighted_auc(p$ps, p$treated, p$weights),
                support_lo = lo, support_hi = hi,
                pct_outside = mean(p$ps < lo | p$ps > hi),
                stringsAsFactors = FALSE)
@@ -78,7 +89,8 @@ mi_overlap <- function(x, conf.level = 0.95) {
                             data = wts, FUN = mean)
   rownames(per_imp) <- rownames(wts) <- NULL
   structure(
-    list(cstat = cstat, per_imputation = per_imp, weights = wts,
+    list(cstat = cstat, cstat_weighted = mean(per_imp$cstat_weighted),
+         per_imputation = per_imp, weights = wts,
          weights_mean = wmean, m = m, type = info$type,
          estimand = info$estimand),
     class = "mi_overlap"
@@ -139,6 +151,9 @@ print.mi_overlap <- function(x, ...) {
                  if (!is.na(cs$conf.low)) paste0(" (", f(cs$conf.low), " to ", f(cs$conf.high), ")"),
                  if (x$m > 1L) paste0(", pooled over ", x$m, " imputations on the logit scale") else "",
                  "."),
+    "*" = paste0("Weighted c-statistic after ", if (identical(x$type, "matching")) "matching" else "weighting",
+                 ": ", f(x$cstat_weighted), " (near 0.5 when the weighted arms are alike)",
+                 if (x$m > 1L) ", mean over imputations" else "", "."),
     "*" = paste0("Outside common support: ", fmt_pct(mean(pi$pct_outside)),
                  " of patients", if (x$m > 1L) " (mean over imputations)" else "", ".")
   ))

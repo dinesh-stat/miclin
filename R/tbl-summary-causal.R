@@ -91,6 +91,7 @@ tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
   out <- splice_stats(first, rendered)
   out$cards$tbl_svysummary <- pooled
   out <- pool_header_n(out, tbls)
+  out <- add_ess_header(out, x, by, info)
   out$inputs$data <- x
   out$inputs_mi <- list(data = x, observed = obs, by = by, include = include,
                         statistic = statistic, digits = digits, label = label,
@@ -177,6 +178,29 @@ pool_header_n <- function(x, tbls) {
     x <- do.call(gtsummary::modify_header, c(list(x), labels))
   }
   x
+}
+
+# Add the effective sample size of each arm to the column headers when the
+# columns are the treatment arms.
+add_ess_header <- function(x, obj, by, info) {
+  if (!identical(by, info$treatment)) return(x)
+  e <- mi_ess(obj)
+  if (n_imputations(obj) > 1L) e <- e[e$imputation == "mean", , drop = FALSE]
+  hdr <- x$table_styling$header
+  stat <- grep("^stat_[0-9]+$", hdr$column, value = TRUE)
+  lev <- hdr$modify_stat_level[match(stat, hdr$column)]
+  if (is.null(lev)) return(x)
+  k <- match(as.character(unlist(lev)), as.character(e$arm))
+  if (anyNA(k)) return(x)
+  labels <- stats::setNames(as.list(paste0(
+    "**{level}**  \nN = {style_number(n)}; ESS = ", round(e$ess[k])
+  )), stat)
+  x <- do.call(gtsummary::modify_header, c(list(x), labels))
+  gtsummary::modify_footnote_header(
+    x, footnote = paste0("ESS: effective sample size (Kish)",
+                         if (n_imputations(obj) > 1L) ", averaged over imputations" else ""),
+    columns = dplyr::all_of(stat), replace = FALSE
+  )
 }
 
 # tbl_merge() that remembers its parts, so add_smd_mi() can rebuild it.

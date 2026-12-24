@@ -18,9 +18,9 @@ mi_overlap(x, conf.level = 0.95)
 }
 \value{
 An object of class \code{"mi_overlap"}: a list with \code{cstat} (pooled
-estimate, \code{conf.low}, \code{conf.high}, \code{m}), \code{per_imputation} (one row per
-imputation: \code{cstat}, \code{se}, \code{support_lo}, \code{support_hi},
-\code{pct_outside}), \code{weights} (one row per imputation and arm: \code{n},
+estimate, \code{conf.low}, \code{conf.high}, \code{m}), \code{cstat_weighted} (mean over
+imputations), \code{per_imputation} (one row per imputation: \code{cstat}, \code{se},
+\code{cstat_weighted}, \code{support_lo}, \code{support_hi}, \code{pct_outside}), \code{weights} (one row per imputation and arm: \code{n},
 \code{n_kept}, \code{ess}, \code{max}, \code{p50}, \code{p90}, \code{p99}) and \code{weights_mean} (the
 same averaged over imputations). It has \code{print()} and \code{tidy()} methods.
 }
@@ -35,6 +35,11 @@ pooled over imputations:
 with its DeLong standard error, pooled with Rubin's rules on the logit
 scale. Values near 0.5 mean the arms look alike; values near 1 mean
 little overlap and extreme weights.
+\item the weighted c-statistic: the same area under the ROC curve with each
+patient weighted by the matching or weighting weight. After good
+adjustment the propensity score no longer separates the weighted arms,
+so it is near 0.5 (Austin and Stuart 2015); averaged over imputations.
+\code{\link[=mi_roc_plot]{mi_roc_plot()}} draws both curves.
 \item the share of patients outside the region of common support, the range
 of propensity scores shared by both arms (from the larger of the two
 arm minima to the smaller of the two arm maxima).
@@ -56,4 +61,9 @@ mi_overlap(w)
 DeLong ER, DeLong DM, Clarke-Pearson DL (1988). Comparing the
 areas under two or more correlated receiver operating characteristic
 curves: a nonparametric approach. \emph{Biometrics} 44, 837-845.
+
+Austin PC, Stuart EA (2015). Moving towards best practice when using
+inverse probability of treatment weighting (IPTW) using the propensity
+score to estimate causal treatment effects in observational studies.
+\emph{Statistics in Medicine} 34, 3661-3679.
 }
