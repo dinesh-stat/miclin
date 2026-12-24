@@ -163,6 +163,8 @@ evalue_surv_contrast <- function(x, rare, true) {
   }
   ref <- attr(x, "ref_risk")
   km <- attr(x, "type") == "km"
+  # a difference in survival of `true` is a difference in risk of -true
+  if (km && !is.null(true)) true <- -true
   rows <- lapply(seq_len(nrow(x)), function(i) {
     p0 <- ref$risk[match(x$time[i], ref$time)]
     # a difference in survival is minus the difference in risk
@@ -232,6 +234,9 @@ resolve_term <- function(term, terms, given = TRUE, call = rlang::caller_env()) 
 
 #' @export
 print.mi_evalue <- function(x, ...) {
+  if (!all(c("type", "estimate", "evalue_estimate", "evalue_ci") %in% names(x))) {
+    return(NextMethod())
+  }
   cli::cli_h1("E-value")
   for (i in seq_len(nrow(x))) {
     r <- x[i, ]

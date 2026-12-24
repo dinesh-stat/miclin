@@ -146,7 +146,7 @@ mi_model <- function(x, formula,
   n_used <- numeric(m)
   dropped <- numeric(m)
   counts <- vector("list", m)
-  datasets <- lapply(seq_len(m), function(i) {
+  prepare <- function(i) {
     d <- causal_data(x, i)
     d$.row <- seq_len(nrow(d))
     if (!is.null(weights)) {
@@ -169,20 +169,23 @@ mi_model <- function(x, formula,
     check_events(d, formula, family, cause, i, m, call = env)
     counts[[i]] <<- events_by_level(d, formula, family, cause)
     d
-  })
-  sparse <- has_sparse_events(counts)
+  }
   if (identical(firth, "auto")) {
-    firth <- sparse
+    # a first pass counts the events, so that every imputation uses the
+    # same model; the completed data are not kept
+    for (i in seq_len(m)) prepare(i)
+    firth <- has_sparse_events(counts)
     if (firth) {
       cli::cli_inform(c("i" = "A level has fewer than 5 events: using Firth's penalized \
                               partial likelihood ({.code firth = \"auto\"})."))
     }
   }
-  fits <- lapply(datasets, function(d) {
-    fit_model(d, formula, family = family, weighted = weighted,
+  fits <- lapply(seq_len(m), function(i) {
+    fit_model(prepare(i), formula, family = family, weighted = weighted,
               cluster = cluster, robust = robust, ties = ties, cause = cause,
               firth = firth, ...)
   })
+  sparse <- has_sparse_events(counts)
 
   inform_dropped(dropped, m, call = env)
   if (firth) {

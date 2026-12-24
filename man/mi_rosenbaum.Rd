@@ -62,10 +62,15 @@ section 4.4.3) in its simplest form; pairs censored before either fails
 carry no information and are dropped.
 }
 
-The test is one-sided in the direction of the observed effect. With
-multiple imputations the bound is computed in each completed data set
-and the median over imputations is reported (the median p-value rule of
-Eekhout et al. 2017); the critical \eqn{\Gamma} is likewise the median.
+The test is one-sided in the direction of the observed effect. Because
+the direction is chosen from the data, a one-sided \code{alpha} of 0.05
+corresponds to a two-sided test at 0.10; use \code{alpha = 0.025} for the
+two-sided 0.05 convention. With multiple imputations the direction is
+that of the effect over all imputations (the sign of the summed
+statistics), the bound is computed in that direction in each completed
+data set, and the median over imputations is reported (the median
+p-value rule of Eekhout et al. 2017); the critical \eqn{\Gamma} is
+likewise the median.
 }
 \examples{
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]

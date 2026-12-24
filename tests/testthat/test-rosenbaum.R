@@ -77,3 +77,21 @@ test_that("unsupported designs are refused", {
   expect_error(mi_rosenbaum(mt, event ~ treated, gamma = 0.5), "at least 1")
   expect_error(mi_rosenbaum(mt, event ~ treated, evalue = 2), "mi_evalue")
 })
+
+test_that("one direction is used in every imputation", {
+  # two imputations whose observed effects point in opposite directions
+  a <- list(type = "binary", y1 = c(rep(1, 12), rep(0, 8)), y0 = c(rep(0, 12), rep(1, 8)))
+  b <- list(type = "binary", y1 = c(rep(1, 9), rep(0, 11)), y0 = c(rep(0, 9), rep(1, 11)))
+  expect_equal(pair_direction(a), 1)
+  expect_equal(pair_direction(b), -1)
+  dir <- sign(pair_direction(a) * 4 + pair_direction(b))
+  pa <- rosenbaum_stat(a, 1)$p(1)
+  pb <- rosenbaum_stat(b, 1)$p(1)
+  expect_equal(pa, stats::binom.test(12, 20, alternative = "greater")$p.value)
+  # b tested in the same (positive) direction, not its own
+  expect_equal(pb, stats::binom.test(9, 20, alternative = "greater")$p.value)
+  expect_equal(rosenbaum_stat(b)$p(1), stats::binom.test(11, 20, alternative = "greater")$p.value)
+  cont <- list(type = "continuous", y1 = c(3, 1, 5, 2), y0 = c(1, 2, 2, 1))
+  flipped <- list(type = "continuous", y1 = cont$y0, y0 = cont$y1)
+  expect_equal(rosenbaum_stat(cont, -1)$p(1.5), rosenbaum_stat(flipped, 1)$p(1.5))
+})

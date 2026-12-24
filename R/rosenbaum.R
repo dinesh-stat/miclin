@@ -28,10 +28,15 @@
 #'   section 4.4.3) in its simplest form; pairs censored before either fails
 #'   carry no information and are dropped.
 #'
-#' The test is one-sided in the direction of the observed effect. With
-#' multiple imputations the bound is computed in each completed data set
-#' and the median over imputations is reported (the median p-value rule of
-#' Eekhout et al. 2017); the critical \eqn{\Gamma} is likewise the median.
+#' The test is one-sided in the direction of the observed effect. Because
+#' the direction is chosen from the data, a one-sided `alpha` of 0.05
+#' corresponds to a two-sided test at 0.10; use `alpha = 0.025` for the
+#' two-sided 0.05 convention. With multiple imputations the direction is
+#' that of the effect over all imputations (the sign of the summed
+#' statistics), the bound is computed in that direction in each completed
+#' data set, and the median over imputations is reported (the median
+#' p-value rule of Eekhout et al. 2017); the critical \eqn{\Gamma} is
+#' likewise the median.
 #'
 #' @param x A result of [mi_match()] with 1:1 matching without replacement.
 #' @param formula `outcome ~ treatment`, or `Surv(time, event) ~ treatment`.
@@ -80,11 +85,15 @@ mi_rosenbaum <- function(x, formula, gamma = c(1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 
   }
   surv <- is_surv_call(formula[[2]])
   m <- n_imputations(x)
-  per <- lapply(seq_len(m), function(i) {
+  prs <- lapply(seq_len(m), function(i) {
     d <- causal_data(x, i)
-    d <- d[d$weights > 0, , drop = FALSE]
-    pr <- matched_pairs(d, formula, info, surv)
-    stat <- rosenbaum_stat(pr)
+    matched_pairs(d[d$weights > 0, , drop = FALSE], formula, info, surv)
+  })
+  # one direction for all imputations: that of the effect on average
+  direction <- sign(sum(vapply(prs, pair_direction, numeric(1))))
+  if (direction == 0) direction <- 1
+  per <- lapply(prs, function(pr) {
+    stat <- rosenbaum_stat(pr, direction)
     list(type = pr$type, p = vapply(gamma, stat$p, numeric(1)),
          critical = critical_gamma(stat$p, alpha), pairs = stat$pairs)
   })
@@ -95,7 +104,8 @@ mi_rosenbaum <- function(x, formula, gamma = c(1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 
   structure(out, class = c("mi_rosenbaum", "data.frame"), type = type,
             critical_gamma = stats::median(vapply(per, `[[`, numeric(1), "critical")),
             per_imputation = pmat, alpha = alpha, m = m,
-            pairs = do.call(rbind, lapply(per, `[[`, "pairs")), evalue = evalue)
+            pairs = do.call(rbind, lapply(per, `[[`, "pairs")), evalue = evalue,
+            direction = direction)
 }
 
 # Treated and control outcome of each matched pair.
@@ -131,32 +141,46 @@ matched_pairs <- function(d, formula, info, surv, call = rlang::caller_env(2)) {
   list(type = "continuous", y1 = y[i1], y0 = y[i0])
 }
 
-# p(gamma): upper bound of the one-sided p-value in the observed direction.
-rosenbaum_stat <- function(pr) {
+# Discordant counts: pairs in which the treated patient has the higher
+# outcome (the event, or the earlier failure) and those in which the
+# control has.
+pair_counts <- function(pr) {
+  if (pr$type == "binary") {
+    return(c(sum(pr$y1 == 1 & pr$y0 == 0), sum(pr$y1 == 0 & pr$y0 == 1)))
+  }
+  c(sum(pr$t1 < pr$t0 & pr$e1 > 0), sum(pr$t0 < pr$t1 & pr$e0 > 0))
+}
+
+# Direction of the observed effect in one imputation: +1 when the treated
+# have the higher outcome (or the event, or fail first).
+pair_direction <- function(pr) {
   if (pr$type == "continuous") {
     dif <- pr$y1 - pr$y0
     dif <- dif[dif != 0]
     r <- rank(abs(dif), ties.method = "average")
-    t_plus <- sum(r[dif > 0])
-    # test in the observed direction
-    if (t_plus < sum(r) / 2) t_plus <- sum(r[dif < 0])
+    return(sign(sum(r[dif > 0]) - sum(r) / 2))
+  }
+  k <- pair_counts(pr)
+  sign(k[1] - k[2])
+}
+
+# p(gamma): upper bound of the one-sided p-value in the given direction.
+rosenbaum_stat <- function(pr, direction = pair_direction(pr)) {
+  if (direction == 0) direction <- 1
+  if (pr$type == "continuous") {
+    dif <- pr$y1 - pr$y0
+    dif <- dif[dif != 0]
+    r <- rank(abs(dif), ties.method = "average")
+    t_plus <- if (direction > 0) sum(r[dif > 0]) else sum(r[dif < 0])
     p <- function(g) {
       q <- g / (1 + g)
       stats::pnorm((t_plus - q * sum(r)) / sqrt(q * (1 - q) * sum(r^2)), lower.tail = FALSE)
     }
     return(list(p = p, pairs = data.frame(informative = length(dif), statistic = t_plus)))
   }
-  if (pr$type == "binary") {
-    a <- sum(pr$y1 == 1 & pr$y0 == 0)
-    b <- sum(pr$y1 == 0 & pr$y0 == 1)
-  } else {
-    first1 <- pr$t1 < pr$t0 & pr$e1 > 0
-    first0 <- pr$t0 < pr$t1 & pr$e0 > 0
-    a <- sum(first1)
-    b <- sum(first0)
-  }
-  n <- a + b
-  k <- max(a, b)
+  ab <- pair_counts(pr)
+  n <- sum(ab)
+  k <- if (direction > 0) ab[1] else ab[2]
   p <- function(g) {
     if (n == 0L) return(1)
     stats::pbinom(k - 1, n, g / (1 + g), lower.tail = FALSE)

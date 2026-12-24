@@ -107,6 +107,14 @@ test_that("E-values for risk differences convert with the reference risk", {
   expect_equal(e$evalue_estimate, unname(ref["E-values", "point"]))
   expect_equal(e$evalue_ci, unname(ref["E-values", "upper"]))
   expect_equal(mi_evalue(0.05, -0.01, 0.1, type = "RD", p0 = 0.2)$evalue_ci, 1)
+  # the point E-value equals EValue::evalues.RD() on a 2 x 2 table; its
+  # interval differs, because here the reference risk is treated as known
+  n11 <- 90; n10 <- 110; n01 <- 60; n00 <- 140
+  p1 <- n11 / (n11 + n10)
+  p0 <- n01 / (n01 + n00)
+  rd <- EValue::evalues.RD(n11, n10, n01, n00)
+  expect_equal(mi_evalue(p1 - p0, type = "RD", p0 = p0)$evalue_estimate, rd$est.Evalue,
+               tolerance = 1e-6)
   expect_error(mi_evalue(-0.08, type = "RD"), "p0")
   expect_error(mi_evalue(-0.3, type = "RD", p0 = 0.2), "between 0 and 1")
 })
@@ -135,6 +143,16 @@ test_that("E-values for survival contrasts and RMST differences", {
   rd <- -sc$estimate[2]
   expect_equal(e$rr[2], (p0 + rd) / p0, tolerance = 1e-8)
   expect_equal(e$type, c("RD", "RD"))
+  # a non-null survival difference is read as minus that risk difference
+  et <- mi_evalue(sc, true = 0.02)
+  e_true <- (p0 - 0.02) / p0
+  expect_equal(et$evalue_estimate[2], {
+    r <- e$rr[2] / e_true
+    if (r < 1) r <- 1 / r
+    r + sqrt(r * (r - 1))
+  })
+  sub <- e[, c("term", "rr")]
+  expect_output(print(sub), "rr")
   r <- suppressMessages(mi_rmst(w, survival::Surv(time, event) ~ treated, tau = 3))
   er <- mi_evalue(r)
   sds <- attr(r, "sd")
