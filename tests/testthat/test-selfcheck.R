@@ -1,0 +1,15 @@
+test_that("every self-check passes on the installed packages", {
+  skip_on_cran()
+  set.seed(2)
+  before <- .Random.seed
+  s <- mi_selfcheck()
+  expect_identical(.Random.seed, before)
+  expect_s3_class(s, "mi_selfcheck")
+  expect_true(all(s$pass))
+  expect_gte(nrow(s), 6)
+  expect_true(all(c("R", "miclin", "WeightIt", "MatchIt", "mice") %in% names(attr(s, "versions"))))
+  out <- utils::capture.output(print(s), type = "message")
+  expect_true(any(grepl("checks passed", out)))
+  expect_output(print(s[, c("check", "pass")]), "check")
+  expect_error(mi_selfcheck(n = 10), "n")
+})
