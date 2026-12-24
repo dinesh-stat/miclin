@@ -50,6 +50,11 @@ tbl_summary_causal <- function(x, by, include, statistic, digits, label, type,
   if (length(by) > 1L) {
     cli::cli_abort("{.arg by} must be a single column name.", call = call)
   }
+  if (is_continuous_treatment(x) && identical(by, causal_info(x)$treatment)) {
+    cli::cli_abort(c("A continuous treatment cannot split the table into columns.",
+                     "i" = "Use {.fn mi_balance} for treatment-covariate correlations."),
+                   call = call)
+  }
   include <- include %||% setdiff(all.vars(info$formula[[3]]), ".")
   check_columns(include, obs, "include", call = call)
   include <- setdiff(include, c(by, "weights", "subclass", "distance"))

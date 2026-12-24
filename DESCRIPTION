@@ -38,6 +38,7 @@ Imports:
     MatchThem (>= 1.1.0),
     mice (>= 3.17.0),
     rlang (>= 1.1.1),
+    splines,
     stats,
     survival,
     utils,

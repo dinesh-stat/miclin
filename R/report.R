@@ -162,11 +162,17 @@ report_causal <- function(x, threshold) {
     } else {
       abs(b$Diff.Adj)
     }
-    paste0(" After adjustment the largest absolute standardized mean difference was ",
+    what <- if (identical(attr(bal, "mi_statistic"), "correlation")) "treatment-covariate correlation" else
+      "standardized mean difference"
+    paste0(" After adjustment the largest absolute ", what, " was ",
            formatC(max(after, na.rm = TRUE), format = "f", digits = 3),
            if (max(after, na.rm = TRUE) < threshold) paste0(" (all below ", threshold, ").") else ".")
   } else ""
-  arm <- if (isTRUE(info$multi)) {
+  arm <- if (isTRUE(info$continuous)) {
+    paste0(" The treatment ", info$treatment, " was continuous; patients were weighted by the ",
+           "stabilized inverse generalized propensity score, and balance is the weighted ",
+           "correlation between the treatment and each covariate.")
+  } else if (isTRUE(info$multi)) {
     paste0(" The treatment ", info$treatment, " had ", length(info$levels), " arms (",
            paste(info$levels, collapse = ", "), "), with a multinomial propensity score",
            if (!is.null(info$treated)) paste0("; the focal arm of the ATT was ", info$treated) else "",

@@ -86,6 +86,10 @@ curve_fit <- function(x, formula, type, weights, cause, conf.level,
     cli::cli_abort("{.arg weights} cannot be combined with matching or weighting.", call = call)
   }
   info <- if (causal) causal_info(x) else NULL
+  if (causal && isTRUE(info$continuous) && info$treatment %in% all.vars(formula[[3]])) {
+    cli::cli_abort(c("Curves cannot be split by a continuous treatment.",
+                     "i" = "Use {.fn mi_dose_response} for the effect of the dose."), call = call)
+  }
   weighted <- causal || !is.null(weights)
   cluster <- if (causal && info$type == "matching" && !isTRUE(info$replace)) "subclass" else NULL
   m <- n_imputations(x)

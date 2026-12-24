@@ -226,18 +226,22 @@ redo_ps <- function(d, info) {
   quiet_ps(suppressMessages(if (info$type == "weighting") {
     # A multi-arm ATT needs its focal arm again; a binary treatment is
     # already coded 0/1 in d.
-    w <- mi_weight(d, info$formula, method = info$method, estimand = info$estimand,
-                   stabilize = info$stabilize, trim = info$trim, restrict = info$restrict,
-                   treated_level = if (isTRUE(info$multi)) info$treated)
+    cont <- isTRUE(info$continuous)
+    args <- c(list(d, info$formula, method = info$method, estimand = info$estimand,
+                   stabilize = if (cont) NULL else info$stabilize, trim = info$trim,
+                   restrict = info$restrict,
+                   treated_level = if (isTRUE(info$multi)) info$treated,
+                   continuous = cont), info$args)
+    w <- do.call(mi_weight, args)
     tr <- info$truncate
     if (!is.null(tr) && is.null(info$trim)) {
       w <- apply_trim(w, trim_spec(tr$upper, tr$lower, tr$type, tr$by_arm))
     }
     w
   } else {
-    mi_match(d, info$formula, method = info$method, estimand = info$estimand,
-             ratio = info$ratio %||% 1, caliper = info$caliper,
-             replace = isTRUE(info$replace))
+    do.call(mi_match, c(list(d, info$formula, method = info$method, estimand = info$estimand,
+                             ratio = info$ratio %||% 1, caliper = info$caliper,
+                             replace = isTRUE(info$replace)), info$args))
   }))
 }
 

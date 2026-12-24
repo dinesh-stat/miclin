@@ -78,6 +78,21 @@
 #' [mi_overlap()], [mi_surv_contrast()], [mi_rmst()]) are not available.
 #' `mi_match()` needs a binary treatment, as does 'MatchIt'.
 #'
+#' @section Continuous treatments:
+#' With `continuous = TRUE`, `mi_weight()` weights a numeric treatment such
+#' as a dose by the stabilized inverse generalized propensity score
+#' (Hirano and Imbens 2004; Robins et al. 2000): the marginal density of
+#' the treatment over its conditional density given the covariates, as
+#' [WeightIt::weightit()] computes it for continuous treatments (with
+#' `method = "glm"`, normal densities from a linear model). The estimand is
+#' the average dose-response (`"ATE"`); `restrict` and `approach =
+#' "across"` are not available and `trim` truncates over all patients.
+#' Balance is the weighted correlation between the treatment and each
+#' covariate ([mi_balance()], threshold 0.1), and [mi_dose_response()]
+#' estimates the dose-response curve. Functions that compare two arms refuse
+#' a continuous treatment.
+#' @param continuous For `mi_weight()`: is the treatment continuous (a dose)?
+#'   See the section on continuous treatments.
 #' @param treated_level The value of the treatment that marks the treated
 #'   arm (for a multi-arm treatment, the focal arm of the ATT). Not needed when the treatment is 0/1 or logical (1 or `TRUE` is
 #'   treated); required for factors, characters and other codings, so the
@@ -94,6 +109,10 @@
 #' Crump RK, Hotz VJ, Imbens GW, Mitnik OA (2009). Dealing with limited
 #' overlap in estimation of average treatment effects. *Biometrika* 96,
 #' 187-199.
+#'
+#' Hirano K, Imbens GW (2004). The propensity score with continuous
+#' treatments. In *Applied Bayesian Modeling and Causal Inference from
+#' Incomplete-Data Perspectives*, 73-84. Wiley.
 #'
 #' Leyrat C, Seaman SR, White IR, et al. (2019). Propensity score analysis
 #' with partially observed covariates: how should multiple imputation be
@@ -139,7 +158,7 @@ mi_match.mids <- function(data, formula, approach = c("within", "across"),
     formula = formula, treatment = tc$treatment, method = method,
     ratio = ratio, caliper = caliper, replace = replace, trim = NULL,
     restrict = NULL, m = length(out$models),
-    treated = tc$treated, control = tc$control
+    treated = tc$treated, control = tc$control, args = list(...)
   ))
 }
 
@@ -163,7 +182,7 @@ mi_match.data.frame <- function(data, formula, method = "nearest",
     formula = formula, treatment = tc$treatment, method = method,
     ratio = ratio, caliper = caliper, replace = replace, trim = NULL,
     restrict = NULL, m = 1L, data = data,
-    treated = tc$treated, control = tc$control
+    treated = tc$treated, control = tc$control, args = list(...)
   ))
 }
 
@@ -185,14 +204,18 @@ mi_weight <- function(data, formula, ...) {
 mi_weight.mids <- function(data, formula, approach = c("within", "across"),
                            method = "glm", estimand = "ATE", stabilize = NULL,
                            trim = NULL, restrict = NULL,
-                           treated_level = NULL, ...) {
+                           treated_level = NULL, continuous = FALSE, ...) {
   approach <- rlang::arg_match(approach)
-  tc <- code_treatment(data, formula, treated_level, multi = TRUE)
+  check_flag(continuous, "continuous")
+  tc <- code_treatment(data, formula, treated_level, multi = TRUE, continuous = continuous)
   data <- tc$data
   formula <- tc$formula
-  check_weight_args(estimand, trim, restrict)
+  check_weight_args(estimand, trim, restrict, continuous = continuous)
+  if (continuous && approach == "across") {
+    cli::cli_abort("A continuous treatment has no propensity score to average: use {.code approach = \"within\"}.")
+  }
   extra <- multi_arm_args(tc, estimand, restrict)
-  stabilize <- resolve_stabilize(stabilize, estimand)
+  stabilize <- if (continuous) continuous_stabilize(stabilize) else resolve_stabilize(stabilize, estimand)
   args <- c(list(formula, datasets = as_plain_mids(data), approach = approach,
                  method = method, estimand = estimand), extra, list(...))
   if (stabilize) args$stabilize <- TRUE
@@ -209,9 +232,9 @@ mi_weight.mids <- function(data, formula, approach = c("within", "across"),
     formula = formula, treatment = tc$treatment, method = method,
     stabilize = stabilize, replace = FALSE, trim = trim, restrict = restrict,
     m = length(out$models), treated = tc$treated, control = tc$control,
-    multi = tc$multi, levels = tc$levels
+    multi = tc$multi, levels = tc$levels, continuous = continuous, args = list(...)
   ))
-  if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", TRUE))
+  if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", !continuous))
   out
 }
 
@@ -220,13 +243,14 @@ mi_weight.mids <- function(data, formula, approach = c("within", "across"),
 mi_weight.data.frame <- function(data, formula, method = "glm",
                                  estimand = "ATE", stabilize = NULL,
                                  trim = NULL, restrict = NULL,
-                                 treated_level = NULL, ...) {
-  tc <- code_treatment(data, formula, treated_level, multi = TRUE)
+                                 treated_level = NULL, continuous = FALSE, ...) {
+  check_flag(continuous, "continuous")
+  tc <- code_treatment(data, formula, treated_level, multi = TRUE, continuous = continuous)
   data <- tc$data
   formula <- tc$formula
-  check_weight_args(estimand, trim, restrict)
+  check_weight_args(estimand, trim, restrict, continuous = continuous)
   extra <- multi_arm_args(tc, estimand, restrict)
-  stabilize <- resolve_stabilize(stabilize, estimand)
+  stabilize <- if (continuous) continuous_stabilize(stabilize) else resolve_stabilize(stabilize, estimand)
   args <- c(list(formula, data = data, method = method, estimand = estimand), extra,
             list(...))
   if (stabilize) args$stabilize <- TRUE
@@ -237,9 +261,9 @@ mi_weight.data.frame <- function(data, formula, method = "glm",
     formula = formula, treatment = tc$treatment, method = method,
     stabilize = stabilize, replace = FALSE, trim = trim, restrict = restrict,
     m = 1L, data = data, treated = tc$treated, control = tc$control,
-    multi = tc$multi, levels = tc$levels
+    multi = tc$multi, levels = tc$levels, continuous = continuous, args = list(...)
   ))
-  if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", TRUE))
+  if (!is.null(trim)) out <- apply_trim(out, trim_spec(trim, NULL, "quantile", !continuous))
   out
 }
 
@@ -260,7 +284,27 @@ resolve_stabilize <- function(stabilize, estimand, call = rlang::caller_env()) {
   isTRUE(stabilize)
 }
 
-check_weight_args <- function(estimand, trim, restrict, call = rlang::caller_env()) {
+# Generalized propensity score weights of WeightIt are already stabilized
+# (the marginal density of the treatment is their numerator); nothing is
+# passed on.
+continuous_stabilize <- function(stabilize, call = rlang::caller_env()) {
+  if (isFALSE(stabilize)) {
+    cli::cli_abort("Weights for a continuous treatment are always stabilized.", call = call)
+  }
+  FALSE
+}
+
+check_weight_args <- function(estimand, trim, restrict, continuous = FALSE,
+                              call = rlang::caller_env()) {
+  if (continuous) {
+    if (!identical(toupper(estimand), "ATE")) {
+      cli::cli_abort("For a continuous treatment {.arg estimand} must be {.val ATE} (the average dose-response).",
+                     call = call)
+    }
+    if (!is.null(restrict)) {
+      cli::cli_abort("{.arg restrict} is not available for a continuous treatment.", call = call)
+    }
+  }
   ok <- c("ATE", "ATT", "ATC", "ATO", "ATM")
   if (!is.character(estimand) || length(estimand) != 1L || !toupper(estimand) %in% ok) {
     cli::cli_abort("{.arg estimand} must be one of {.val {ok}}.", call = call)
@@ -374,7 +418,8 @@ check_treatment <- function(data, formula, multi = FALSE, call = rlang::caller_e
     cli::cli_abort(c(
       "The treatment {.val {treatment}} must be binary{if (multi) paste0(' or have 3 to ', max_arms, ' categories') else ''}.",
       "x" = "It has {k} distinct value{?s}.",
-      "i" = if (!multi && k > 2L) "Multi-arm treatments are supported by {.fn mi_weight} only."
+      "i" = if (!multi && k > 2L) "Multi-arm treatments are supported by {.fn mi_weight} only.",
+      "i" = if (multi && is.numeric(tr) && k > 2L) "For a continuous treatment (a dose) use {.code mi_weight(..., continuous = TRUE)}."
     ), call = call)
   }
   treatment
@@ -388,7 +433,8 @@ max_arms <- 10L
 # characters and other numbers do, so the treated arm is never guessed.
 # Returns the recoded data, the treatment name and both arm labels.
 treatment_coding <- function(data, formula, treated_level = NULL, multi = FALSE,
-                             call = rlang::caller_env()) {
+                             continuous = FALSE, call = rlang::caller_env()) {
+  if (continuous) return(continuous_coding(data, formula, treated_level, call = call))
   treatment <- check_treatment(data, formula, multi = multi, call = call)
   tr <- data[[treatment]]
   vals <- if (is.factor(tr)) levels(droplevels(tr)) else sort(unique(tr))
@@ -455,17 +501,19 @@ treatment_coding <- function(data, formula, treated_level = NULL, multi = FALSE,
 }
 
 # Apply treatment_coding() to a data frame or to the data of a mids.
-code_treatment <- function(data, formula, treated_level, multi = FALSE,
+code_treatment <- function(data, formula, treated_level, multi = FALSE, continuous = FALSE,
                            call = rlang::caller_env()) {
   if (mice::is.mids(data)) {
-    tc <- treatment_coding(data$data, formula, treated_level, multi = multi, call = call)
+    tc <- treatment_coding(data$data, formula, treated_level, multi = multi,
+                           continuous = continuous, call = call)
     tc$formula <- check_ps_covariates(data$data, formula, call = call)
     warn_duplicate_id(data$data, attr(data, "mi_plan")$roles$id, call = call)
     data$data <- tc$data
     tc$data <- data
     return(tc)
   }
-  tc <- treatment_coding(data, formula, treated_level, multi = multi, call = call)
+  tc <- treatment_coding(data, formula, treated_level, multi = multi,
+                         continuous = continuous, call = call)
   tc$formula <- check_ps_covariates(data, formula, call = call)
   tc
 }
@@ -557,6 +605,11 @@ multi_arm_args <- function(tc, estimand, restrict, call = rlang::caller_env()) {
 is_multi_arm <- function(x) isTRUE(causal_info(x)$multi)
 
 check_binary_design <- function(x, fn, call = rlang::caller_env()) {
+  if (is_continuous_treatment(x)) {
+    cli::cli_abort(c("{.fn {fn}} is available for binary treatments only, not a continuous treatment.",
+                     "i" = "Use {.fn mi_dose_response} for the effect of the dose."),
+                   call = call)
+  }
   if (is_multi_arm(x)) {
     cli::cli_abort("{.fn {fn}} is available for binary treatments only, not this multi-arm treatment.",
                    call = call)
@@ -686,6 +739,8 @@ mi_ess <- function(x) {
   rows <- lapply(seq_len(m), function(i) {
     d <- treat_weights(x, i)
     tr <- d$treat
+    # a continuous treatment has no arms: one row for all patients
+    if (isTRUE(info$continuous)) tr <- rep("all", length(tr))
     arms <- sort(unique(tr))
     do.call(rbind, lapply(arms, function(a) {
       w <- d$weights[tr == a]
@@ -753,3 +808,36 @@ estimand_label <- function(x) {
   }
   est
 }
+
+# A continuous treatment: numeric, fully observed, more than two values;
+# not recoded.
+continuous_coding <- function(data, formula, treated_level, call = rlang::caller_env()) {
+  if (!inherits(formula, "formula") || length(formula) != 3L ||
+      length(all.vars(formula[[2]])) != 1L) {
+    cli::cli_abort("{.arg formula} must be {.code treatment ~ covariates}.", call = call)
+  }
+  if (!is.null(treated_level)) {
+    cli::cli_abort("{.arg treated_level} does not apply to a continuous treatment.", call = call)
+  }
+  treatment <- all.vars(formula[[2]])
+  if ("." %in% all.vars(formula[[3]])) {
+    cli::cli_abort("Name the propensity score covariates in {.arg formula}; {.code .} is not allowed.",
+                   call = call)
+  }
+  check_columns(c(treatment, all.vars(formula[[3]])), data, "formula", call = call)
+  tr <- data[[treatment]]
+  if (!is.numeric(tr) || is.logical(tr)) {
+    cli::cli_abort("A continuous treatment must be numeric.", call = call)
+  }
+  if (anyNA(tr)) {
+    cli::cli_abort(c("The treatment {.val {treatment}} must be fully observed.",
+                     "x" = "It has {sum(is.na(tr))} missing value{?s}."), call = call)
+  }
+  if (length(unique(tr)) < 3L) {
+    cli::cli_abort("A continuous treatment needs more than two distinct values.", call = call)
+  }
+  list(data = data, treatment = treatment, treated = NULL, control = NULL, levels = NULL,
+       multi = FALSE, continuous = TRUE, recoded = FALSE)
+}
+
+is_continuous_treatment <- function(x) isTRUE(causal_info(x)$continuous)

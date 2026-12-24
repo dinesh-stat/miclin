@@ -47,8 +47,16 @@ mi_balance <- function(x, stats = c("mean.diffs", "variance.ratios", "ks.statist
                        thresholds = c(m = 0.1, v = 2), un = TRUE,
                        binary = "std", ...) {
   check_causal(x)
-  b <- cobalt::bal.tab(strip_mi_causal(x), stats = stats, thresholds = thresholds,
-                       un = un, binary = binary, ...)
+  if (is_continuous_treatment(x)) {
+    # treatment-covariate correlations; stored where the SMDs would be
+    b <- cobalt::bal.tab(strip_mi_causal(x), stats = "correlations",
+                         thresholds = c(r = 0.1), un = un, ...)
+    b <- correlations_as_diffs(b)
+    thresholds <- c(m = 0.1)
+  } else {
+    b <- cobalt::bal.tab(strip_mi_causal(x), stats = stats, thresholds = thresholds,
+                         un = un, binary = binary, ...)
+  }
   if (is_multi_arm(x)) b <- flatten_pair_balance(b)
   attr(b, "mi_causal_info") <- causal_info(x)
   attr(b, "mi_thresholds") <- thresholds
@@ -162,12 +170,14 @@ tbl_balance <- function(x, threshold = NULL, ...) {
 
   tbl <- gtsummary::as_gtsummary(body)
   tbl <- gtsummary::modify_column_hide(tbl, "variable")
+  corr <- identical(attr(x, "mi_statistic"), "correlation")
+  stat <- if (corr) "r" else "SMD"
   tbl <- gtsummary::modify_header(
     tbl,
     label = "**Covariate**",
-    smd_un = "**SMD before**",
-    smd_adj = "**SMD after**",
-    smd_max = "**Max |SMD| after**",
+    smd_un = paste0("**", if (corr) "Correlation" else "SMD", " before**"),
+    smd_adj = paste0("**", if (corr) "Correlation" else "SMD", " after**"),
+    smd_max = paste0("**Max |", stat, "| after**"),
     vr_adj = "**Variance ratio after**",
     balanced = "**Balanced**"
   )
@@ -185,20 +195,22 @@ tbl_balance <- function(x, threshold = NULL, ...) {
       columns = "smd_max"
     )
     tbl <- gtsummary::modify_footnote_header(
-      tbl, footnote = paste0("|SMD| < ", threshold, " in every imputation"),
+      tbl, footnote = paste0("|", stat, "| < ", threshold, " in every imputation"),
       columns = "balanced"
     )
   } else {
     tbl <- gtsummary::modify_column_hide(tbl, "smd_max")
     tbl <- gtsummary::modify_footnote_header(
-      tbl, footnote = paste0("|SMD| < ", threshold), columns = "balanced"
+      tbl, footnote = paste0("|", stat, "| < ", threshold), columns = "balanced"
     )
   }
   if (all(is.na(body$vr_adj))) tbl <- gtsummary::modify_column_hide(tbl, "vr_adj")
   if (all(is.na(body$smd_un))) tbl <- gtsummary::modify_column_hide(tbl, "smd_un")
   design <- if (!is.null(info)) paste0(info$type, " (", info$estimand, ")") else "adjustment"
   tbl <- gtsummary::modify_source_note(
-    tbl, paste0("SMD = standardized mean difference; binary covariates use the ",
+    tbl, if (corr) paste0("r = weighted correlation between the treatment and the covariate. ",
+                          "Balance after weighting for a continuous treatment.") else
+      paste0("SMD = standardized mean difference; binary covariates use the ",
                 "standardized difference in proportions. Balance after ", design, ".",
                 if (isTRUE(attr(x, "mi_pairwise_max")))
                   " Multi-arm treatment: each SMD is the largest absolute value over all pairs of arms, and each variance ratio the one farthest from 1 (above or below) over the pairs." else "")
@@ -270,7 +282,9 @@ mi_love_plot <- function(x, threshold = 0.1, abs = TRUE,
                         size = 2, na.rm = TRUE) +
     ggplot2::scale_colour_manual(values = c(Unadjusted = "#D55E00", Adjusted = "#0072B2")) +
     ggplot2::labs(
-      x = if (abs) "Absolute standardized mean difference" else "Standardized mean difference",
+      x = if (identical(attr(x, "mi_statistic"), "correlation")) {
+      if (abs) "Absolute treatment-covariate correlation" else "Treatment-covariate correlation"
+    } else if (abs) "Absolute standardized mean difference" else "Standardized mean difference",
       y = NULL, colour = NULL,
       caption = if (m > 1L) paste0("Median (point) and range (bar) over m = ", m, " imputations") else NULL
     ) +
@@ -287,4 +301,27 @@ autoplot.mi_balance <- function(object, ...) {
 strip_mi_causal <- function(x) {
   class(x) <- setdiff(class(x), "mi_causal")
   x
+}
+
+# For a continuous treatment cobalt reports weighted treatment-covariate
+# correlations (Corr.Un, Corr.Adj and their summaries over imputations).
+# They are copied to the Diff.* columns that tbl_balance(), mi_love_plot()
+# and mi_report() read, and the balance is marked as correlations.
+correlations_as_diffs <- function(b) {
+  ren <- function(t) {
+    if (is.null(t)) return(t)
+    cc <- grep("Corr\\.", names(t), value = TRUE)
+    for (cl in cc) t[[sub("Corr.", "Diff.", cl, fixed = TRUE)]] <- t[[cl]]
+    t
+  }
+  b$Balance <- ren(b$Balance)
+  b$Balance.Across.Imputations <- ren(b$Balance.Across.Imputations)
+  if (!is.null(b$Imputation.Balance)) {
+    b$Imputation.Balance <- lapply(b$Imputation.Balance, function(ib) {
+      ib$Balance <- ren(ib$Balance)
+      ib
+    })
+  }
+  attr(b, "mi_statistic") <- "correlation"
+  b
 }

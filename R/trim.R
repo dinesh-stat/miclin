@@ -70,6 +70,8 @@ mi_trim_weights <- function(x, upper = 0.99, lower = NULL,
   if (!inherits(x, c("weightit", "wimids"))) {
     cli::cli_abort("{.arg x} must come from {.fn mi_weight} or be a numeric vector of weights.")
   }
+  # a continuous treatment has no arms: truncate over all patients
+  if (isTRUE(attr(x, "mi_causal_info")$continuous)) spec$by_arm <- FALSE
   apply_trim(x, spec)
 }
 

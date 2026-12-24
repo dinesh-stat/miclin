@@ -52,6 +52,7 @@ mi_weight(data, formula, ...)
   trim = NULL,
   restrict = NULL,
   treated_level = NULL,
+  continuous = FALSE,
   ...
 )
 
@@ -64,6 +65,7 @@ mi_weight(data, formula, ...)
   trim = NULL,
   restrict = NULL,
   treated_level = NULL,
+  continuous = FALSE,
   ...
 )
 }
@@ -120,6 +122,9 @@ bound or fixed values.}
 
 \item{restrict}{Optional propensity score range: \code{"crump"} or a numeric
 vector \code{c(lo, hi)}. See the section on estimands.}
+
+\item{continuous}{For \code{mi_weight()}: is the treatment continuous (a dose)?
+See the section on continuous treatments.}
 }
 \value{
 A \code{matchit}, \code{weightit}, \code{mimids} or \code{wimids} object with the
@@ -181,6 +186,21 @@ contrast two arms on the propensity score scale (\code{\link[=mi_ps_plot]{mi_ps_
 \code{mi_match()} needs a binary treatment, as does 'MatchIt'.
 }
 
+\section{Continuous treatments}{
+
+With \code{continuous = TRUE}, \code{mi_weight()} weights a numeric treatment such
+as a dose by the stabilized inverse generalized propensity score
+(Hirano and Imbens 2004; Robins et al. 2000): the marginal density of
+the treatment over its conditional density given the covariates, as
+\code{\link[WeightIt:weightit]{WeightIt::weightit()}} computes it for continuous treatments (with
+\code{method = "glm"}, normal densities from a linear model). The estimand is
+the average dose-response (\code{"ATE"}); \code{restrict} and \code{approach = "across"} are not available and \code{trim} truncates over all patients.
+Balance is the weighted correlation between the treatment and each
+covariate (\code{\link[=mi_balance]{mi_balance()}}, threshold 0.1), and \code{\link[=mi_dose_response]{mi_dose_response()}}
+estimates the dose-response curve. Functions that compare two arms refuse
+a continuous treatment.
+}
+
 \examples{
 ps <- treated ~ age + sex + diabetes + stage
 cc <- miclin_cohort[stats::complete.cases(miclin_cohort), ]
@@ -200,6 +220,10 @@ mi_ess(weighted)
 Crump RK, Hotz VJ, Imbens GW, Mitnik OA (2009). Dealing with limited
 overlap in estimation of average treatment effects. \emph{Biometrika} 96,
 187-199.
+
+Hirano K, Imbens GW (2004). The propensity score with continuous
+treatments. In \emph{Applied Bayesian Modeling and Causal Inference from
+Incomplete-Data Perspectives}, 73-84. Wiley.
 
 Leyrat C, Seaman SR, White IR, et al. (2019). Propensity score analysis
 with partially observed covariates: how should multiple imputation be
