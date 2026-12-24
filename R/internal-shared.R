@@ -54,7 +54,11 @@ scale_fun <- function(scale) {
          identity = list(to = identity, back = identity, d = function(p) rep(1, length(p))),
          log = list(to = log, back = exp, d = function(p) 1 / p),
          cloglog = list(to = function(p) log(-log(p)), back = function(q) exp(-exp(q)),
-                        d = function(p) 1 / (p * log(p))))
+                        d = function(p) 1 / (p * log(p))),
+         # cumulative incidence F, on the cloglog scale of 1 - F
+         cloglog_inc = list(to = function(p) log(-log(1 - p)),
+                            back = function(q) 1 - exp(-exp(q)),
+                            d = function(p) 1 / ((1 - p) * -log(1 - p))))
 }
 
 # Rubin's rules for each quantity (columns of q and u, one row per
