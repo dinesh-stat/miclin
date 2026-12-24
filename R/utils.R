@@ -48,6 +48,13 @@ check_count <- function(x, arg, min = 1L, call = rlang::caller_env()) {
   invisible(as.integer(x))
 }
 
+check_flag <- function(x, arg, call = rlang::caller_env()) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    cli::cli_abort("{.arg {arg}} must be {.code TRUE} or {.code FALSE}.", call = call)
+  }
+  invisible(x)
+}
+
 
 # Convert character and logical columns to factors, as mice expects.
 # Returns the converted data and the names of converted columns.
