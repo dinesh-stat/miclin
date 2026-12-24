@@ -7,25 +7,27 @@ reference:
   - title: Impute and check
     contents: [mi_impute, mi_passive, mi_check, mi_complete]
   - title: Baseline tables
-    contents: [tbl_summary_mi, add_p_mi, add_smd_mi, tbl_summary_mi_methods]
+    contents: [tbl_summary_mi, add_p_mi, add_smd_mi, tbl_summary_mi_methods, mi_missing_table]
   - title: Matching and weighting
     contents: [ps_recommend, mi_match, mi_weight, mi_riskset_match, mi_ess, mi_trim_weights, crump_alpha]
   - title: Balance
-    contents: [mi_balance, mi_love_plot, mi_ps_plot, mi_overlap]
+    contents: [mi_balance, mi_love_plot, mi_ps_plot, mi_overlap, mi_dist_balance, mi_plot_dist, mi_roc_plot, mi_ps_calibration, mi_prognostic_balance, mi_ess_plot]
   - title: Outcome models
     contents: [mi_model, mi_bootstrap, tbl_regression.mi_pooled, tbl_cox_compare, tbl_compare_cc_mi, mi_ph_test]
   - title: Marginal effects
-    contents: [mi_gcomp, mi_gcomp_surv, mi_aipw_surv]
+    contents: [mi_gcomp, mi_gcomp_surv, mi_aipw_surv, mi_dose_response]
   - title: Survival and incidence curves
-    contents: [mi_km, tbl_km, mi_km_plot, mi_risk_table, mi_gray_test, mi_rmst, mi_surv_contrast]
+    contents: [mi_km, tbl_km, mi_km_plot, mi_risk_table, mi_gray_test, mi_rmst, mi_surv_contrast, mi_weighted_cr, mi_quasi_independence]
   - title: Mediation and target trial emulation
     contents: [mi_mediation, mi_ccw]
   - title: Sensitivity analysis
-    contents: [mi_sensitivity, mi_tipping_point, mi_evalue, mi_negative_control]
+    contents: [mi_sensitivity, mi_tipping_point, mi_evalue, mi_rosenbaum, mi_negative_control]
   - title: Other weights
     contents: [ip_weights, ipcw_split, combine_weights]
   - title: Reporting
     contents: [mi_report, mi_export, miclin_tidiers, reexports]
+  - title: Reproducibility and validation
+    contents: [mi_spec, mi_simulate, mi_selfcheck]
   - title: Data
     contents: [miclin_cohort]
 articles:

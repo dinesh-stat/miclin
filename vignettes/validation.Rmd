@@ -32,9 +32,30 @@ miclin's own code paths.
 | Truncated weights in `mi_trim_weights()` and `mi_weight(trim =)` | per-arm quantiles by hand; both functions give the same weights |
 | Survival differences and ratios in `mi_surv_contrast()` | `summary(survival::survfit())` by hand, pooled with `mice::pool.scalar()` |
 | `mi_sensitivity()` with `delta = 0` | identical to the standard pooled analysis |
+| Weighted KS statistics in `mi_dist_balance()` and prognostic score SMDs in `mi_prognostic_balance()` | `cobalt::bal.tab()` (with the prognostic score as an additional covariate) |
+| Weighted c-statistic in `mi_overlap()` | `pROC::roc()` on rows replicated by integer weights |
+| Delayed entry in `mi_cox()`, `mi_km()` and `mi_rmst()` | `survival::coxph()` and `survfit()` with `Surv(entry, time, event)`; the RMST influence function against numerical derivatives |
+| Conditional Kendall's tau in `mi_quasi_independence()` | `tranSurv::cKendall()` (estimate); a bootstrap (standard error) |
+| `mi_weighted_cr()` | `mi_surv_contrast()`, `mi_cox()`, `mi_finegray()` and `cmprsk::cuminc()`; the matched-pair variance by hand |
+| Firth's Cox model, `mi_cox(firth = TRUE)` | `coxphf::coxphf()`, also on rows replicated by integer weights |
+| Rosenbaum bounds in `mi_rosenbaum()` | `rbounds::psens()` (continuous) and exact binomial tails (binary, survival) |
+| E-values for risk and mean differences | `EValue::evalues.RD()` (point estimate) and `EValue::evalues.MD()` |
+| Continuous-treatment weights and `mi_dose_response()` | `WeightIt::weightit()`, `cobalt::col_w_corr()`, `survey::svyglm()` and `survival::coxph()` |
+| Marginal effects in `mi_gcomp()` and `mi_aipw()` | `stdReg2::standardize_glm()` and the 'AIPW' package (glm nuisance models, no cross-fitting) |
+| Data from `mi_simulate()` | the true effect recovered by a correctly specified Cox model |
 
-Checks against 'cmprsk', 'EValue', 'survRM2' and 'pROC' run when those
-packages are installed and are skipped otherwise. Table snapshots record
+Checks against 'cmprsk', 'EValue', 'survRM2', 'pROC', 'coxphf', 'rbounds',
+'tranSurv', 'stdReg2' and 'AIPW' run when those packages are installed and
+are skipped otherwise.
+
+`mi_selfcheck()` repeats the central checks (weights, matching, Cox
+models, Kaplan-Meier curves, pooling, weighted tables and RMST) on the
+packages installed on your computer, and reports each with the versions:
+
+```{r selfcheck, eval = FALSE}
+library(miclin)
+mi_selfcheck()
+``` Table snapshots record
 only the layout (headers, labels and notes) with every number masked; the
 numbers themselves are compared with `expect_equal()`.
 
@@ -58,6 +79,12 @@ The checks above were last run with R 4.6.2 and:
 | EValue | 4.1.4 |
 | survRM2 | 1.0.5 |
 | pROC | 1.19.1 |
+| coxphf | 1.13.4 |
+| rbounds | 2.2 |
+| tranSurv | 1.2.4 |
+| stdReg2 | 1.0.7 |
+| AIPW | 0.6.9.3 |
+| SuperLearner | 2.0.43 |
 
 Later versions are expected to work; if a result changes after updating
 one of these packages, rerun the test suite (`devtools::test()`) to see
@@ -74,7 +101,20 @@ which check moved.
   incorrectly); with an older version `mi_bootstrap()` uses the bootstrap
   instead, by default with 1000 resamples. Tests that need M-estimation
   are skipped on older 'WeightIt' versions.
-* RMST and survival differences treat the groups as independent.
+* RMST and survival differences treat the groups as independent
+  (`mi_weighted_cr()` sums the influence functions over matched sets
+  instead).
+* `mi_cox(firth = TRUE)` gives Wald intervals at the penalized estimate,
+  not the profile penalized-likelihood intervals of `coxphf()`.
+* E-values of risk differences treat the reference risk as known; those
+  of RMST differences use the approximation \(RR \approx \exp(0.91 d)\)
+  for a standardized mean difference, which assumes a roughly normal
+  outcome.
+* `mi_rosenbaum()` tests in the direction of the observed effect, so a
+  one-sided `alpha` of 0.05 corresponds to a two-sided test at 0.10.
+* The standard error of the conditional Kendall's tau in
+  `mi_quasi_independence()` follows Martin and Betensky (2005) and differs
+  slightly (about 1%) from that of `tranSurv::cKendall()`.
 * The `maxit` rule of `mi_recommend()` (20 iterations when a variable is
   over 30% missing, otherwise 10) is a heuristic; check convergence with
   `mi_check()`, which reports "not assessable" rather than a pass when
