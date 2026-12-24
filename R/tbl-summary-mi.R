@@ -30,7 +30,7 @@
 #' does). No small-cell suppression is applied: suppress small counts
 #' yourself before sharing tables outside the study team. Factor levels
 #' with no patients in the data or any imputation are dropped unless
-#' `drop_empty_levels = FALSE`.
+#' `keep_empty_levels = TRUE`.
 #'
 #' @param data A `mids` or `mi_mids` object, or a matched or weighted
 #'   object from [mi_match()] or [mi_weight()]. For the latter, statistics are
@@ -56,10 +56,13 @@
 #'   `"observed"` returns `tbl_summary()` of the original data; `"both"`
 #'   merges the two side by side under the spanning headers "Observed" and
 #'   "Imputed (m = ...)".
-#' @param drop_empty_levels Drop factor levels with no patients in the data
-#'   or any imputation (the default)? With `FALSE` they are shown as
-#'   "0 (0%)" rows, as [gtsummary::tbl_summary()] does. Not used after
-#'   matching or weighting.
+#' @param keep_empty_levels Keep factor levels with no patients in the data
+#'   or any imputation? With `TRUE` they are shown as "0 (0%)" rows, as
+#'   [gtsummary::tbl_summary()] does; by default they are dropped. Not used
+#'   after matching or weighting.
+#' @param drop_empty_levels Deprecated: use `keep_empty_levels`
+#'   (`drop_empty_levels = FALSE` is `keep_empty_levels = TRUE`). Still
+#'   accepted, with a warning.
 #' @param pool_quantiles How to pool medians, percentiles, minima and maxima:
 #'   `"stacked"` computes them on all imputations stacked together,
 #'   `"average"` averages the per-imputation values.
@@ -93,11 +96,9 @@ tbl_summary_mi <- function(data, by = NULL, include = NULL, statistic = NULL,
                            missing = c("original", "no"),
                            show = c("imputed", "observed", "both"),
                            pool_quantiles = c("stacked", "average"),
-                           drop_empty_levels = TRUE) {
-  if (!is.logical(drop_empty_levels) || length(drop_empty_levels) != 1L ||
-      is.na(drop_empty_levels)) {
-    cli::cli_abort("{.arg drop_empty_levels} must be {.code TRUE} or {.code FALSE}.")
-  }
+                           keep_empty_levels = FALSE, drop_empty_levels = NULL) {
+  drop_empty_levels <- resolve_empty_levels(keep_empty_levels, drop_empty_levels,
+                                            keep_given = !missing(keep_empty_levels))
   percent <- rlang::arg_match(percent)
   missing <- rlang::arg_match(missing)
   show <- rlang::arg_match(show)
@@ -624,4 +625,19 @@ pooled_p <- function(completed, by, event_level, v, pool) {
     return(stats::pf(r[["F.value"]], r[["df1"]], Inf, lower.tail = FALSE))
   }
   unname(r[["P(>F)"]])
+}
+
+# keep_empty_levels is the argument; drop_empty_levels its deprecated
+# opposite. Returns whether to drop empty levels.
+resolve_empty_levels <- function(keep, drop, keep_given, call = rlang::caller_env()) {
+  check_flag(keep, "keep_empty_levels", call = call)
+  if (is.null(drop)) return(!keep)
+  check_flag(drop, "drop_empty_levels", call = call)
+  if (keep_given && keep == drop) {
+    cli::cli_abort("{.arg keep_empty_levels} and {.arg drop_empty_levels} disagree; give {.arg keep_empty_levels} only.",
+                   call = call)
+  }
+  cli::cli_warn(c("{.arg drop_empty_levels} is deprecated; use {.code keep_empty_levels = {!drop}}."),
+                class = c("miclin_deprecated", "deprecatedWarning"), call = call)
+  drop
 }

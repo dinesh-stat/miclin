@@ -18,7 +18,8 @@ tbl_summary_mi(
   missing = c("original", "no"),
   show = c("imputed", "observed", "both"),
   pool_quantiles = c("stacked", "average"),
-  drop_empty_levels = TRUE
+  keep_empty_levels = FALSE,
+  drop_empty_levels = NULL
 )
 }
 \arguments{
@@ -57,10 +58,14 @@ merges the two side by side under the spanning headers "Observed" and
 \code{"stacked"} computes them on all imputations stacked together,
 \code{"average"} averages the per-imputation values.}
 
-\item{drop_empty_levels}{Drop factor levels with no patients in the data
-or any imputation (the default)? With \code{FALSE} they are shown as
-"0 (0\%)" rows, as \code{\link[gtsummary:tbl_summary]{gtsummary::tbl_summary()}} does. Not used after
-matching or weighting.}
+\item{keep_empty_levels}{Keep factor levels with no patients in the data
+or any imputation? With \code{TRUE} they are shown as "0 (0\%)" rows, as
+\code{\link[gtsummary:tbl_summary]{gtsummary::tbl_summary()}} does; by default they are dropped. Not used
+after matching or weighting.}
+
+\item{drop_empty_levels}{Deprecated: use \code{keep_empty_levels}
+(\code{drop_empty_levels = FALSE} is \code{keep_empty_levels = TRUE}). Still
+accepted, with a warning.}
 }
 \value{
 For \code{show = "imputed"}, an object of class
@@ -100,7 +105,7 @@ patients. Numbers are rounded half up (as \code{\link[gtsummary:style_number]{gt
 does). No small-cell suppression is applied: suppress small counts
 yourself before sharing tables outside the study team. Factor levels
 with no patients in the data or any imputation are dropped unless
-\code{drop_empty_levels = FALSE}.
+\code{keep_empty_levels = TRUE}.
 }
 \examples{
 \donttest{
