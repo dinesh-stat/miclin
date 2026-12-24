@@ -200,7 +200,7 @@ add_ess_header <- function(x, obj, by, info) {
   k <- match(as.character(unlist(lev)), as.character(e$arm))
   if (anyNA(k)) return(x)
   labels <- stats::setNames(as.list(paste0(
-    "**{level}**  \nN = {style_number(n)}; ESS = ", round(e$ess[k])
+    "**{level}**  \nN = {style_number(n)}; ESS = ", gtsummary::style_number(e$ess[k])
   )), stat)
   x <- do.call(gtsummary::modify_header, c(list(x), labels))
   gtsummary::modify_footnote_header(

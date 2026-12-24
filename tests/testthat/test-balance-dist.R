@@ -115,6 +115,6 @@ test_that("imputed data are averaged and the plots and ESS header are built", {
   e <- mi_ess(w)
   e <- e[e$imputation == "mean", ]
   expect_true(all(grepl("ESS = ", hdr$label[hdr$column %in% c("stat_1", "stat_2")])))
-  expect_true(grepl(paste0("ESS = ", round(e$ess[e$arm == "1"])),
+  expect_true(grepl(paste0("ESS = ", gtsummary::style_number(e$ess[e$arm == "1"])),
                     hdr$label[hdr$column == "stat_2"]))
 })

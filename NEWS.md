@@ -7,6 +7,13 @@
   to the model. The error suggests a small positive floor, such as
   `pmax(time, 0.5)` for times in days.
 
+* `tbl_summary_mi()`: the argument to keep empty factor levels is now
+  `keep_empty_levels = TRUE`; `drop_empty_levels` (added in this
+  development version) still works with a deprecation warning.
+
+* The minimum version of broom.helpers is lowered to 1.17.0, as required
+  by gtsummary 2.1.0.
+
 * For a multi-arm ATT the focal arm (`treated_level`) is now the
   reference level of the treatment, so outcome models compare every other
   arm with it; before, they were compared with the first level. Model
@@ -18,6 +25,87 @@
   are wider than before, most with few negative controls.
 
 ## New features
+
+### Balance diagnostics
+
+* `mi_dist_balance()` gives weighted Kolmogorov-Smirnov statistics and
+  mean ECDF differences for each covariate before and after matching or
+  weighting, averaged over imputations; `mi_plot_dist()` draws weighted
+  ECDF, QQ and mirrored histogram plots.
+
+* `mi_overlap()` adds the weighted c-statistic of the propensity score
+  after matching or weighting (near 0.5 when the score no longer separates
+  the arms); `mi_roc_plot()` draws the ROC curves before and after.
+
+* `mi_ps_calibration()` checks the calibration of the propensity score by
+  bins of predicted probability, with the calibration intercept and slope;
+  `mi_prognostic_balance()` checks balance on a prognostic score fitted in
+  the controls; `mi_ess_plot()` plots the effective sample size by arm, and
+  weighted tables of `tbl_summary_mi()` show the ESS in the column headers.
+
+### Survival and competing risks
+
+* `mi_cox()`, `mi_km()` and `mi_rmst()` gain `entry` for delayed entry
+  (left truncation); `mi_quasi_independence()` tests the quasi-independence
+  of entry and event times with the conditional Kendall's tau (Tsai 1990,
+  Martin and Betensky 2005), and the analyses warn when it is rejected.
+
+* `mi_weighted_cr()` gives weighted cumulative incidence by arm with
+  differences and ratios, the cause-specific hazard ratio and the Fine-Gray
+  subdistribution hazard ratio, with influence-function variances summed
+  over matched sets, or a bootstrap that re-estimates the weights.
+
+* `mi_cox(firth = TRUE)` fits Firth's penalized Cox model (equal to
+  `coxphf::coxphf()` without weights, and allowing weights, strata and
+  clusters); `firth = "auto"` uses it when a level has fewer than 5 events,
+  and sparse data otherwise give a message suggesting it.
+
+### Sensitivity analysis
+
+* `mi_rosenbaum()` gives Rosenbaum bounds and the critical Gamma for 1:1
+  matched pairs (binary, continuous and survival outcomes), printed beside
+  an E-value.
+
+* `mi_evalue()` accepts risk differences (converted with the reference
+  risk) and mean differences such as RMST differences (standardized and
+  converted with exp(0.91 d)), and results of `mi_surv_contrast()` and
+  `mi_rmst()` directly.
+
+### Treatments, tables and workflow
+
+* `mi_weight(continuous = TRUE)` weights a continuous treatment (a dose) by
+  the stabilized inverse generalized propensity score, with
+  treatment-covariate correlations as balance; `mi_dose_response()`
+  estimates the dose-response curve with a weighted marginal structural
+  model on a natural spline, pooled over imputations.
+
+* `mi_missing_table()` tabulates missing data by arm, with the most common
+  missing-data patterns.
+
+* `mi_spec()` and `mi_run()` store a whole analysis (imputation, design,
+  table, analyses, seed) and re-run it on new data reproducibly.
+
+* `mi_simulate()` generates cohorts with a known treatment effect
+  (confounding, missing at random covariates, competing events, sites), with
+  the truth from both potential outcomes; `mi_selfcheck()` checks miclin's
+  results against WeightIt, MatchIt, mice, survival, survey and survRM2 on
+  the installed versions.
+
+* Faster on large cohorts. `tbl_summary_mi()` on a matched or weighted
+  design computes the tables of imputations 2 to m directly from the
+  completed data, using the first imputation's table as a template (with
+  identical results, and the previous path for anything it does not
+  cover); survival and incidence curves are pooled over imputations in one
+  vectorised pass. With 100,000 patients and m = 20, weighting, a Cox
+  model, Kaplan-Meier curves and a weighted Table 1 took 283 s instead of
+  477 s; the table 23 s instead of 196 s. The remaining time is mostly in
+  `WeightIt::weightit()`, `survival::coxph()` and `survival::survfit()`;
+  completing the imputed data sets takes under 1 s.
+
+* Weighted tables show the effective sample size in the column headers
+  with a thousands separator, like N.
+
+### Other
 
 * `mi_gcomp_surv()` (g-computation) and `mi_aipw_surv()` (augmented inverse
   probability weighting) estimate marginal survival curves, survival and
@@ -132,7 +220,7 @@
   whenever the empirical null SD is estimated as 0, and returns the
   standard error of the null mean (`se_mean`).
 
-* `tbl_summary_mi()` gains `drop_empty_levels` (default `TRUE`); `FALSE`
+* `tbl_summary_mi()` gains `keep_empty_levels` (default `FALSE`); `TRUE`
   keeps empty factor levels as "0 (0%)" rows.
 
 * `ipcw_split()` returns a summary of the weights (attribute
