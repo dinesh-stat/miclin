@@ -59,3 +59,51 @@ test_that("mi_rmst agrees with survRM2", {
   # of survfit(); the two agree closely.
   expect_equal(r$std.error[1], unname(ref$RMST.arm0$rmst["se"]), tolerance = 1e-2)
 })
+
+test_that("mi_gcomp agrees with stdReg2::standardize_glm", {
+  skip_if_not_installed("stdReg2")
+  cc <- cohort_cc()
+  cc$y <- cc$event
+  g <- mi_gcomp(cc, y ~ treated + age + sex + stage, treatment = "treated")
+  s <- stdReg2::standardize_glm(y ~ treated + age + sex + stage, data = cc,
+                                values = list(treated = c(0, 1)), family = "binomial",
+                                contrasts = "difference", reference = 0)
+  tab <- s$res_contrast[[1]]$est_table
+  expect_equal(g$estimate[g$term == "mean_treated"], tab$Estimate[tab$treated == 1], tolerance = 1e-6)
+  expect_equal(g$estimate[g$term == "mean_control"], tab$Estimate[tab$treated == 0], tolerance = 1e-6)
+  dif <- s$res_contrast[[2]]$est_table
+  expect_equal(g$estimate[g$term == "difference"], dif$Estimate[dif$treated == 1], tolerance = 1e-6)
+  # stdReg2's sandwich has a small-sample factor; the influence-function SEs
+  # agree to within a few percent
+  expect_equal(g$std.error[g$term == "difference"], dif$Std.Error[dif$treated == 1],
+               tolerance = 0.03)
+})
+
+test_that("mi_aipw agrees with the AIPW package (glm nuisance models, no cross-fitting)", {
+  skip_on_cran()
+  skip_if_not_installed("AIPW")
+  skip_if_not_installed("SuperLearner")
+  withr::local_package("SuperLearner")
+  cc <- cohort_cc()
+  cc$y <- cc$event
+  W <- as.data.frame(stats::model.matrix(~ age + sex + stage, cc)[, -1])
+  o <- withr::with_seed(1, {
+    o <- AIPW::AIPW$new(Y = cc$y, A = cc$treated, W = W, Q.SL.library = "SL.glm",
+                        g.SL.library = "SL.glm", k_split = 1, verbose = FALSE)
+    o$fit()
+    o$summary(g.bound = 1e-6)
+    o
+  })
+  res <- o$result
+  a <- mi_aipw(cc, y ~ treated + age + sex + stage, ps_formula = treated ~ age + sex + stage,
+               trim_ps = 0)
+  expect_equal(a$estimate[a$term == "mean_treated"], res["Risk of Exposure", "Estimate"],
+               tolerance = 1e-6)
+  expect_equal(a$estimate[a$term == "mean_control"], res["Risk of Control", "Estimate"],
+               tolerance = 1e-6)
+  expect_equal(a$estimate[a$term == "difference"], res["Risk Difference", "Estimate"],
+               tolerance = 1e-6)
+  # variance of the influence function with n rather than n - 1
+  expect_equal(a$std.error[a$term == "difference"], res["Risk Difference", "SE"],
+               tolerance = 0.005)
+})

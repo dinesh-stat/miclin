@@ -44,6 +44,7 @@ Imports:
     utils,
     WeightIt (>= 2.2.0)
 Suggests:
+    AIPW,
     cardx (>= 0.3.3),
     CBPS,
     cmprsk,
@@ -67,6 +68,8 @@ Suggests:
     rbounds,
     rmarkdown,
     smcfcs,
+    stdReg2,
+    SuperLearner,
     survey,
     survRM2,
     testthat (>= 3.0.0),
