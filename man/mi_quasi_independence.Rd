@@ -45,12 +45,11 @@ restored), since it compares all pairs.
 \examples{
 set.seed(1)
 n <- 300
-d <- data.frame(entry = stats::runif(n, 0, 2))
-t_event <- stats::rexp(n, 0.3)
-d <- d[t_event > d$entry, , drop = FALSE]
-t_event <- t_event[t_event > d$entry]
-d$time <- pmin(t_event, d$entry + 5)
-d$event <- as.integer(t_event <= d$entry + 5)
+d <- data.frame(entry = stats::runif(n, 0, 2), t_event = stats::rexp(n, 0.3))
+# patients are only seen if the event comes after entry
+d <- d[d$t_event > d$entry, ]
+d$time <- pmin(d$t_event, d$entry + 5)
+d$event <- as.integer(d$t_event <= d$entry + 5)
 mi_quasi_independence(d, survival::Surv(time, event) ~ 1, entry = "entry")
 }
 \references{
