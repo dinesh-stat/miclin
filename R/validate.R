@@ -128,6 +128,13 @@ events_by_level <- function(d, formula, family, cause) {
   }), vars)
 }
 
+# Does any level of a categorical covariate have fewer than 5 events in
+# some imputation?
+has_sparse_events <- function(counts) {
+  if (!length(counts) || !length(counts[[1]])) return(FALSE)
+  any(vapply(counts, function(ci) any(unlist(ci) < 5), logical(1)))
+}
+
 # Smallest number of events at each level over imputations; levels with no
 # events make the coefficients of that variable not estimable, levels with
 # fewer than 5 give a warning.

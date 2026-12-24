@@ -15,6 +15,7 @@ mi_model(
   cluster = "auto",
   cause = NULL,
   ties = c("efron", "breslow", "exact"),
+  firth = FALSE,
   ...
 )
 
@@ -26,6 +27,7 @@ mi_cox(
   ties = c("efron", "breslow", "exact"),
   weights = NULL,
   entry = NULL,
+  firth = FALSE,
   ...
 )
 
@@ -53,6 +55,20 @@ replacement), \code{NULL} for no clustering, or the name of a column.}
 status factor.}
 
 \item{ties}{Method for ties in Cox models.}
+
+\item{firth}{For Cox models: \code{TRUE} maximises Firth's penalized partial
+likelihood (log partial likelihood plus half the log determinant of the
+information; Heinze and Schemper 2001), which gives finite, less biased
+hazard ratios when events are few or a group has none (monotone
+likelihood). \code{"auto"} uses it when a level of a categorical covariate
+has fewer than 5 events in some imputation; with \code{FALSE} (the default)
+such sparse data give a message suggesting \code{firth = TRUE}. The penalized
+fit is done natively on the (weighted) partial likelihood of
+\code{\link[survival:coxph]{survival::coxph()}}, so it allows weights, strata and clusters; without
+weights it equals \code{\link[coxphf:coxphf]{coxphf::coxphf()}} with Breslow ties. Standard errors
+are Wald (inverse information, or robust, at the penalized estimate),
+pooled by Rubin's rules; the profile penalized-likelihood intervals of
+\code{coxphf()} are not reproduced.}
 
 \item{...}{Passed to the model function.}
 

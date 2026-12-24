@@ -57,6 +57,19 @@
 #'   set only from their entry. The conditional Kendall's tau test of
 #'   [mi_quasi_independence()] is run and a warning given if entry and
 #'   event times look dependent.
+#' @param firth For Cox models: `TRUE` maximises Firth's penalized partial
+#'   likelihood (log partial likelihood plus half the log determinant of the
+#'   information; Heinze and Schemper 2001), which gives finite, less biased
+#'   hazard ratios when events are few or a group has none (monotone
+#'   likelihood). `"auto"` uses it when a level of a categorical covariate
+#'   has fewer than 5 events in some imputation; with `FALSE` (the default)
+#'   such sparse data give a message suggesting `firth = TRUE`. The penalized
+#'   fit is done natively on the (weighted) partial likelihood of
+#'   [survival::coxph()], so it allows weights, strata and clusters; without
+#'   weights it equals [coxphf::coxphf()] with Breslow ties. Standard errors
+#'   are Wald (inverse information, or robust, at the penalized estimate),
+#'   pooled by Rubin's rules; the profile penalized-likelihood intervals of
+#'   `coxphf()` are not reproduced.
 #' @param ... Passed to the model function.
 #'
 #' @return With imputed data, an object of class `"mi_pooled"`: a list with
@@ -87,8 +100,15 @@
 mi_model <- function(x, formula,
                      family = c("cox", "finegray", "logistic", "linear", "poisson"),
                      weights = NULL, robust = NULL, cluster = "auto",
-                     cause = NULL, ties = c("efron", "breslow", "exact"), ...) {
+                     cause = NULL, ties = c("efron", "breslow", "exact"), firth = FALSE,
+                     ...) {
   family <- rlang::arg_match(family)
+  if (!(isTRUE(firth) || isFALSE(firth) || identical(firth, "auto"))) {
+    cli::cli_abort("{.arg firth} must be {.code TRUE}, {.code FALSE} or {.val auto}.")
+  }
+  if (!isFALSE(firth) && family != "cox") {
+    cli::cli_abort("{.arg firth} applies to Cox models only.")
+  }
   ties <- rlang::arg_match(ties)
   env <- rlang::current_env()
   if (!is.data.frame(x) && !mice::is.mids(x) && !is_causal(x)) {
@@ -126,7 +146,7 @@ mi_model <- function(x, formula,
   n_used <- numeric(m)
   dropped <- numeric(m)
   counts <- vector("list", m)
-  fits <- lapply(seq_len(m), function(i) {
+  datasets <- lapply(seq_len(m), function(i) {
     d <- causal_data(x, i)
     d$.row <- seq_len(nrow(d))
     if (!is.null(weights)) {
@@ -148,12 +168,34 @@ mi_model <- function(x, formula,
     check_surv_data(d, formula, family, call = env)
     check_events(d, formula, family, cause, i, m, call = env)
     counts[[i]] <<- events_by_level(d, formula, family, cause)
+    d
+  })
+  sparse <- has_sparse_events(counts)
+  if (identical(firth, "auto")) {
+    firth <- sparse
+    if (firth) {
+      cli::cli_inform(c("i" = "A level has fewer than 5 events: using Firth's penalized \
+                              partial likelihood ({.code firth = \"auto\"})."))
+    }
+  }
+  fits <- lapply(datasets, function(d) {
     fit_model(d, formula, family = family, weighted = weighted,
-              cluster = cluster, robust = robust, ties = ties, cause = cause, ...)
+              cluster = cluster, robust = robust, ties = ties, cause = cause,
+              firth = firth, ...)
   })
 
   inform_dropped(dropped, m, call = env)
-  not_estimable <- sparse_events(counts, call = env)
+  if (firth) {
+    not_estimable <- character()
+    variance <- paste0("Firth's penalized partial likelihood; ", variance)
+  } else {
+    not_estimable <- sparse_events(counts, call = env)
+    if (sparse && family == "cox") {
+      cli::cli_inform(c("i" = "With so few events consider {.code firth = TRUE}, \
+                              which gives finite, less biased estimates."),
+                      class = "miclin_suggest_firth")
+    }
+  }
   treatment <- declared_treatment(x, formula)
   out <- list(variance = variance, m = m,
               approach = if (causal) info$approach else NA_character_,
@@ -166,7 +208,8 @@ mi_model <- function(x, formula,
               not_estimable = not_estimable,
               term_vars = if (length(not_estimable)) term_variables(fits[[1]]),
               term_levels = if (length(not_estimable)) fits[[1]]$xlevels,
-              method = if (causal) info$method else NA_character_)
+              method = if (causal) info$method else NA_character_,
+              firth = isTRUE(firth))
   imputed <- mice::is.mids(x) || is_mi_causal(x)
   out$imputed <- imputed
   if (imputed && m == 1L) {
@@ -198,10 +241,10 @@ mi_model <- function(x, formula,
 #' @export
 mi_cox <- function(x, formula, robust = NULL, cluster = "auto",
                    ties = c("efron", "breslow", "exact"), weights = NULL, entry = NULL,
-                   ...) {
+                   firth = FALSE, ...) {
   if (!is.null(entry)) formula <- prepare_entry(x, formula, entry)
   mi_model(x, formula, family = "cox", weights = weights, robust = robust,
-           cluster = cluster, ties = ties, ...)
+           cluster = cluster, ties = ties, firth = firth, ...)
 }
 
 #' @rdname mi_model
@@ -233,7 +276,7 @@ describe_variance <- function(robust, cluster) {
 # Fit one model. The formula's environment is this function's frame, so the
 # data stay reachable for cox.zph(), broom and gtsummary.
 fit_model <- function(d, formula, family, weighted, cluster, robust, ties,
-                      cause, ...) {
+                      cause, firth = FALSE, ...) {
   if (!is.null(cluster)) {
     check_columns(cluster, d, "cluster")
     d$.cluster <- d[[cluster]]
@@ -246,6 +289,7 @@ fit_model <- function(d, formula, family, weighted, cluster, robust, ties,
     args <- list(formula, data = quote(d), ties = ties, robust = robust)
     if (weighted) args$weights <- quote(weights)
     if (!is.null(cluster)) args$cluster <- quote(.cluster)
+    if (isTRUE(firth)) return(fit_firth_cox(args, environment(), ...))
     return(eval(as.call(c(list(quote(survival::coxph)), args, list(...)))))
   }
   fam <- switch(family,
@@ -399,4 +443,42 @@ declared_treatment <- function(x, formula) {
   tr <- if (mice::is.mids(x)) attr(x, "mi_plan")$roles$treatment
   rhs <- if (inherits(formula, "formula") && length(formula) == 3L) all.vars(formula[[3]])
   if (length(tr) == 1L && tr %in% rhs) tr else NA_character_
+}
+
+# Firth's penalized partial likelihood: maximise l(b) + log|I(b)| / 2, the
+# (weighted) log partial likelihood and information of coxph() evaluated at
+# b without iterating. The returned coxph object is the fit at the penalized
+# estimate, so its variance is the inverse information (or the robust
+# variance) there, and it pools like any other Cox model.
+fit_firth_cox <- function(args, env, ...) {
+  at <- function(b) {
+    a <- c(args, list(...))
+    a$init <- b
+    a$control <- survival::coxph.control(iter.max = 0)
+    suppressWarnings(eval(as.call(c(list(quote(survival::coxph)), a)), env))
+  }
+  f0 <- at(NULL)
+  p <- length(stats::coef(f0))
+  if (p == 0L) return(f0)
+  naive <- function(f) if (is.null(f$naive.var)) f$var else f$naive.var
+  # steps on the scale of the standard errors at 0
+  sc <- sqrt(diag(naive(f0)))
+  sc[!is.finite(sc) | sc <= 0] <- 1
+  pen <- function(b) {
+    f <- tryCatch(at(b), error = function(e) NULL)
+    if (is.null(f)) return(1e100)
+    v <- naive(f)
+    ld <- tryCatch(-determinant(v, logarithm = TRUE)$modulus, error = function(e) NA_real_)
+    if (!is.finite(ld)) return(1e100)
+    -(f$loglik[2] + 0.5 * ld)
+  }
+  o <- stats::optim(rep(0, p), pen, method = "BFGS",
+                    control = list(reltol = 1e-12, maxit = 500, parscale = sc))
+  if (o$convergence != 0L) {
+    cli::cli_warn("Firth's penalized Cox model did not converge.")
+  }
+  fit <- at(o$par)
+  fit$firth <- TRUE
+  fit$penalized_loglik <- -o$value
+  fit
 }
