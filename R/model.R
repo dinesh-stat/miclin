@@ -51,6 +51,12 @@
 #' @param cause For `"finegray"`: the event of interest, a level of the
 #'   status factor.
 #' @param ties Method for ties in Cox models.
+#' @param entry For `mi_cox()`: optional name of a column with the time each
+#'   patient enters follow-up, for delayed entry (left truncation): the
+#'   outcome becomes `Surv(entry, time, event)`, so patients are in the risk
+#'   set only from their entry. The conditional Kendall's tau test of
+#'   [mi_quasi_independence()] is run and a warning given if entry and
+#'   event times look dependent.
 #' @param ... Passed to the model function.
 #'
 #' @return With imputed data, an object of class `"mi_pooled"`: a list with
@@ -191,7 +197,9 @@ mi_model <- function(x, formula,
 #' @rdname mi_model
 #' @export
 mi_cox <- function(x, formula, robust = NULL, cluster = "auto",
-                   ties = c("efron", "breslow", "exact"), weights = NULL, ...) {
+                   ties = c("efron", "breslow", "exact"), weights = NULL, entry = NULL,
+                   ...) {
+  if (!is.null(entry)) formula <- prepare_entry(x, formula, entry)
   mi_model(x, formula, family = "cox", weights = weights, robust = robust,
            cluster = cluster, ties = ties, ...)
 }

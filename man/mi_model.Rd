@@ -25,6 +25,7 @@ mi_cox(
   cluster = "auto",
   ties = c("efron", "breslow", "exact"),
   weights = NULL,
+  entry = NULL,
   ...
 )
 
@@ -54,6 +55,13 @@ status factor.}
 \item{ties}{Method for ties in Cox models.}
 
 \item{...}{Passed to the model function.}
+
+\item{entry}{For \code{mi_cox()}: optional name of a column with the time each
+patient enters follow-up, for delayed entry (left truncation): the
+outcome becomes \code{Surv(entry, time, event)}, so patients are in the risk
+set only from their entry. The conditional Kendall's tau test of
+\code{\link[=mi_quasi_independence]{mi_quasi_independence()}} is run and a warning given if entry and
+event times look dependent.}
 }
 \value{
 With imputed data, an object of class \code{"mi_pooled"}: a list with

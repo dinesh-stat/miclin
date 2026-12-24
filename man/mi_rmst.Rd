@@ -5,7 +5,14 @@
 \alias{tidy.mi_rmst}
 \title{Restricted mean survival time}
 \usage{
-mi_rmst(x, formula, tau = NULL, weights = NULL, conf.level = 0.95)
+mi_rmst(
+  x,
+  formula,
+  tau = NULL,
+  weights = NULL,
+  conf.level = 0.95,
+  entry = NULL
+)
 
 \method{tidy}{mi_rmst}(x, ...)
 }
@@ -25,6 +32,10 @@ a message says which value was used.}
 column.}
 
 \item{conf.level}{Confidence level.}
+
+\item{entry}{Optional name of a column with the time each patient enters
+follow-up, for delayed entry (left truncation); see \code{\link[=mi_km]{mi_km()}}. The
+influence function then uses the risk sets of the truncated data.}
 
 \item{...}{Not used.}
 }
@@ -50,7 +61,8 @@ Variance: the standard errors come from the influence function of the
 RMST (the infinitesimal jackknife, the influence of each patient on the
 Kaplan-Meier curve integrated from 0 to \code{tau}), summed over patients, or
 over matched sets after matching without replacement. Without weights
-this equals the usual \code{survfit()} standard error. With weights it is a
+this equals the usual \code{survfit()} standard error (with delayed entry,
+\code{survfit()} prints a slightly different one). With weights it is a
 robust variance that does not change when all weights are multiplied by
 a constant (the frequency-weight variance printed by \code{survfit()} does).
 The variance of a difference is computed from the same influence

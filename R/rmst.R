@@ -15,7 +15,8 @@
 #' RMST (the infinitesimal jackknife, the influence of each patient on the
 #' Kaplan-Meier curve integrated from 0 to `tau`), summed over patients, or
 #' over matched sets after matching without replacement. Without weights
-#' this equals the usual `survfit()` standard error. With weights it is a
+#' this equals the usual `survfit()` standard error (with delayed entry,
+#' `survfit()` prints a slightly different one). With weights it is a
 #' robust variance that does not change when all weights are multiplied by
 #' a constant (the frequency-weight variance printed by `survfit()` does).
 #' The variance of a difference is computed from the same influence
@@ -37,6 +38,9 @@
 #' @param weights For a data frame or `mids`: optional name of a weight
 #'   column.
 #' @param conf.level Confidence level.
+#' @param entry Optional name of a column with the time each patient enters
+#'   follow-up, for delayed entry (left truncation); see [mi_km()]. The
+#'   influence function then uses the risk sets of the truncated data.
 #' @return An object of class `"mi_rmst"`: a data frame with one row per
 #'   group (`term` = `"RMST <group>"`) and per difference (`"<group> vs
 #'   <reference>"`), and columns `estimate`, `std.error`, `conf.low`,
@@ -47,8 +51,10 @@
 #' mi_rmst(cc, survival::Surv(time, event) ~ treated, tau = 5)
 #' w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
 #' mi_rmst(w, survival::Surv(time, event) ~ treated, tau = 5)
-mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95) {
+mi_rmst <- function(x, formula, tau = NULL, weights = NULL, conf.level = 0.95,
+                    entry = NULL) {
   if (is_causal(x)) check_binary_design(x, "mi_rmst")
+  if (!is.null(entry)) formula <- prepare_entry(x, formula, entry)
   if (!is.null(tau) &&
       (!is.numeric(tau) || length(tau) != 1L || is.na(tau) || tau <= 0)) {
     cli::cli_abort("{.arg tau} must be a single positive time.")
@@ -139,20 +145,30 @@ rmst_influence <- function(d, formula, tau, groups) {
   for (k in seq_along(groups)) {
     sel <- g == groups[k]
     if (!any(sel)) next
-    ifk <- rmst_if_one(y[sel, 1], y[sel, 2], w[sel], tau)
+    ifk <- if (ncol(y) == 3L) {
+      rmst_if_one(y[sel, 2], y[sel, 3], w[sel], tau, entry = y[sel, 1])
+    } else {
+      rmst_if_one(y[sel, 1], y[sel, 2], w[sel], tau)
+    }
     agg <- rowsum(ifk, cl[sel], reorder = FALSE)
     out[match(rownames(agg), as.character(ucl)), k] <- agg[, 1]
   }
   out
 }
 
-rmst_if_one <- function(time, status, w, tau) {
+rmst_if_one <- function(time, status, w, tau, entry = NULL) {
   tj <- sort(unique(time[status > 0 & time <= tau]))
   if (length(tj) == 0L) return(numeric(length(time)))
   ev <- status > 0 & time <= tau
   # weighted number at risk just before each event time
   ws <- w[order(time)]
   y <- rev(cumsum(rev(ws)))[findInterval(tj, sort(time), left.open = TRUE) + 1L]
+  if (!is.null(entry)) {
+    # delayed entry: at risk at t only when entry < t <= time
+    we <- w[order(entry)]
+    late <- c(rev(cumsum(rev(we))), 0)[findInterval(tj, sort(entry), left.open = TRUE) + 1L]
+    y <- y - late
+  }
   dd <- as.numeric(rowsum(w[ev], time[ev], reorder = TRUE)[, 1])
   s <- cumprod(1 - dd / y)
   # area under S from t_j to tau: S is s_j on [t_j, t_{j+1})
@@ -164,6 +180,7 @@ rmst_if_one <- function(time, status, w, tau) {
   ch <- cumsum(c1 * dd / y)
   pos <- findInterval(time, tj)
   term2 <- c(0, ch)[pos + 1L]
+  if (!is.null(entry)) term2 <- term2 - c(0, ch)[findInterval(entry, tj) + 1L]
   term1 <- numeric(length(time))
   term1[ev] <- c1[match(time[ev], tj)]
   -w * (term1 - term2)

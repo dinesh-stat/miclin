@@ -5,7 +5,7 @@
 \alias{mi_cif}
 \title{Kaplan-Meier and cumulative incidence curves, weighted and pooled}
 \usage{
-mi_km(x, formula, weights = NULL, conf.level = 0.95)
+mi_km(x, formula, weights = NULL, conf.level = 0.95, entry = NULL)
 
 mi_cif(x, formula, cause, weights = NULL, conf.level = 0.95)
 }
@@ -21,6 +21,13 @@ censoring.}
 column.}
 
 \item{conf.level}{Confidence level.}
+
+\item{entry}{For \code{mi_km()}: optional name of a column with the time each
+patient enters follow-up, for delayed entry (left truncation): the
+curve is the Kaplan-Meier estimate of \code{Surv(entry, time, event)}, with
+patients in the risk set only from their entry. The quasi-independence
+of entry and event times is tested (\code{\link[=mi_quasi_independence]{mi_quasi_independence()}}) and a
+warning given if it is rejected.}
 
 \item{cause}{For \code{mi_cif()}: the event of interest.}
 }

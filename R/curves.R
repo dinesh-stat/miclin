@@ -28,6 +28,12 @@
 #'   column.
 #' @param cause For `mi_cif()`: the event of interest.
 #' @param conf.level Confidence level.
+#' @param entry For `mi_km()`: optional name of a column with the time each
+#'   patient enters follow-up, for delayed entry (left truncation): the
+#'   curve is the Kaplan-Meier estimate of `Surv(entry, time, event)`, with
+#'   patients in the risk set only from their entry. The quasi-independence
+#'   of entry and event times is tested ([mi_quasi_independence()]) and a
+#'   warning given if it is rejected.
 #'
 #' @return An object of class `"mi_curve"`: a list with `curves` (a data
 #'   frame with `strata`, `time`, `estimate`, `conf.low`, `conf.high`),
@@ -39,9 +45,21 @@
 #' w <- mi_weight(cc, treated ~ age + sex + diabetes + stage)
 #' km <- mi_km(w, survival::Surv(time, event) ~ treated)
 #' tbl_km(km, times = c(1, 3, 5))
-mi_km <- function(x, formula, weights = NULL, conf.level = 0.95) {
+mi_km <- function(x, formula, weights = NULL, conf.level = 0.95, entry = NULL) {
+  if (!is.null(entry)) {
+    formula <- prepare_entry(x, formula, entry)
+  }
   curve_fit(x, formula, type = "km", weights = weights, cause = NULL,
             conf.level = conf.level)
+}
+
+prepare_entry <- function(x, formula, entry, call = rlang::caller_env()) {
+  f <- add_entry(formula, entry, call = call)
+  d1 <- causal_data(x, 1L)
+  check_columns(entry, d1, "entry", call = call)
+  check_entry_times(d1, f, call = call)
+  warn_quasi_independence(x, formula, entry, call = call)
+  f
 }
 
 #' @rdname mi_km
