@@ -99,6 +99,7 @@ mi_surv_contrast <- function(x, formula, times, type = c("km", "cif"), cause = N
 
 #' @export
 print.mi_surv_contrast <- function(x, ...) {
+  if (is.null(attr(x, "type"))) return(NextMethod())
   what <- if (attr(x, "type") == "km") "survival" else
     paste0("cumulative incidence of ", attr(x, "cause"))
   head <- if (attr(x, "measure") == "difference") "Difference" else "Ratio"

@@ -220,6 +220,7 @@ pool_rmst <- function(q, u, conf.level, term, p, n = Inf) {
 
 #' @export
 print.mi_rmst <- function(x, ...) {
+  if (is.null(attr(x, "tau"))) return(NextMethod())
   cli::cli_h1("Restricted mean survival time up to {attr(x, 'tau')}")
   design <- switch(attr(x, "design"),
                    matching = paste0("matching (", attr(x, "estimand"), ")"),
